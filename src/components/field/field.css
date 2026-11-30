@@ -15,6 +15,10 @@
 
     background: var(--color-bg-secondary);
     border-block-end: var(--size-1) solid var(--color-border);
+
+    /* Its layers (the edge, the icon, the label, the clear button) stack inside it, never over what is fixed on the
+       page, as the bottom bar that the fields scroll under */
+    isolation: isolate;
     min-width: 0;
     position: relative;
     transition: border-color var(--duration-base) var(--ease-standard);
