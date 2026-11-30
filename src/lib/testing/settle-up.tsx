@@ -73,7 +73,7 @@ const sheet = () => {
 };
 
 const lines = () => {
-    for (const toggle of sheet().querySelectorAll('.group-balances__others > [aria-expanded="false"]'))
+    for (const toggle of sheet().querySelectorAll('.group-balances__group > [aria-expanded="false"]'))
         fireEvent.click(toggle);
     const sentences = [...sheet().querySelectorAll('.group-balances__debt > .visually-hidden')].map(
         (sentence) => sentence.textContent

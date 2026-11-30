@@ -1,4 +1,4 @@
-/* A line per debt on the paper of the sheet, a hairline between them */
+/* A line per debt, indented under the toggle that holds it */
 .group-balances {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -7,13 +7,23 @@
     padding: 0;
 }
 
-/* Yours are what you read first */
-.group-balances--yours {
-    font-weight: 700;
-}
-
 .group-balances__none {
     margin: 0;
+}
+
+/* Yours and the others', a hairline between them */
+.group-balances__group + .group-balances__group {
+    border-block-start: var(--size-px) solid var(--color-border-subtle);
+}
+
+/* The toggle in bold: what the person reads first */
+.group-balances__head {
+    align-items: center;
+    display: flex;
+    flex: 1 1 0;
+    font-weight: 700;
+    gap: var(--size-2);
+    min-inline-size: 0;
 }
 
 /* No gap before Settle up, whose box of a touch around its icon is the room */
@@ -22,27 +32,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) var(--size-touch);
     min-block-size: var(--size-touch);
-}
-
-.group-balances__debt + .group-balances__debt,
-.group-balances + .group-balances__others,
-.group-balances__total + .group-balances__others {
-    border-block-start: var(--size-px) solid var(--color-border-subtle);
-}
-
-/* The foot of your lines, as a receipt adds up */
-.group-balances__total {
-    align-items: center;
-    border-block-start: var(--size-px) solid var(--color-border);
-    display: grid;
-    font-weight: 700;
-    grid-template-columns: minmax(0, 1fr) var(--size-touch);
-    margin: 0;
-    min-block-size: var(--size-touch);
-}
-
-.group-balances__head {
-    font-weight: 700;
+    padding-inline-start: var(--size-4);
 }
 
 .group-balances__line {
@@ -70,9 +60,4 @@
     min-inline-size: 0;
     overflow: hidden;
     white-space: nowrap;
-}
-
-/* The others' debts, indented under their toggle */
-.group-balances__others .group-balances__debt {
-    padding-inline-start: var(--size-4);
 }

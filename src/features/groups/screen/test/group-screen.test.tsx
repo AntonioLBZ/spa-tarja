@@ -108,10 +108,9 @@ describe('a group', () => {
         const said = await screen.findByText(t('groups.balance.owe', { amount: euros(1250) }));
         expect(said.getAttribute('role')).toBe('status');
         expect(said.className).toBe('visually-hidden');
-        expect(balancesSheet().querySelector('.group-balances__total')).toBeNull();
     });
 
-    it('adds up your lines at their foot when there is more than one', async () => {
+    it('adds up your lines in your row, folded over them', async () => {
         const group = groupOf([ana, bea, cris], ana);
         open(
             [group],
@@ -128,9 +127,10 @@ describe('a group', () => {
         );
         await screen.findByText(t('groups.balance.owed', { amount: euros(700) }));
 
-        const total = balancesSheet().querySelector('.group-balances__total')!;
-        expect(total.querySelector('.group-balances__text')!.textContent).toBe(text.debts.totalOwed);
-        const amount = total.querySelector('.amount')!;
+        const mine = toggles()[0]!;
+        expect(mine.getAttribute('aria-expanded')).toBe('false');
+        expect(mine.querySelector('.group-balances__text')!.textContent).toBe(text.debts.youGetBack);
+        const amount = mine.querySelector('.amount')!;
         expect(amount.classList.contains('amount--in')).toBe(true);
         expect(amount.textContent).toBe(`+${euros(700)}`);
     });
@@ -215,9 +215,14 @@ describe('a group', () => {
         );
         await screen.findByText(t('groups.balance.owed', { amount: euros(2000) }));
 
-        expect(shownLines()).toEqual([t('groups.debts.lineOwesYou', { name: 'Bea' })]);
-        expect(toggles().map((toggle) => toggle.getAttribute('aria-expanded'))).toEqual(['false']);
-        expect(toggles()[0]!.textContent).toBe(`${text.debts.others}${t('groups.debts.othersCount', { count: 1 })}`);
+        expect(shownLines()).toEqual([]);
+        expect(toggles().map((toggle) => toggle.getAttribute('aria-expanded'))).toEqual(['false', 'false']);
+        expect(toggles()[1]!.textContent).toBe(`${text.debts.others}${t('groups.debts.othersCount', { count: 1 })}`);
+        debtLines();
+        expect(shownLines()).toEqual([
+            t('groups.debts.lineOwesYou', { name: 'Bea' }),
+            t('groups.debts.lineOthers', { from: 'Cris', to: 'Bea' }),
+        ]);
     });
 
     it('says the debts between the others in plain figures, each with its Settle up', async () => {
@@ -259,7 +264,7 @@ describe('a group', () => {
         open([group], entries);
         await screen.findByText(t('groups.balance.owed', { amount: euros(2000) }));
 
-        const mine = balancesSheet().querySelector('.group-balances__debt .amount')!;
+        const mine = toggles()[0]!.querySelector('.amount')!;
         expect(mine.classList.contains('amount--in')).toBe(true);
         expect(mine.textContent).toBe(`+${euros(2000)}`);
         expect(mine.querySelector('[data-icon]')?.getAttribute('data-icon')).toBe('north_east');
@@ -279,7 +284,7 @@ describe('a group', () => {
         );
         await screen.findByText(t('groups.balance.owed', { amount: euros(2000) }));
 
-        const mine = balancesSheet().querySelector('.group-balances__debt .amount')!;
+        const mine = toggles()[0]!.querySelector('.amount')!;
         expect(mine.className).toBe('amount');
         expect(mine.textContent).toBe(euros(2000));
         expect(mine.querySelector('svg')).toBeNull();
@@ -424,9 +429,7 @@ describe('a group with simplified debts', () => {
         if (notice) {
             expect(notice.className).toContain('notice--quiet');
             expect(notice.hasAttribute('role')).toBe(false);
-            expect(notice.compareDocumentPosition(within(balancesSheet()).getAllByRole('listitem')[0]!)).toBe(
-                Node.DOCUMENT_POSITION_FOLLOWING
-            );
+            expect(notice.compareDocumentPosition(toggles()[0]!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
         }
     });
 
@@ -685,6 +688,9 @@ describe('in Spanish', () => {
         const amount = formatAmount(2000, 'EUR', 'es').replace(/\s/g, ' ');
         const tEs = createTranslator({ locale: 'es', messages: es });
         expect(await screen.findByText(tEs('groups.balance.owed', { amount }))).toBeDefined();
+        fireEvent.click(
+            screen.getByRole('button', { expanded: false, name: new RegExp(tEs('groups.debts.youGetBack')) })
+        );
         expect(screen.getByText(tEs('groups.debts.owesYou', { name: 'Bea', amount }))).toBeDefined();
     });
 });

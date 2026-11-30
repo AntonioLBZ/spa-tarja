@@ -302,13 +302,15 @@ describe('in Spanish', () => {
         stubApi(api.handler);
         renderApp({ path: `/groups/${group.id}` });
         const label = await screen.findByRole('heading', { name: es.groups.debts.label });
-        const buttons = await waitFor(() => {
-            const labelled = within(label.closest('section')!)
-                .getAllByRole('button')
-                .filter((button) => button.hasAttribute('aria-label'));
-            expect(labelled).toHaveLength(2);
-            return labelled;
-        });
+        const mine = await waitFor(
+            () => within(label.closest('section')!).getAllByRole('button', { expanded: false })[0]!
+        );
+        fireEvent.click(mine);
+
+        const buttons = within(label.closest('section')!)
+            .getAllByRole('button')
+            .filter((button) => button.hasAttribute('aria-label'));
+        expect(buttons).toHaveLength(2);
         for (const button of buttons) {
             expect(button.getAttribute('aria-label')!.toLowerCase()).toContain(button.textContent!.toLowerCase());
         }
@@ -338,6 +340,10 @@ describe('settling up in Spanish', () => {
         stubApi(api.handler);
         const app = renderApp({ path: `/groups/${group.id}` });
         const debt = tEs('groups.debts.youOwe', { name: 'Bea', amount: amountEs(1500) });
+        const label = await screen.findByRole('heading', { name: es.groups.debts.label });
+        fireEvent.click(
+            await waitFor(() => within(label.closest('section')!).getAllByRole('button', { expanded: false })[0]!)
+        );
         const button = await screen.findByRole('button', { name: tEs('groups.settle.lineItem', { debt }) });
 
         fireEvent.click(button);

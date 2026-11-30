@@ -25,7 +25,7 @@ interface GroupBalancesProps {
     action?: ReactNode;
 }
 
-// The balances of a group: your debts in sight, those between the others folded under them (ADR-0051)
+// The balances of a group: your balance, folded over your debts, and the debts between the others folded apart (ADR-0051)
 const GroupBalances = (props: GroupBalancesProps) => {
     const { group, debts, onSettle, action } = props;
     const t = useTranslations('groups');
@@ -36,7 +36,7 @@ const GroupBalances = (props: GroupBalancesProps) => {
     const others = debts.filter((debt) => debt.from !== me && debt.to !== me);
     // What your lines add up to, which is your balance
     const total = yours.reduce((sum, debt) => sum + (debt.to === me ? debt.cents : -debt.cents), 0);
-    const totalText = total > 0 ? t('debts.totalOwed') : total < 0 ? t('debts.totalOwe') : t('debts.totalEven');
+    const totalText = total > 0 ? t('debts.youGetBack') : total < 0 ? t('debts.youOweAll') : t('debts.youEven');
     // A settlement is only between two members who haven't left
     const present = (memberId: string) =>
         group.members.some((member) => member.id === memberId && member.leftAt === null);
@@ -85,22 +85,25 @@ const GroupBalances = (props: GroupBalancesProps) => {
             {debts.length === 0 && <p className="group-balances__none">{t('debts.none')}</p>}
             {yours.length === 0 && debts.length > 0 && <p className="group-balances__none">{t('debts.youNone')}</p>}
             {yours.length > 0 && (
-                <ul className="group-balances group-balances--yours" role="list">
-                    {yours.map(line)}
-                </ul>
-            )}
-            {/* One line is its own total */}
-            {yours.length > 1 && (
-                <p className="group-balances__total">
-                    <span className="group-balances__line">
-                        <span className="group-balances__text">{totalText}</span>
-                        {total !== 0 && <Amount {...amount(total, group.currency, { cues: true, arrow: true })} />}
-                    </span>
-                </p>
+                <Disclosure
+                    className="group-balances__group group-balances__yours"
+                    chevron
+                    wideChevron
+                    summary={
+                        <span className="group-balances__head">
+                            <span className="group-balances__text">{totalText}</span>{' '}
+                            {total !== 0 && <Amount {...amount(total, group.currency, { cues: true, arrow: true })} />}
+                        </span>
+                    }
+                >
+                    <ul className="group-balances" role="list">
+                        {yours.map(line)}
+                    </ul>
+                </Disclosure>
             )}
             {others.length > 0 && (
                 <Disclosure
-                    className="group-balances__others"
+                    className="group-balances__group group-balances__others"
                     chevron
                     wideChevron
                     defaultOpen={yours.length === 0}
