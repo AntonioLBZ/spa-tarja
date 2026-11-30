@@ -44,7 +44,7 @@ summary: 'What the spec covers, in a line.'
 - `balances`: who owes whom in a group, settling up.
 - `budgets`: the limits and their warnings.
 - `categories`: default and custom categories, the suggestion of one.
-- `charts`: the charts screen.
+- `charts`: the charts of the Summary: the days of a month and a year in charts.
 - `counting`: what counts in a month and on which day.
 - `data`: the schema, ids, money, dates.
 - `deploy`: CI, production, the prerelease, releases.

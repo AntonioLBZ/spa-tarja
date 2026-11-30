@@ -85,17 +85,15 @@ const IncomeForm = (props: IncomeFormProps) => {
                 label={t('label', { month: monthName })}
                 placeholder={amountPlaceholder}
                 error={invalid ? t('invalid') : null}
+                clear={
+                    stored === null
+                        ? undefined
+                        : { label: t('remove'), disabled: !online || busy, onClear: () => void handleRemove() }
+                }
                 actions={
-                    <>
-                        <Button disabled={!online || busy} type="submit">
-                            {t('save')}
-                        </Button>
-                        {stored !== null && (
-                            <Button disabled={!online || busy} onClick={() => void handleRemove()}>
-                                {t('remove')}
-                            </Button>
-                        )}
-                    </>
+                    <Button disabled={!online || busy} type="submit">
+                        {t('save')}
+                    </Button>
                 }
             >
                 {(control) => (

@@ -15,6 +15,10 @@
 
     background: var(--color-bg-secondary);
     border-block-end: var(--size-1) solid var(--color-border);
+
+    /* Its layers (the edge, the icon, the label, the clear button) stack inside it, never over what is fixed on the
+       page, as the bottom bar that the fields scroll under */
+    isolation: isolate;
     min-width: 0;
     position: relative;
     transition: border-color var(--duration-base) var(--ease-standard);
@@ -117,6 +121,37 @@
 /* Where the text ends: before the room of the suffix */
 .field__box--suffix :is(input, select) {
     padding-inline-end: calc(var(--size-3) + 1.5ch);
+}
+
+/* Where the text ends: before the button that empties the field */
+.field__box--clear :is(input, select) {
+    padding-inline-end: var(--size-touch);
+}
+
+/* A touch target at the end of the box, as tall as it, the × on the line of the text: a control with a look of its
+   own, so none of the padding of a button */
+.field__clear {
+    align-items: center;
+    border-width: 0;
+    color: var(--color-content-secondary);
+    display: flex;
+    inline-size: var(--size-touch);
+    inset-block: 0;
+    inset-inline-end: 0;
+    justify-content: center;
+    padding: var(--field-pad-top) 0 var(--field-pad-bottom);
+    position: absolute;
+    z-index: 2;
+}
+
+.field__clear:disabled {
+    cursor: default;
+}
+
+@media (hover: hover) {
+    .field__clear:not(:disabled):hover {
+        color: var(--color-content-primary);
+    }
 }
 
 /* At the end of the box, on the line of the text */

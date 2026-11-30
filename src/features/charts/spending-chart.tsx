@@ -8,6 +8,7 @@ import {
     type CSSProperties,
     type KeyboardEvent,
     type MouseEvent,
+    type ReactNode,
 } from 'react';
 import { useTranslations } from 'use-intl';
 
@@ -40,12 +41,14 @@ interface SpendingChartProps {
     today: string;
     /** The name of the category the buckets are narrowed to, if any */
     category: string | null;
+    /** What can be done with the row picked, shown beside the line that reads it */
+    action?: (start: string) => ReactNode;
 }
 
 // Spending over time: a column for each bucket on a round scale, the biggest and today's marked by shape, a readout of
 // the column picked by tap or by the arrows, and the numbers in a table for whoever can't see the columns
 const SpendingChart = (props: SpendingChartProps) => {
-    const { buckets, granularity, today, category } = props;
+    const { buckets, granularity, today, category, action } = props;
     const t = useTranslations('charts');
     const { locale } = useLocale();
     const weekStart = useWeekStart();
@@ -141,6 +144,10 @@ const SpendingChart = (props: SpendingChartProps) => {
 
     const top = (share: number) => HEADROOM + PLOT * (1 - share);
 
+    // A chart that always fits, with gaps between its columns, is no box that scrolls, so a swipe across it still
+    // moves between screens
+    const scrollerClsx = clsx('spending-chart__scroller', { 'spending-chart__scroller--fits': count <= GAPPED_UP_TO });
+
     return (
         <div className="spending-chart">
             <div className="spending-chart__frame">
@@ -158,7 +165,7 @@ const SpendingChart = (props: SpendingChartProps) => {
                         </span>
                     ))}
                 </div>
-                <div className="spending-chart__scroller" ref={scroller}>
+                <div className={scrollerClsx} ref={scroller}>
                     <svg
                         className="spending-chart__plot"
                         role="group"
@@ -249,9 +256,12 @@ const SpendingChart = (props: SpendingChartProps) => {
                 </div>
             </div>
 
-            <p className="spending-chart__readout" id={readoutId} aria-live="polite">
-                {readout}
-            </p>
+            <div className="spending-chart__reading">
+                <p className="spending-chart__readout" id={readoutId} aria-live="polite">
+                    {readout}
+                </p>
+                {action && index >= 0 && action(buckets[index]!.start)}
+            </div>
 
             <Disclosure summary={t('showNumbers')} chevron>
                 <table className="spending-chart__table">

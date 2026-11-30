@@ -3,19 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import en from '@/assets/locales/en.json';
 import { CATEGORIES_KEY, EXPENSES_KEY } from '@/lib/api';
-import {
-    breakdown,
-    dates,
-    expense,
-    open,
-    pick,
-    rowOf,
-    shareOf,
-    splitRow,
-    t,
-    text,
-    totalLine,
-} from '@/lib/testing/charts';
+import { breakdown, expense, open, pick, rowOf, shareOf, splitRow, t, text, totalLine } from '@/lib/testing/charts';
 import { createFakeApi } from '@/lib/testing/fake-api';
 import { stubLanguages } from '@/lib/testing/languages';
 import { renderApp, stubApi } from '@/lib/testing/render-app';
@@ -52,90 +40,45 @@ describe('by category', () => {
         expect(breakdown()[0]!.querySelector('[data-icon]')).not.toBeNull();
     });
 
-    it('sets each category in a notched card with no bar of its own', async () => {
+    it('puts a bar under each row as long as its share, the biggest first, in place of an edge', async () => {
         await open();
 
-        for (const row of breakdown()) {
-            expect(row.classList.contains('card')).toBe(true);
-            expect(row.querySelector('[style]')).toBeNull();
-        }
-    });
-
-    it('draws one strip over the rows, a segment per category as wide as its share, the biggest first', async () => {
-        await open();
-
-        const strip = document.querySelector('.category-split__strip')!;
-        const segments = [...strip.querySelectorAll<HTMLElement>('.category-split__segment')];
-        const startOf = (element: HTMLElement) => Number(element.style.getPropertyValue('--start'));
-        expect(strip.compareDocumentPosition(screen.getByRole('list', { name: text.byCategory }))).toBe(
-            Node.DOCUMENT_POSITION_FOLLOWING
-        );
-        expect(segments).toHaveLength(3);
-        expect(segments.map(shareOf)).toEqual([
+        const bars = breakdown().map((row) => row.querySelector<HTMLElement>('.category-split__bar')!);
+        expect(bars.map(shareOf)).toEqual([
             expect.closeTo(4599 / 8949, 5),
             expect.closeTo(2800 / 8949, 5),
             expect.closeTo(1550 / 8949, 5),
         ]);
-        expect(segments.map(startOf)).toEqual([0, expect.closeTo(4599 / 8949, 5), expect.closeTo(7399 / 8949, 5)]);
+        expect(breakdown()[0]!.classList.contains('card')).toBe(false);
+        expect(document.querySelector('.category-split__strip')).toBeNull();
     });
 
-    it('parts the segments with gaps where one ends and the next begins', async () => {
+    it('paints each bar in the color of its category, the same as its icon, and hides it from assistive technology', async () => {
         await open();
 
-        const gaps = [...document.querySelectorAll<HTMLElement>('.category-split__gap')];
-        expect(gaps.map((gap) => Number(gap.style.getPropertyValue('--start')))).toEqual([
-            expect.closeTo(4599 / 8949, 5),
-            expect.closeTo(7399 / 8949, 5),
-        ]);
-    });
-
-    it('hides the strip from assistive technology, since the rows carry the numbers', async () => {
-        await open();
-
-        expect(document.querySelector('.category-split__strip')!.getAttribute('aria-hidden')).toBe('true');
-    });
-
-    it('paints each segment in the color of its category, the same as its icon', async () => {
-        await open();
-
-        const segments = [...document.querySelectorAll('.category-split__segment')];
-        expect(segments.map((segment) => segment.className)).toEqual([
-            'category-split__segment category-split__segment--green',
-            'category-split__segment category-split__segment--purple',
-            'category-split__segment category-split__segment--vermillion',
+        const bars = breakdown().map((row) => row.querySelector('.category-split__bar')!);
+        expect(bars.map((bar) => bar.className)).toEqual([
+            'category-split__bar category-split__bar--green',
+            'category-split__bar category-split__bar--purple',
+            'category-split__bar category-split__bar--vermillion',
         ]);
         expect(breakdown()[0]!.querySelector('.category-badge--green')).not.toBeNull();
-        expect(breakdown()[1]!.querySelector('.category-badge--purple')).not.toBeNull();
-    });
-
-    it('keeps the gaps in the page color', async () => {
-        await open();
-
-        for (const gap of document.querySelectorAll('.category-split__gap')) {
-            expect(gap.getAttribute('class')).toBe('category-split__gap');
-        }
+        expect(breakdown()[0]!.querySelector('.category-split__track')!.getAttribute('aria-hidden')).toBe('true');
     });
 
     it('paints a deleted category as the fallback, in gray', async () => {
         await open([expense({ categoryId: crypto.randomUUID(), amountCents: 300 })]);
 
-        const [segment] = document.querySelectorAll('.category-split__segment');
-        expect(segment!.classList.contains('category-split__segment--gray')).toBe(true);
+        expect(document.querySelector('.category-split__bar')!.classList.contains('category-split__bar--gray')).toBe(
+            true
+        );
     });
 
-    it('is one whole segment for a single category', async () => {
-        await open([expense({ amountCents: 900 })]);
-
-        const segments = [...document.querySelectorAll('.category-split__segment')];
-        expect(segments.map(shareOf)).toEqual([1]);
-        expect(document.querySelectorAll('.category-split__gap')).toHaveLength(0);
-    });
-
-    it('draws a segment for a category that took about one percent', async () => {
+    it('draws a whole bar for a single category and a sliver for one that took about one percent', async () => {
         await open([expense({ amountCents: 9900 }), expense({ categoryId: 'leisure', amountCents: 100 })]);
 
-        const segments = [...document.querySelectorAll('.category-split__segment')];
-        expect(segments.map(shareOf)).toEqual([expect.closeTo(0.99, 5), expect.closeTo(0.01, 5)]);
+        const bars = [...document.querySelectorAll<HTMLElement>('.category-split__bar')];
+        expect(bars.map(shareOf)).toEqual([expect.closeTo(0.99, 5), expect.closeTo(0.01, 5)]);
         expect(breakdown()[1]!.textContent).toContain('1%');
     });
 
@@ -206,8 +149,8 @@ describe('by category', () => {
         stubApi((url, init) =>
             url.pathname === '/api/categories' ? new Response(null, { status: 500 }) : api.handler(url, init)
         );
-        const app = renderApp({ path: '/charts' });
-        await screen.findByRole('heading', { name: text.title });
+        const app = renderApp({ path: '/summary' });
+        await screen.findByRole('heading', { name: en.summary.title });
         await waitFor(() => expect(app.queryClient.getQueryState(EXPENSES_KEY)?.status).toBe('success'));
         await waitFor(() => expect(app.queryClient.getQueryState(CATEGORIES_KEY)?.status).toBe('error'));
 
@@ -233,6 +176,22 @@ describe('by category', () => {
 });
 
 describe('picking a category from the split', () => {
+    it('fades the other categories and brings them back when let go of', async () => {
+        await open();
+
+        pick(en.categories.food);
+
+        const dim = (name: string) => splitRow(name).closest('li')!.classList.contains('category-split__row--dim');
+        expect(dim(en.categories.food)).toBe(false);
+        expect(dim(en.categories.groceries)).toBe(true);
+        expect(document.querySelectorAll('.category-split__row--dim')).toHaveLength(2);
+
+        pick(en.categories.food);
+
+        expect(dim(en.categories.groceries)).toBe(false);
+        expect(document.querySelectorAll('.category-split__row--dim')).toHaveLength(0);
+    });
+
     it('has no list of categories among the filters', async () => {
         await open();
 
@@ -290,45 +249,6 @@ describe('picking a category from the split', () => {
         expect(breakdown()).toHaveLength(3);
     });
 
-    it('keeps the picked category at zero, last, when the new range has none of it, so it can be let go of', async () => {
-        await open();
-        pick(en.categories.leisure);
-
-        dates('2026-10-24', '2026-10-25');
-
-        expect(breakdown()).toHaveLength(3);
-        expect(breakdown().at(-1)!.textContent).toContain(en.categories.leisure);
-        expect(breakdown().at(-1)!.textContent).toContain('€0.00');
-        expect(document.querySelectorAll('.category-split__segment')).toHaveLength(2);
-
-        pick(en.categories.leisure);
-
-        expect(breakdown()).toHaveLength(2);
-    });
-
-    it('moves the focus to the first row that stays when a picked row at zero goes away', async () => {
-        await open();
-        pick(en.categories.leisure);
-        dates('2026-10-24', '2026-10-25');
-        splitRow(en.categories.leisure).focus();
-
-        pick(en.categories.leisure);
-
-        expect(document.activeElement).toBe(splitRow(en.categories.groceries));
-    });
-
-    it('moves the focus to the total when the picked row at zero was the last one', async () => {
-        await open();
-        pick(en.categories.food);
-        dates('2026-10-11', '2026-10-12');
-        splitRow(en.categories.food).focus();
-
-        pick(en.categories.food);
-
-        expect(screen.queryByRole('list', { name: text.byCategory })).toBeNull();
-        expect(document.activeElement).toBe(totalLine());
-    });
-
     it('says the new total when a category is picked or let go of', async () => {
         await open();
         const status = () => [...document.querySelectorAll('[role="status"]')].map((region) => region.textContent);
@@ -340,16 +260,5 @@ describe('picking a category from the split', () => {
 
         pick(en.categories.food);
         await waitFor(() => expect(status()).toContain(t('charts.pickedAll', { total: '€89.49' })));
-    });
-
-    it('keeps the picked category when nothing at all was spent in the new range', async () => {
-        await open();
-        pick(en.categories.food);
-
-        dates('2026-10-11', '2026-10-12');
-
-        expect(screen.getByText(text.empty)).toBeDefined();
-        expect(breakdown()).toHaveLength(1);
-        expect(splitRow(en.categories.food).getAttribute('aria-pressed')).toBe('true');
     });
 });

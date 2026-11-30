@@ -1,0 +1,180 @@
+.trends {
+    display: grid;
+    gap: var(--size-8);
+    grid-template-columns: minmax(0, 1fr);
+}
+
+/* A part of the year: its heading, then what it holds, closer to one another than the parts are */
+.trends__part {
+    display: grid;
+    gap: var(--size-4);
+    grid-template-columns: minmax(0, 1fr);
+}
+
+/* Two numbers side by side, each a card: a small label over a big amount */
+.trends__tiles {
+    display: grid;
+    gap: var(--size-4);
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    margin: 0;
+}
+
+.trends__tile {
+    display: grid;
+    gap: var(--size-1);
+}
+
+.trends__tile-label {
+    color: var(--color-content-secondary);
+    font-size: var(--font-size-s);
+}
+
+.trends__tile-value {
+    font-size: var(--font-size-l);
+    font-weight: 700;
+    margin: 0;
+}
+
+.trends__table {
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+    inline-size: 100%;
+}
+
+.trends__table th,
+.trends__table td {
+    border-bottom: var(--size-px) solid var(--color-border-subtle);
+    font-weight: 400;
+    padding-block: var(--size-1);
+    text-align: start;
+}
+
+.trends__table thead th {
+    color: var(--color-content-secondary);
+    font-size: var(--font-size-s);
+}
+
+.trends__table td,
+.trends__table th:last-child {
+    text-align: end;
+}
+
+.trends__table tbody th::first-letter {
+    text-transform: uppercase;
+}
+
+/* The first letter of each month, one under each column */
+.month-labels {
+    color: var(--color-content-secondary);
+    display: grid;
+    font-size: var(--font-size-s);
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    text-align: center;
+}
+
+/* Columns on both sides of a zero line, which sits as high as what was saved is big against what was lost */
+.saved-columns {
+    display: grid;
+    gap: var(--size-2);
+}
+
+.saved-columns__plot {
+    block-size: 8rem;
+    border-inline-start: var(--size-1) solid var(--color-border);
+    display: grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    position: relative;
+}
+
+.saved-columns__plot::after {
+    border-block-start: var(--size-px) solid var(--color-border);
+    content: '';
+    inset-block-start: calc(var(--zero) * 100%);
+    inset-inline: 0;
+    position: absolute;
+}
+
+.saved-columns__slot {
+    position: relative;
+}
+
+.saved-columns__bar {
+    background: var(--color-bg-accent);
+    block-size: calc(var(--share) * 100%);
+    inset-block-end: calc((1 - var(--zero)) * 100%);
+    inset-inline: 20%;
+    position: absolute;
+}
+
+.saved-columns__bar--below {
+    background: var(--color-danger);
+    inset-block: calc(var(--zero) * 100%) auto;
+}
+
+/* A column a month, as tall as the plot, cut into the share of each category, the biggest at the bottom */
+.category-months {
+    display: grid;
+    gap: var(--size-2);
+}
+
+.category-months__plot {
+    block-size: 8rem;
+    display: grid;
+    gap: var(--size-1);
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+}
+
+.category-months__column {
+    border-block-end: var(--size-1) solid var(--color-border);
+    display: flex;
+    flex-direction: column-reverse;
+    gap: var(--size-px);
+}
+
+.category-months__part {
+    block-size: calc(var(--share) * 100%);
+    transition: opacity var(--duration-base) var(--ease-standard);
+}
+
+.category-months__part--dim {
+    opacity: 0.3;
+}
+
+.category-months__part--vermillion {
+    background: var(--color-category-vermillion);
+}
+
+.category-months__part--green {
+    background: var(--color-category-green);
+}
+
+.category-months__part--purple {
+    background: var(--color-category-purple);
+}
+
+.category-months__part--blue {
+    background: var(--color-category-blue);
+}
+
+.category-months__part--orange {
+    background: var(--color-category-orange);
+}
+
+.category-months__part--sky {
+    background: var(--color-category-sky);
+}
+
+.category-months__part--yellow {
+    background: var(--color-category-yellow);
+}
+
+.category-months__part--gray {
+    background: var(--color-category-gray);
+}
+
+@media (forced-colors: active) {
+    .saved-columns__bar,
+    .category-months__part {
+        background: CanvasText;
+    }
+}

@@ -1,6 +1,15 @@
+.budget-bars {
+    display: grid;
+    gap: var(--size-2);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
 .budget-bar {
     display: grid;
     gap: var(--size-1);
+    padding-block-start: var(--size-2);
 }
 
 .budget-bar__head {
@@ -20,9 +29,10 @@
     font-weight: 700;
 }
 
+/* The row's edge: a hairline across it, filled in ink as far as the use goes */
 .budget-bar__track {
-    block-size: var(--size-2);
-    border: var(--size-px) solid var(--color-border);
+    background: var(--color-border-subtle);
+    block-size: var(--size-1);
     overflow: hidden;
 }
 

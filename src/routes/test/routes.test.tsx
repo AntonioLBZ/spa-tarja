@@ -24,13 +24,13 @@ describe('header', () => {
     async function home(path = '/') {
         stubApi(createFakeApi().handler);
         renderApp({ path });
-        await screen.findByRole('navigation');
+        await screen.findByRole('navigation', { name: en.nav.label });
     }
 
     it('puts Expenses first, then the logo, then Groups, Summary and Settings', async () => {
         await home();
 
-        const nav = within(screen.getByRole('banner')).getByRole('navigation');
+        const nav = within(screen.getByRole('banner')).getByRole('navigation', { name: en.nav.label });
         expect(
             within(nav)
                 .getAllByRole('link')
@@ -126,8 +126,8 @@ describe('header', () => {
     });
 
     it.each([
-        ['/charts', en.nav.summary, en.charts.title],
-        ['/budgets', en.nav.summary, en.budgets.title],
+        ['/summary/trends', en.nav.summary, en.summary.tabs.trends],
+        ['/summary/budgets', en.nav.summary, en.budgets.title],
         ['/settings/appearance', en.nav.settings, en.settings.appearance.title],
         ['/settings/categories', en.nav.settings, en.categoryManager.title],
         ['/settings/account', en.nav.settings, en.settings.account.title],
@@ -140,7 +140,7 @@ describe('header', () => {
         expect(link(en.nav.expenses).hasAttribute('aria-current')).toBe(false);
     });
 
-    it.each(['/', '/groups', '/summary', '/settings', '/charts', '/budgets', '/settings/categories'])(
+    it.each(['/', '/groups', '/summary', '/settings', '/summary/trends', '/summary/budgets', '/settings/categories'])(
         'never underlines the logo, on %s or on the way home from it',
         async (path) => {
             await home(path);
@@ -178,7 +178,7 @@ describe('prerelease logo', () => {
         stubViewport(wide);
         stubApi(createFakeApi().handler);
         renderApp({ path: '/' });
-        await screen.findByRole('navigation');
+        await screen.findByRole('navigation', { name: en.nav.label });
     }
 
     it.each([true, false])('names the logo Tarja-pre in the prerelease build (wide: %s)', async (wide) => {
@@ -209,15 +209,15 @@ describe('bottom navigation', () => {
         const viewport = stubViewport(false);
         stubApi(createFakeApi().handler);
         renderApp({ path });
-        await screen.findByRole('navigation');
+        await screen.findByRole('navigation', { name: en.nav.label });
         return viewport;
     }
 
     it('has one navigation, the bar, and only the logo in the header', async () => {
         await phone();
 
-        expect(screen.getAllByRole('navigation')).toHaveLength(1);
-        const links = within(screen.getByRole('navigation')).getAllByRole('link');
+        expect(screen.getAllByRole('navigation', { name: en.nav.label })).toHaveLength(1);
+        const links = within(screen.getByRole('navigation', { name: en.nav.label })).getAllByRole('link');
         expect(links.map((item) => item.textContent)).toEqual(TABS);
         expect(links.map((item) => item.getAttribute('href'))).toEqual(['/', '/groups', '/summary', '/settings']);
         const header = within(screen.getByRole('banner'));
@@ -230,8 +230,8 @@ describe('bottom navigation', () => {
         ['/groups', en.nav.groups],
         ['/summary', en.nav.summary],
         ['/settings', en.nav.settings],
-        ['/charts', en.nav.summary],
-        ['/budgets', en.nav.summary],
+        ['/summary/trends', en.nav.summary],
+        ['/summary/budgets', en.nav.summary],
         ['/settings/appearance', en.nav.settings],
         ['/settings/categories', en.nav.settings],
         ['/settings/account', en.nav.settings],
@@ -239,7 +239,7 @@ describe('bottom navigation', () => {
     ])('marks only the tab %s is reached from', async (path, name) => {
         await phone(path);
 
-        const marked = within(screen.getByRole('navigation'))
+        const marked = within(screen.getByRole('navigation', { name: en.nav.label }))
             .getAllByRole('link')
             .filter((item) => item.getAttribute('aria-current') === 'page')
             .map((item) => item.textContent);
@@ -287,7 +287,7 @@ describe('bottom navigation', () => {
         stub?.(true);
         stubApi(createFakeApi().handler);
         renderApp();
-        await screen.findByRole('navigation');
+        await screen.findByRole('navigation', { name: en.nav.label });
 
         expect(document.querySelector('.bottom-nav')).toBeNull();
         expect(within(screen.getByRole('banner')).getAllByRole('link')).toHaveLength(5);
@@ -317,13 +317,13 @@ describe('bottom navigation', () => {
     });
 
     it('leaves the screen below a tab where it is on a swipe', async () => {
-        await phone('/charts');
+        await phone('/settings/appearance');
         const heading = await screen.findByRole('heading', { level: 1 });
 
         act(() => swipe(-400));
 
         expect(screen.getByRole('heading', { level: 1 })).toBe(heading);
-        expect(tab(en.nav.summary).getAttribute('aria-current')).toBe('page');
+        expect(tab(en.nav.settings).getAttribute('aria-current')).toBe('page');
     });
 
     it('takes no swipe on a wide screen', async () => {
@@ -351,7 +351,7 @@ describe('bottom navigation', () => {
 
         act(() => viewport.setWide(false));
 
-        expect(screen.getAllByRole('navigation')).toHaveLength(1);
+        expect(screen.getAllByRole('navigation', { name: en.nav.label })).toHaveLength(1);
         expect(document.querySelector('.bottom-nav')).not.toBeNull();
     });
 });
@@ -362,7 +362,7 @@ describe('the header while the page scrolls', () => {
         const page = stubPageScroll(3000);
         stubApi(createFakeApi().handler);
         renderApp();
-        await screen.findByRole('navigation');
+        await screen.findByRole('navigation', { name: en.nav.label });
         const header = screen.getByRole('banner');
         const scroll = (top: number) => act(() => page.scrollTo(top));
         return { header, scroll };
@@ -430,8 +430,7 @@ describe('the way back on a phone', () => {
         ['/settings/appearance', en.nav.settings, '/settings'],
         ['/settings/categories', en.nav.settings, '/settings'],
         ['/settings/account', en.nav.settings, '/settings'],
-        ['/charts', en.nav.summary, '/summary'],
-        ['/budgets', en.nav.summary, '/summary'],
+        ['/summary/budgets/edit?month=2026-09', en.nav.budgets, '/summary/budgets?month=2026-09'],
         [`/groups/${group.id}`, en.nav.groups, '/groups'],
         ['/groups/new', en.nav.groups, '/groups'],
         [`/groups/${group.id}/edit`, en.nav.group, `/groups/${group.id}`],
@@ -453,10 +452,10 @@ describe('the way back on a phone', () => {
     });
 
     it('comes first in the header, ahead of the logo, with a chevron that is only decoration', async () => {
-        const { header } = await phone('/charts');
+        const { header } = await phone('/settings/appearance');
 
         const links = header.getAllByRole('link');
-        expect(links.map((item) => item.textContent)).toEqual([en.nav.summary, 'Tarja']);
+        expect(links.map((item) => item.textContent)).toEqual([en.nav.settings, 'Tarja']);
         const chevron = links[0]!.querySelector('svg')!;
         expect(chevron.getAttribute('data-icon')).toBe('chevron_left');
         expect(chevron.getAttribute('aria-hidden')).toBe('true');
@@ -473,6 +472,8 @@ describe('the way back on a phone', () => {
         ['the home screen', '/'],
         ['Groups', '/groups'],
         ['Summary', '/summary'],
+        ['the budgets tab', '/summary/budgets'],
+        ['the trends tab', '/summary/trends'],
         ['Settings', '/settings'],
         ['the page of an invitation', `/join/${group.id}.token`],
         ['a page that does not exist', '/nowhere'],
@@ -493,33 +494,33 @@ describe('the way back on a phone', () => {
         expect(screen.queryByRole('link', { name: backName(en.nav.groups) })).toBeNull();
     });
 
-    it('goes from the charts to the summary', async () => {
-        await phone('/charts');
+    it('goes from a page of the settings to the settings', async () => {
+        await phone('/settings/appearance');
 
-        fireEvent.click(screen.getByRole('link', { name: backName(en.nav.summary) }));
+        fireEvent.click(screen.getByRole('link', { name: backName(en.nav.settings) }));
 
-        expect(await screen.findByRole('heading', { name: en.summary.title })).toBeDefined();
-        expect(screen.queryByRole('link', { name: backName(en.nav.summary) })).toBeNull();
+        expect(await screen.findByRole('heading', { name: en.settings.title })).toBeDefined();
+        expect(screen.queryByRole('link', { name: backName(en.nav.settings) })).toBeNull();
     });
 
     it('is on a phone only: a wide screen has none, and gets it back when it narrows', async () => {
-        const { header, viewport } = await phone('/charts');
-        expect(header.queryByRole('link', { name: backName(en.nav.summary) })).not.toBeNull();
+        const { header, viewport } = await phone('/settings/appearance');
+        expect(header.queryByRole('link', { name: backName(en.nav.settings) })).not.toBeNull();
 
         act(() => viewport.setWide(true));
 
-        expect(screen.queryByRole('link', { name: backName(en.nav.summary) })).toBeNull();
+        expect(screen.queryByRole('link', { name: backName(en.nav.settings) })).toBeNull();
 
         act(() => viewport.setWide(false));
 
-        expect(screen.queryByRole('link', { name: backName(en.nav.summary) })).not.toBeNull();
+        expect(screen.queryByRole('link', { name: backName(en.nav.settings) })).not.toBeNull();
     });
 
     it('is not drawn when the browser cannot tell the width', async () => {
         stubApi(createFakeApi().handler);
-        renderApp({ path: '/charts' });
-        await screen.findByRole('navigation');
+        renderApp({ path: '/settings/appearance' });
+        await screen.findByRole('navigation', { name: en.nav.label });
 
-        expect(screen.queryByRole('link', { name: backName(en.nav.summary) })).toBeNull();
+        expect(screen.queryByRole('link', { name: backName(en.nav.settings) })).toBeNull();
     });
 });

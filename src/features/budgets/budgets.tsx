@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState, type SubmitEvent } from 'react';
+import { useId, useMemo, useState, type SubmitEvent } from 'react';
 import { useTranslations } from 'use-intl';
 
 import { Button } from '@/components/button/button';
@@ -10,13 +10,14 @@ import { Notice } from '@/components/notice/notice';
 import { ScreenTitle } from '@/components/screen-title/screen-title';
 import { CategoryBadge } from '@/features/categories/category-badge';
 import { useCategoryOptions } from '@/features/categories/use-category-options';
+import { useSummaryMonth } from '@/features/summary/summary-month';
 import { useAmountPlaceholder } from '@/lib/amounts';
 import { incomeQuery } from '@/lib/api';
 import { useLocale } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline';
-import { fromDateString, toDateString } from '@core/basics/date';
+import { fromDateString } from '@core/basics/date';
 import { DEFAULT_CURRENCY, formatAmountInput, parseAmount } from '@core/basics/money';
-import { monthOf, shiftMonth } from '@core/basics/month';
+import { shiftMonth } from '@core/basics/month';
 import { TOTAL_SCOPE, limitFor, percentOf } from '@core/budgets/budget';
 
 import { useBudgetActions } from './use-budget-actions';
@@ -34,7 +35,8 @@ const Budgets = () => {
     const { labelOf, styleOf } = useCategoryOptions();
     const income = useQuery(incomeQuery());
     const { save } = useBudgetActions();
-    const [month, setMonth] = useState(() => monthOf(toDateString(new Date())));
+    const { month, showMonth } = useSummaryMonth();
+    const formId = useId();
 
     const monthFormat = useMemo(() => new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }), [locale]);
     const monthOnly = useMemo(() => new Intl.DateTimeFormat(locale, { month: 'long' }), [locale]);
@@ -52,6 +54,8 @@ const Budgets = () => {
     const [invalid, setInvalid] = useState<ReadonlySet<string>>(new Set());
     const [failed, setFailed] = useState(false);
     const [busy, setBusy] = useState(false);
+    // The month whose limits were just saved, which the line over Save confirms until something changes
+    const [savedMonth, setSavedMonth] = useState<string | null>(null);
 
     // The fields start again from what the month holds whenever that changes: another month, a save, a new category
     const source = `${month}|${scopes.map((scope) => `${scope}:${heldCents(scope)}`).join(',')}`;
@@ -90,12 +94,14 @@ const Budgets = () => {
 
         setInvalid(new Set());
         setFailed(false);
+        setSavedMonth(null);
         setBusy(true);
         try {
             await save(month, {
                 currency: DEFAULT_CURRENCY,
                 limits: parsed.map(({ scope, amountCents }) => ({ scope, amountCents: amountCents ?? 0 })),
             });
+            setSavedMonth(month);
         } catch {
             setFailed(true);
         } finally {
@@ -105,13 +111,30 @@ const Budgets = () => {
 
     return (
         <section className="budgets">
-            <ScreenTitle>{t('title')}</ScreenTitle>
+            <div className="budgets__head">
+                <ScreenTitle>{t('editTitle')}</ScreenTitle>
+                <Button
+                    small
+                    form={formId}
+                    disabled={!online || busy || changed.length === 0}
+                    type="submit"
+                    variant="primary"
+                >
+                    {t('save')}
+                </Button>
+            </div>
+            <LiveNotice>{savedMonth === month && changed.length === 0 && t('saved')}</LiveNotice>
+            {failed && (
+                <Notice tone="danger" role="alert">
+                    {t('saveFailed')}
+                </Notice>
+            )}
 
             <MonthSwitch
                 monthName={monthName}
                 labels={{ previous: tMonthSwitch('previous'), next: tMonthSwitch('next') }}
-                onPrevious={() => setMonth(shiftMonth(month, -1))}
-                onNext={() => setMonth(shiftMonth(month, 1))}
+                onPrevious={() => showMonth(shiftMonth(month, -1))}
+                onNext={() => showMonth(shiftMonth(month, 1))}
             />
 
             <p className="hint">{t('hint')}</p>
@@ -122,7 +145,7 @@ const Budgets = () => {
             )}
             <LiveNotice>{!online && t('offline')}</LiveNotice>
 
-            <form className="budgets__form" onSubmit={(event) => void handleSubmit(event)}>
+            <form className="budgets__form" id={formId} onSubmit={(event) => void handleSubmit(event)}>
                 {scopes.map((scope) => {
                     const since = held.get(scope)?.since;
                     const cents = centsOf(scope);
@@ -175,14 +198,6 @@ const Budgets = () => {
                         </Field>
                     );
                 })}
-                {failed && (
-                    <Notice tone="danger" role="alert">
-                        {t('saveFailed')}
-                    </Notice>
-                )}
-                <Button disabled={!online || busy || changed.length === 0} type="submit" variant="primary">
-                    {t('save')}
-                </Button>
             </form>
         </section>
     );

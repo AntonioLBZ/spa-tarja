@@ -1,5 +1,8 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
-import { Charts } from '@/features/charts/charts';
-
-export const Route = createFileRoute('/charts')({ component: Charts });
+// The charts are the Trends tab of the Summary; an address saved before still leads there
+export const Route = createFileRoute('/charts')({
+    beforeLoad: () => {
+        throw redirect({ to: '/summary/trends', replace: true });
+    },
+});

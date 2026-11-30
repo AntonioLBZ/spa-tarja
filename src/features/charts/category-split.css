@@ -3,88 +3,24 @@
     gap: var(--size-4);
 }
 
-/* Every segment spans the strip and is moved to its start and cut to its share by transform, so a change animates */
-.category-split__strip {
-    block-size: var(--size-4);
-    overflow: hidden;
-    position: relative;
+.category-split__list {
+    display: grid;
+    gap: var(--size-2);
+    list-style: none;
+    margin: 0;
+    padding: 0;
 }
 
-.category-split__segment {
-    inset: 0;
-    position: absolute;
-    transform: translateX(calc(var(--start) * 100%)) scaleX(var(--share));
-    transform-origin: left;
-    transition: transform var(--duration-base) var(--ease-standard);
-
-    @starting-style {
-        transform: translateX(calc(var(--start) * 100%)) scaleX(0);
-    }
-}
-
-.category-split__segment--vermillion {
-    background: var(--color-category-vermillion);
-}
-
-.category-split__segment--green {
-    background: var(--color-category-green);
-}
-
-.category-split__segment--purple {
-    background: var(--color-category-purple);
-}
-
-.category-split__segment--blue {
-    background: var(--color-category-blue);
-}
-
-.category-split__segment--orange {
-    background: var(--color-category-orange);
-}
-
-.category-split__segment--sky {
-    background: var(--color-category-sky);
-}
-
-.category-split__segment--yellow {
-    background: var(--color-category-yellow);
-}
-
-.category-split__segment--gray {
-    background: var(--color-category-gray);
-}
-
-/* Where one segment ends and the next begins, a line of the page color, moved like the segments so it stays 2px */
-.category-split__gap {
-    inset: 0;
-    position: absolute;
-    transform: translateX(calc(var(--start) * 100%));
-    transition: transform var(--duration-base) var(--ease-standard);
-}
-
-.category-split__gap::before {
-    background: var(--color-bg-primary);
-    block-size: 100%;
-    content: '';
-    display: block;
-    inline-size: calc(2 * var(--size-px));
-    transform: translateX(-50%);
-}
-
-/* The whole row is the button that picks its category; the card keeps its padding, the button fills it */
-.category-split__row {
-    padding-block: 0;
-}
-
-/* A control with a look of its own: no notch, since the card under it already has its edge */
+/* The whole row is the button that picks its category: a control with a look of its own, no notch, its edge the bar
+   of its share */
 .category-split__pick {
     align-items: center;
     border-width: 0;
     display: grid;
-    gap: var(--size-3);
+    gap: var(--size-1) var(--size-3);
     grid-template-columns: 1fr auto auto 1.5rem;
     inline-size: 100%;
-    padding: var(--size-2) 0;
+    padding: var(--size-2) 0 0;
 }
 
 .category-split__name {
@@ -117,4 +53,79 @@
 
 .category-split__mark {
     display: flex;
+}
+
+/* Under the words and across the row, a bar in the color of the category as long as its share of all of them, on a
+   hairline that spans the row */
+.category-split__track {
+    background: var(--color-border-subtle);
+    block-size: var(--size-1);
+    display: block;
+    grid-column: 1 / -1;
+}
+
+.category-split__bar {
+    block-size: 100%;
+    display: block;
+    transform: scaleX(var(--share));
+    transform-origin: left;
+    transition:
+        transform var(--duration-base) var(--ease-standard),
+        opacity var(--duration-base) var(--ease-standard);
+
+    @starting-style {
+        transform: scaleX(0);
+    }
+}
+
+.category-split__bar--vermillion {
+    background: var(--color-category-vermillion);
+}
+
+.category-split__bar--green {
+    background: var(--color-category-green);
+}
+
+.category-split__bar--purple {
+    background: var(--color-category-purple);
+}
+
+.category-split__bar--blue {
+    background: var(--color-category-blue);
+}
+
+.category-split__bar--orange {
+    background: var(--color-category-orange);
+}
+
+.category-split__bar--sky {
+    background: var(--color-category-sky);
+}
+
+.category-split__bar--yellow {
+    background: var(--color-category-yellow);
+}
+
+.category-split__bar--gray {
+    background: var(--color-category-gray);
+}
+
+/* While a category is picked the others step back: their bars faded, their rows in secondary ink. The words and the
+   check still say which one is picked, never the fade alone */
+.category-split__row--dim .category-split__pick {
+    color: var(--color-content-secondary);
+}
+
+.category-split__row--dim .category-split__bar {
+    opacity: 0.3;
+}
+
+.category-split__row--dim .category-badge {
+    opacity: 0.5;
+}
+
+@media (forced-colors: active) {
+    .category-split__bar {
+        background: CanvasText;
+    }
 }

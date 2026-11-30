@@ -70,6 +70,14 @@ export const Actions = () => {
     );
 };
 
+export const Clear = () => {
+    return (
+        <Field label="Income" clear={{ label: 'Remove the income', onClear: () => undefined }}>
+            {(control) => <input type="text" inputMode="decimal" defaultValue="1,800.00" {...control} />}
+        </Field>
+    );
+};
+
 export const Box = () => {
     return (
         <FieldBox suffix="%">

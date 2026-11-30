@@ -48,14 +48,14 @@ describe('the title of the page', () => {
         expect(document.title).toBe(`${en.settings.title} – Tarja`);
     });
 
-    it('is Expenses on the home screen, and the screens of the charts and budgets say their own', async () => {
+    it('is Expenses on the home screen, and the tabs of the summary say their own', async () => {
         const app = await open('/');
         await heading(en.expenses.list.title);
         expect(document.title).toBe(`${en.expenses.list.title} – Tarja`);
 
-        await act(() => app.router.navigate({ to: '/charts' }));
-        await heading(en.charts.title);
-        expect(document.title).toBe(`${en.charts.title} – Tarja`);
+        await act(() => app.router.navigate({ to: '/summary/trends' }));
+        await heading(en.summary.tabs.trends);
+        expect(document.title).toBe(`${en.summary.tabs.trends} – Tarja`);
     });
 
     it('follows the screen as it changes', async () => {

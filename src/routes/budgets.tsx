@@ -1,5 +1,8 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
-import { Budgets } from '@/features/budgets/budgets';
-
-export const Route = createFileRoute('/budgets')({ component: Budgets });
+// The budgets are a tab of the Summary; an address saved before still leads there
+export const Route = createFileRoute('/budgets')({
+    beforeLoad: () => {
+        throw redirect({ to: '/summary/budgets', replace: true });
+    },
+});

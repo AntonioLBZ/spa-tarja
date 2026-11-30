@@ -39,6 +39,10 @@
     overflow-x: auto;
 }
 
+.spending-chart__scroller--fits {
+    overflow-x: visible;
+}
+
 /* The box would clip the ring of the plot, so the ring goes around the box */
 .spending-chart__scroller:has(.spending-chart__plot:focus-visible) {
     outline: var(--focus-width) solid var(--color-border-focus);
@@ -168,4 +172,13 @@
 
 .spending-chart__table tbody th::first-letter {
     text-transform: uppercase;
+}
+
+/* The line that reads the row picked, and what can be done with it at its end */
+.spending-chart__reading {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--size-2) var(--size-4);
+    justify-content: space-between;
 }

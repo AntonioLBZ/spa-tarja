@@ -1,16 +1,12 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import en from '@/assets/locales/en.json';
 import es from '@/assets/locales/es.json';
 import {
     breakdown,
-    changeLine,
     columns,
-    dates,
     expense,
     EXPENSES,
-    groupBy,
     open,
     plot,
     readout,
@@ -19,18 +15,14 @@ import {
     shareOf,
     slots,
     t,
-    table,
     tEs,
     text,
     totalLine,
-    weekOf,
 } from '@/lib/testing/charts';
 import { createFakeApi } from '@/lib/testing/fake-api';
 import { stubLanguages } from '@/lib/testing/languages';
 import { renderApp, stubApi } from '@/lib/testing/render-app';
-import { addDays } from '@core/basics/date';
 import { formatAmount } from '@core/basics/money';
-import { MAX_BUCKETS } from '@core/reports/charts';
 
 beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -66,19 +58,6 @@ describe('spending by day', () => {
         expect(rows()[24]!.textContent).toContain('Sun, Oct 25');
         expect(rows()[0]!.textContent).toContain('Thu, Oct 1');
         expect(rows()[24]!.textContent).not.toContain('2026');
-    });
-
-    it('adds the year to the names when the range goes over a New Year', async () => {
-        await open();
-
-        dates('2025-12-30', '2026-01-02');
-
-        expect(rows().map((item) => item.textContent)).toEqual([
-            expect.stringContaining('Tue, Dec 30, 2025'),
-            expect.stringContaining('Wed, Dec 31, 2025'),
-            expect.stringContaining('Thu, Jan 1, 2026'),
-            expect.stringContaining('Fri, Jan 2, 2026'),
-        ]);
     });
 
     it('adds up each day, leaving the quiet ones at zero', async () => {
@@ -171,38 +150,6 @@ describe('the chart', () => {
         expect(Number(today[0]!.getAttribute('x'))).toBe(24);
     });
 
-    it('marks the first of the biggest columns when they tie, and none when nothing was spent', async () => {
-        await open([
-            expense({ amountCents: 500, date: '2026-10-03' }),
-            expense({ amountCents: 500, date: '2026-10-07' }),
-        ]);
-
-        const peak = plot().querySelector<SVGRectElement>('.spending-chart__peak')!;
-        expect(Number(peak.getAttribute('x'))).toBe(Number(columns()[2]!.getAttribute('x')));
-
-        dates('2026-10-10', '2026-10-20');
-
-        expect(plot().querySelector('.spending-chart__peak')).toBeNull();
-    });
-
-    it('frames no row when today is outside the range', async () => {
-        await open();
-
-        dates('2026-09-01', '2026-09-30');
-
-        expect(plot().querySelector('.spending-chart__today')).toBeNull();
-    });
-
-    it('frames the week and the month today falls in', async () => {
-        await open();
-
-        groupBy(text.group.week);
-        expect(Number(plot().querySelector('.spending-chart__today')!.getAttribute('x'))).toBe(11);
-
-        groupBy(text.group.month);
-        expect(Number(plot().querySelector('.spending-chart__today')!.getAttribute('x'))).toBe(11);
-    });
-
     it('paints the columns in the accent with square corners, while the category icons keep their colors', async () => {
         await open();
 
@@ -213,26 +160,6 @@ describe('the chart', () => {
             expect(mark.getAttribute('class')).not.toMatch(/category/);
         }
         expect(breakdown()[0]!.querySelector('.category-badge--green')).not.toBeNull();
-    });
-
-    it('sets the columns apart while there are few, and lets many touch', async () => {
-        await open();
-        const widthOf = (column: Element) => Number(column.getAttribute('width'));
-
-        expect(widthOf(columns()[0]!)).toBeLessThan(1);
-
-        dates('2026-01-01', '2026-10-31');
-
-        expect(widthOf(columns()[0]!)).toBe(1);
-    });
-
-    it('keeps every column at least a pixel wide, scrolling inside its box rather than squeezing', async () => {
-        await open();
-
-        dates('2026-01-01', addDays('2026-01-01', MAX_BUCKETS - 1));
-
-        expect(plot().style.getPropertyValue('--columns')).toBe(String(MAX_BUCKETS));
-        expect(plot().getAttribute('viewBox')).toMatch(new RegExp(`^0 0 ${MAX_BUCKETS} `));
     });
 });
 
@@ -257,31 +184,6 @@ describe('the text alternative', () => {
         expect(document.querySelector('svg[role="img"]')).toBeNull();
     });
 
-    it('counts weeks and months in the label', async () => {
-        await open();
-
-        groupBy(text.group.week);
-        expect(plot().getAttribute('aria-label')).toBe(
-            t('charts.chartSummary', {
-                span: t('charts.chartSpan', { granularity: 'week', count: 12 }),
-                total: '€96.49',
-                biggest: '€61.49',
-                label: weekOf('Oct 19'),
-            })
-        );
-
-        dates('2026-10-01', '2026-10-31');
-        groupBy(text.group.month);
-        expect(plot().getAttribute('aria-label')).toBe(
-            t('charts.chartSummary', {
-                span: t('charts.chartSpan', { granularity: 'month', count: 1 }),
-                total: '€89.49',
-                biggest: '€89.49',
-                label: 'October 2026',
-            })
-        );
-    });
-
     it('says nothing was spent when nothing was', async () => {
         await open([]);
 
@@ -301,72 +203,6 @@ describe('the text alternative', () => {
 
         expect(screen.getByRole('table', { name: text.spendingTitle })).toBeDefined();
     });
-
-    it('lists every row in a table under the grouping and the amount, empty ones included', async () => {
-        await open();
-
-        const headers = within(table())
-            .getAllByRole('columnheader')
-            .map((cell) => cell.textContent);
-        expect(headers).toEqual([text.group.day, text.amount]);
-        expect(rows()).toHaveLength(31);
-        expect(rows().filter((row) => row.textContent?.endsWith('€0.00'))).toHaveLength(27);
-        expect(within(rows()[24]!).getByRole('rowheader').textContent).toBe('Sun, Oct 25');
-        expect(within(rows()[24]!).getByRole('cell').textContent).toBe('€48.99');
-    });
-
-    it('names the column of the table after the grouping', async () => {
-        await open();
-
-        groupBy(text.group.month);
-
-        expect(within(table()).getAllByRole('columnheader')[0]!.textContent).toBe(text.group.month);
-    });
-});
-
-describe('spending by week', () => {
-    it('has twelve weeks counting this one, from Monday', async () => {
-        await open();
-
-        groupBy(text.group.week);
-
-        expect(rows()).toHaveLength(12);
-        expect(rows()[0]!.textContent).toContain(weekOf('Aug 3'));
-        expect(rows().at(-1)!.textContent).toContain(weekOf('Oct 19'));
-    });
-
-    it('adds the year to the weeks when the range goes over a New Year', async () => {
-        await open();
-        dates('2025-12-01', '2026-01-10');
-
-        groupBy(text.group.week);
-
-        expect(rowOf(weekOf('Dec 29, 2025')).textContent).toContain('€0.00');
-        expect(rows().at(-1)!.textContent).toContain(weekOf('Jan 5, 2026'));
-    });
-
-    it('starts the weeks where the browser does', async () => {
-        stubLanguages(['en-US']);
-        await open();
-
-        groupBy(text.group.week);
-
-        expect(rows()).toHaveLength(12);
-        expect(rows()[0]!.textContent).toContain(weekOf('Aug 9'));
-        expect(rows().at(-1)!.textContent).toContain(weekOf('Oct 25'));
-    });
-});
-
-describe('spending by month', () => {
-    it('has twelve months counting this one', async () => {
-        await open();
-
-        groupBy(text.group.month);
-
-        expect(rows()).toHaveLength(12);
-        expect(rows()[0]!.textContent).toContain('November 2025');
-        expect(rows().at(-1)!.textContent).toContain('October 2026');
-    });
 });
 
 describe('the data', () => {
@@ -379,41 +215,14 @@ describe('the data', () => {
     });
 });
 
-describe('getting to the charts', () => {
-    it('is one link away from the summary, and the summary is one back', async () => {
-        stubApi(createFakeApi().handler);
-        renderApp({ path: '/summary' });
-
-        fireEvent.click(await screen.findByRole('link', { name: en.summary.chartsLink }));
-        expect(await screen.findByRole('heading', { name: text.title })).toBeDefined();
-
-        fireEvent.click(screen.getByRole('link', { name: en.nav.summary }));
-        expect(await screen.findByRole('heading', { name: en.summary.title })).toBeDefined();
-    });
-});
-
 describe('in Spanish', () => {
     beforeEach(() => localStorage.setItem('tarja:locale', 'es'));
     afterEach(() => localStorage.clear());
 
-    it('writes the weeks, the months, the days and the amounts the Spanish way', async () => {
+    it('writes the days and the amounts the Spanish way, and reads a column so', async () => {
         stubApi(createFakeApi({ expenses: EXPENSES }).handler);
-        renderApp({ path: '/charts' });
-        await screen.findByRole('heading', { name: es.charts.title });
-        fireEvent.click(screen.getByRole('button', { name: es.charts.showNumbers }));
-
-        expect(screen.getByText(/dom, 25 oct/)).toBeDefined();
-        fireEvent.click(screen.getByRole('radio', { name: es.charts.group.week }));
-        expect(screen.getAllByText(tEs('charts.weekOf', { date: '19 oct' })).length).toBeGreaterThan(0);
-        fireEvent.click(screen.getByRole('radio', { name: es.charts.group.month }));
-        expect(screen.getAllByText(/octubre de 2026/).length).toBeGreaterThan(0);
-        expect(screen.getAllByText(formatAmount(8949, 'EUR', 'es').replace(/\s/g, ' ')).length).toBeGreaterThan(0);
-    });
-
-    it('reads a column and the change the Spanish way', async () => {
-        stubApi(createFakeApi({ expenses: [...EXPENSES, expense({ amountCents: 700, date: '2026-09-10' })] }).handler);
-        renderApp({ path: '/charts' });
-        await screen.findByRole('heading', { name: es.charts.title });
+        renderApp({ path: '/summary' });
+        await screen.findByRole('heading', { name: es.summary.title });
         await waitFor(() => expect(slots()[24]).toBeDefined());
 
         fireEvent.click(slots()[24]!);
@@ -421,17 +230,7 @@ describe('in Spanish', () => {
         expect(readout().textContent).toBe(
             tEs('charts.readout', { label: 'dom, 25 oct', amount: formatAmount(4899, 'EUR', 'es') })
         );
-        const days = new Intl.DateTimeFormat('es', { month: 'short', day: 'numeric' });
-        expect(changeLine().textContent).toBe(
-            `↑${tEs('charts.vsPreviousSoFar', {
-                change: new Intl.NumberFormat('es', {
-                    style: 'percent',
-                    maximumFractionDigits: 0,
-                    signDisplay: 'exceptZero',
-                }).format(8249 / 700),
-                current: days.formatRange(new Date(2026, 9, 1), new Date(2026, 9, 25)),
-                period: days.formatRange(new Date(2026, 8, 1), new Date(2026, 8, 25)),
-            })}`
-        );
+        fireEvent.click(screen.getByRole('button', { name: es.charts.showNumbers }));
+        expect(screen.getAllByText(/dom, 25 oct/).length).toBeGreaterThan(0);
     });
 });

@@ -1,36 +1,49 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 
-import { Actions } from '@/components/actions/actions';
 import { Amount } from '@/components/amount/amount';
+import { useAnnounce } from '@/components/announcer/announcer';
 import { CardList, CardTerm } from '@/components/card/card';
 import { MonthSwitch } from '@/components/month-switch/month-switch';
 import { LiveNotice } from '@/components/notice/live-notice';
+import { Notice } from '@/components/notice/notice';
 import { ScreenTitle } from '@/components/screen-title/screen-title';
-import { BudgetBars } from '@/features/budgets/budget-bars';
+import { CategorySplit } from '@/features/charts/category-split';
+import { CountedExpenses } from '@/features/charts/counted-expenses';
+import { SpendingChart } from '@/features/charts/spending-chart';
+import { SpendingStats } from '@/features/charts/spending-stats';
+import { useSpendingReport } from '@/features/charts/use-spending-report';
 import { useYourExpenses } from '@/features/expenses/data/use-your-expenses';
 import { useAmount, useMoney } from '@/lib/amounts';
 import { incomeQuery } from '@/lib/api';
 import { useLocale } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline';
-import { fromDateString, toDateString } from '@core/basics/date';
-import { monthOf, shiftMonth } from '@core/basics/month';
+import { endOfMonth, fromDateString, toDateString } from '@core/basics/date';
+import { shiftMonth } from '@core/basics/month';
 import { summarizeMonth } from '@core/reports/summary';
 
 import { IncomeForm } from './income-form';
+import { useSummaryMonth } from './summary-month';
 
 import './summary.css';
 
+// One month on one screen: what came in and what is left, the days of the month, where the money went and the
+// expenses that make it. The limits are on the Budgets tab. A category picked in the split narrows the
+// days and the expenses.
 const Summary = () => {
     const t = useTranslations('summary');
+    const tCharts = useTranslations('charts');
     const tMonthSwitch = useTranslations('monthSwitch');
     const { locale } = useLocale();
     const online = useOnline();
+    const announce = useAnnounce();
     const { expenses } = useYourExpenses();
     const income = useQuery(incomeQuery());
-    const [month, setMonth] = useState(() => monthOf(toDateString(new Date())));
+    const { month, showMonth } = useSummaryMonth();
+    const [today] = useState(() => toDateString(new Date()));
+    const [categoryId, setCategoryId] = useState('');
+    const totalRef = useRef<HTMLParagraphElement>(null);
 
     const monthFormat = useMemo(() => new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }), [locale]);
     const monthName = monthFormat.format(fromDateString(`${month}-01`));
@@ -41,49 +54,98 @@ const Summary = () => {
     // What is left takes color and sign as the person allows (ADR-0028); without the sign, below zero keeps its minus
     const left = summary.leftCents === null ? null : amount(summary.leftCents, undefined, { cues: true });
 
+    const range = useMemo(() => ({ from: `${month}-01`, to: endOfMonth(`${month}-01`) }), [month]);
+    const report = useSpendingReport({ granularity: 'day', range, categoryId, today });
+    const { filter, labelOf } = report;
+
+    // Pressing a row of the split changes the numbers above it, out of sight on a phone, so the new total is said
+    const pick = (picked: string | null) => {
+        setCategoryId(picked ?? '');
+        const total = money(report.totalOf(picked));
+        announce(
+            picked === null ? tCharts('pickedAll', { total }) : tCharts('picked', { category: labelOf(picked), total })
+        );
+    };
+
     return (
         <section className="summary">
-            <ScreenTitle>{t('title')}</ScreenTitle>
+            <ScreenTitle className="visually-hidden">{t('title')}</ScreenTitle>
 
             <MonthSwitch
                 monthName={monthName}
                 labels={{ previous: tMonthSwitch('previous'), next: tMonthSwitch('next') }}
-                onPrevious={() => setMonth(shiftMonth(month, -1))}
-                onNext={() => setMonth(shiftMonth(month, 1))}
+                onPrevious={() => showMonth(shiftMonth(month, -1))}
+                onNext={() => showMonth(shiftMonth(month, 1))}
             />
 
-            <CardList as="dl">
-                <CardTerm term={t('income')}>{set ? money(set.amountCents) : t('notSet')}</CardTerm>
-                {summary.voucherCents > 0 && <CardTerm term={t('voucher')}>{money(summary.voucherCents)}</CardTerm>}
-                {summary.paidBackCents > 0 && <CardTerm term={t('paidBack')}>{money(summary.paidBackCents)}</CardTerm>}
-                <CardTerm term={t('spent')}>{money(summary.spentCents)}</CardTerm>
-                {summary.leftCents !== null && left && (
-                    <CardTerm strong term={t('left')}>
-                        <Amount {...left} text={left.sign ? left.text : money(summary.leftCents)} spokenSign />
-                    </CardTerm>
+            <div className="summary__part">
+                <CardList as="dl">
+                    <CardTerm term={t('income')}>{set ? money(set.amountCents) : t('notSet')}</CardTerm>
+                    {summary.voucherCents > 0 && <CardTerm term={t('voucher')}>{money(summary.voucherCents)}</CardTerm>}
+                    {summary.paidBackCents > 0 && (
+                        <CardTerm term={t('paidBack')}>{money(summary.paidBackCents)}</CardTerm>
+                    )}
+                    <CardTerm term={t('spent')}>{money(summary.spentCents)}</CardTerm>
+                    {summary.leftCents !== null && left && (
+                        <CardTerm strong term={t('left')}>
+                            <Amount {...left} text={left.sign ? left.text : money(summary.leftCents)} spokenSign />
+                        </CardTerm>
+                    )}
+                </CardList>
+                {summary.leftCents === null && <p className="hint">{t('leftHint')}</p>}
+
+                {income.isError && income.data === undefined && (
+                    <p className="hint" role="alert">
+                        {t('loadFailed')}
+                    </p>
                 )}
-            </CardList>
-            {summary.leftCents === null && <p className="hint">{t('leftHint')}</p>}
+                <LiveNotice>{!online && t('offline')}</LiveNotice>
 
-            {income.isError && income.data === undefined && (
-                <p className="hint" role="alert">
-                    {t('loadFailed')}
-                </p>
+                <IncomeForm month={month} monthName={monthName} income={set} />
+            </div>
+
+            <section className="summary__part" aria-labelledby="summary-days">
+                <h2 id="summary-days">{t('days')}</h2>
+                <SpendingStats
+                    totalCents={report.total}
+                    compared={report.compared}
+                    partial={report.compared !== null && report.compared.current.to !== range.to}
+                    today={today}
+                    category={filter === null ? undefined : labelOf(filter)}
+                    totalRef={totalRef}
+                />
+                <SpendingChart
+                    buckets={report.buckets}
+                    granularity="day"
+                    today={today}
+                    category={filter === null ? null : labelOf(filter)}
+                />
+            </section>
+
+            <section className="summary__part" aria-labelledby="summary-categories">
+                <h2 id="summary-categories">{tCharts('byCategory')}</h2>
+                {report.totals.length === 0 && <Notice tone="quiet">{tCharts('empty')}</Notice>}
+                {(report.totals.length > 0 || filter !== null) && (
+                    <CategorySplit
+                        totals={report.totals}
+                        labelOf={labelOf}
+                        styleOf={report.styleOf}
+                        picked={filter}
+                        onPick={pick}
+                        onEmptied={() => totalRef.current?.focus()}
+                    />
+                )}
+            </section>
+
+            {report.counted.length > 0 && (
+                <CountedExpenses
+                    key={`${month} ${filter}`}
+                    groups={report.counted}
+                    granularity="day"
+                    pendingIds={report.pendingIds}
+                    sourceOf={report.sourceOf}
+                />
             )}
-            <LiveNotice>{!online && t('offline')}</LiveNotice>
-
-            <BudgetBars month={month} />
-
-            <IncomeForm month={month} monthName={monthName} income={set} />
-
-            <Actions>
-                <Link className="summary__link" to="/budgets">
-                    {t('budgetsLink')}
-                </Link>
-                <Link className="summary__link" to="/charts">
-                    {t('chartsLink')}
-                </Link>
-            </Actions>
         </section>
     );
 };

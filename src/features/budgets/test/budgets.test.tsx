@@ -22,8 +22,8 @@ function limit(month: string, scope: string, amountCents: number): Budget {
 async function open(options: Parameters<typeof createFakeApi>[0] = {}) {
     const api = createFakeApi({ categories: [GYM], ...options });
     stubApi(api.handler);
-    const app = renderApp({ path: '/budgets' });
-    await screen.findByRole('heading', { name: text.title });
+    const app = renderApp({ path: '/summary/budgets/edit' });
+    await screen.findByRole('heading', { name: text.editTitle });
     await waitFor(() => {
         expect(app.queryClient.getQueryState(BUDGETS_KEY)?.status).toBe('success');
         expect(app.queryClient.getQueryState(INCOME_KEY)?.status).toBe('success');
@@ -314,9 +314,9 @@ describe('offline', () => {
         stubApi(api.handler);
         onlineManager.setOnline(false);
 
-        renderApp({ path: '/budgets' });
+        renderApp({ path: '/summary/budgets/edit' });
 
-        await screen.findByRole('heading', { name: text.title });
+        await screen.findByRole('heading', { name: text.editTitle });
         expect(screen.getByText(text.offline)).toBeDefined();
         for (const input of screen.getAllByRole('textbox')) {
             expect((input as HTMLInputElement).value).toBe('');
@@ -330,8 +330,28 @@ describe('offline', () => {
         api.state.offline = true;
         stubApi(api.handler);
 
-        renderApp({ path: '/budgets' });
+        renderApp({ path: '/summary/budgets/edit' });
 
         expect((await screen.findByRole('alert')).textContent).toContain(text.loadFailed);
+    });
+});
+
+describe('the page that sets the limits', () => {
+    it('has a title of its own instead of the tabs of the summary', async () => {
+        await open();
+
+        expect(screen.getByRole('heading', { level: 1, name: text.editTitle })).toBeDefined();
+        expect(screen.queryByRole('navigation', { name: en.summary.tabs.label })).toBeNull();
+    });
+
+    it('says the limits were saved, until a field changes again', async () => {
+        await open();
+        fireEvent.change(screen.getByLabelText(text.total), { target: { value: '900' } });
+
+        fireEvent.click(screen.getByRole('button', { name: text.save }));
+
+        expect(await screen.findByText(text.saved)).toBeDefined();
+        fireEvent.change(screen.getByLabelText(text.total), { target: { value: '950' } });
+        expect(screen.queryByText(text.saved)).toBeNull();
     });
 });

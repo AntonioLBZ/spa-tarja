@@ -31,8 +31,9 @@ describe('routeDepth', () => {
         expect(routeDepth('/settings/categories')).toBe(2);
         expect(routeDepth('/settings/account')).toBe(2);
         expect(routeDepth('/settings/account/print')).toBe(3);
-        expect(routeDepth('/charts')).toBe(2);
-        expect(routeDepth('/budgets')).toBe(2);
+        expect(routeDepth('/summary/budgets')).toBe(1);
+        expect(routeDepth('/summary/trends')).toBe(1);
+        expect(routeDepth('/summary/budgets/edit')).toBe(2);
     });
 
     it('puts a group above Groups and its settings above the group', () => {
@@ -57,8 +58,8 @@ describe('navSection', () => {
         expect(navSection('/')).toBe('/');
         expect(navSection('/groups')).toBe('/groups');
         expect(navSection('/summary')).toBe('/summary');
-        expect(navSection('/charts')).toBe('/summary');
-        expect(navSection('/budgets')).toBe('/summary');
+        expect(navSection('/summary/budgets')).toBe('/summary');
+        expect(navSection('/summary/trends')).toBe('/summary');
         expect(navSection('/settings')).toBe('/settings');
         expect(navSection('/settings/appearance')).toBe('/settings');
         expect(navSection('/settings/categories')).toBe('/settings');
@@ -83,10 +84,15 @@ describe('backTarget', () => {
         expect(backTarget('/settings/appearance')).toEqual({ to: '/settings' });
         expect(backTarget('/settings/categories')).toEqual({ to: '/settings' });
         expect(backTarget('/settings/account')).toEqual({ to: '/settings' });
-        expect(backTarget('/charts')).toEqual({ to: '/summary' });
-        expect(backTarget('/budgets')).toEqual({ to: '/summary' });
         expect(backTarget(`/groups/${group}`)).toEqual({ to: '/groups' });
         expect(backTarget('/groups/new')).toEqual({ to: '/groups' });
+    });
+
+    it('leads the page that sets the limits to the budgets tab', () => {
+        expect(backTarget('/summary/budgets/edit')).toEqual({ to: '/summary/budgets' });
+        expect(navSection('/summary/budgets/edit')).toBe('/summary');
+        expect(between('/summary/budgets', '/summary/budgets/edit')).toEqual(['forward']);
+        expect(between('/summary/budgets/edit', '/summary/budgets')).toEqual(['back']);
     });
 
     it('leads the printable view of the expenses to the account it is reached from', () => {
@@ -99,14 +105,15 @@ describe('backTarget', () => {
     });
 
     it('leads nowhere from the home screen, the tabs, the page of an invitation and a page it does not know', () => {
-        for (const pathname of ['/', '/groups', '/summary', '/settings', `/join/${group}.token`, '/nowhere']) {
+        const tabs = ['/', '/groups', '/summary', '/summary/budgets', '/summary/trends', '/settings'];
+        for (const pathname of [...tabs, `/join/${group}.token`, '/nowhere']) {
             expect(backTarget(pathname)).toBeUndefined();
         }
     });
 
     it('gives one to every screen deeper than a tab and to no other', () => {
         const paths = ['/', '/settings', '/summary', '/groups', '/settings/account', '/settings/account/print'];
-        paths.push('/charts', '/budgets');
+        paths.push('/summary/budgets', '/summary/trends');
         paths.push(`/groups/${group}`, `/groups/${group}/edit`, `/groups/${group}/export`, `/join/${group}.token`);
 
         for (const pathname of paths) {
@@ -118,8 +125,6 @@ describe('backTarget', () => {
         '/settings/appearance',
         '/settings/categories',
         '/settings/account',
-        '/charts',
-        '/budgets',
         `/groups/${group}`,
         `/groups/${group}/edit`,
     ])('slides back from %s, since the parent is shallower', (pathname) => {
@@ -137,36 +142,37 @@ describe('slideTypes', () => {
         expect(between('/groups', '/summary')).toEqual(['next']);
         expect(between('/summary', '/settings')).toEqual(['next']);
         expect(between('/', '/settings/categories')).toEqual(['next']);
-        expect(between('/groups/0b6f3c1e', '/charts')).toEqual(['next']);
+        expect(between('/groups/0b6f3c1e', '/summary/trends')).toEqual(['next']);
         expect(between('/settings', '/summary')).toEqual(['previous']);
         expect(between('/settings', '/groups')).toEqual(['previous']);
         expect(between('/summary', '/')).toEqual(['previous']);
         expect(between('/settings/categories', '/')).toEqual(['previous']);
-        expect(between('/charts', '/settings/categories')).toEqual(['next']);
-        expect(between('/settings/categories', '/charts')).toEqual(['previous']);
+        expect(between('/summary/trends', '/settings/categories')).toEqual(['next']);
+        expect(between('/settings/categories', '/summary/budgets')).toEqual(['previous']);
     });
 
     it('goes forward when the new screen is deeper in the same section', () => {
         expect(between('/settings', '/settings/categories')).toEqual(['forward']);
-        expect(between('/summary', '/charts')).toEqual(['forward']);
-        expect(between('/summary', '/budgets')).toEqual(['forward']);
         expect(between('/groups', '/groups/0b6f3c1e')).toEqual(['forward']);
         expect(between('/groups/0b6f3c1e', '/groups/0b6f3c1e/edit')).toEqual(['forward']);
     });
 
     it('goes back when the new screen is shallower in the same section', () => {
         expect(between('/settings/categories', '/settings')).toEqual(['back']);
-        expect(between('/charts', '/summary')).toEqual(['back']);
-        expect(between('/budgets', '/summary')).toEqual(['back']);
         expect(between('/groups/0b6f3c1e', '/groups')).toEqual(['back']);
         expect(between('/groups/0b6f3c1e/edit', '/groups/0b6f3c1e')).toEqual(['back']);
     });
 
     it('stays level between two screens of one section at the same depth', () => {
-        expect(between('/charts', '/budgets')).toEqual(['level']);
-        expect(between('/budgets', '/charts')).toEqual(['level']);
         expect(between('/settings/appearance', '/settings/account')).toEqual(['level']);
         expect(between('/groups/0b6f3c1e', '/groups/7d2a9e40')).toEqual(['level']);
+    });
+
+    it('slides along the tabs of the summary, holding their row still', () => {
+        expect(between('/summary', '/summary/budgets')).toEqual(['next', 'tabs']);
+        expect(between('/summary', '/summary/trends')).toEqual(['next', 'tabs']);
+        expect(between('/summary/trends', '/summary/budgets')).toEqual(['previous', 'tabs']);
+        expect(between('/summary/budgets', '/summary')).toEqual(['previous', 'tabs']);
     });
 
     it('does not slide for the first screen, nor for a change inside the same screen', () => {
@@ -184,13 +190,32 @@ describe('swipeTarget', () => {
     it('moves along the sections in the order of the bar', () => {
         expect(swipeTarget(from('/'), 'next')).toEqual({ to: '/groups', group: null, types: ['next'] });
         expect(swipeTarget(from('/groups'), 'next')).toEqual({ to: '/summary', group: null, types: ['next'] });
-        expect(swipeTarget(from('/summary'), 'next')).toEqual({ to: '/settings', group: null, types: ['next'] });
+        expect(swipeTarget(from('/summary/trends'), 'next')).toEqual({ to: '/settings', group: null, types: ['next'] });
+        expect(swipeTarget(from('/summary'), 'previous')).toEqual({ to: '/groups', group: null, types: ['previous'] });
         expect(swipeTarget(from('/settings'), 'previous')).toEqual({
-            to: '/summary',
+            to: '/summary/trends',
             group: null,
             types: ['previous'],
         });
         expect(swipeTarget(from('/groups'), 'previous')).toEqual({ to: '/', group: null, types: ['previous'] });
+    });
+
+    it('goes through the tabs of the summary, sliding only the screen under them', () => {
+        expect(swipeTarget(from('/summary'), 'next')).toEqual({
+            to: '/summary/budgets',
+            group: null,
+            types: ['next', 'tabs'],
+        });
+        expect(swipeTarget(from('/summary/budgets'), 'next')).toEqual({
+            to: '/summary/trends',
+            group: null,
+            types: ['next', 'tabs'],
+        });
+        expect(swipeTarget(from('/summary/trends'), 'previous')).toEqual({
+            to: '/summary/budgets',
+            group: null,
+            types: ['previous', 'tabs'],
+        });
     });
 
     it('stops at both ends', () => {
