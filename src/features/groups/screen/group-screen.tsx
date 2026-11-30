@@ -84,7 +84,6 @@ const GroupView = (props: GroupViewProps) => {
                     </Notice>
                     <GroupBalances
                         group={group}
-                        entries={entries}
                         debts={debts}
                         onSettle={open ? settle.take : undefined}
                         action={

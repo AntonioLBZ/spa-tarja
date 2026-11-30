@@ -510,16 +510,11 @@
             "owes": "{from} debe {amount} a {to}",
             "none": "No hay cuentas pendientes.",
             "simplified": "Deudas simplificadas: el menor número de pagos que salda el grupo. Algún pago puede ser para alguien con quien no compartiste gastos.",
-            "youGetBack": "Recuperas",
-            "youOweAll": "Debes",
-            "getsBack": "{name} recupera",
-            "owesAll": "{name} debe",
             "lineOwesYou": "{name} te debe",
             "lineYouOwe": "Debes a {name}",
-            "lineIn": "{from} le debe",
-            "lineOut": "Le debe a {to}",
-            "youEven": "En total, quedas en paz",
-            "even": "En total, {name} queda en paz"
+            "lineOthers": "{from} debe a {to}",
+            "others": "Entre los demás",
+            "othersCount": "{count, plural, one {# deuda} other {# deudas}}"
         },
         "settle": {
             "title": "Saldar cuentas",

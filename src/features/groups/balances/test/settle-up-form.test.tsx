@@ -119,16 +119,14 @@ describe('the form', () => {
 
         api.serverWriteEntry(
             expense(group, bea, [
+                [ana, 800],
                 [bea, 800],
-                [cris, 800],
             ]),
             bea.id
         );
         await act(() => app.queryClient.invalidateQueries({ queryKey: groupEntriesKey(group.id) }));
 
-        await waitFor(() =>
-            expect(lines()).toContain(t('groups.debts.owes', { from: 'Cris', to: 'Bea', amount: euros(800) }))
-        );
+        await waitFor(() => expect(lines()).toContain(t('groups.debts.youOwe', { name: 'Bea', amount: euros(2300) })));
         expect(chosenOption(text.to)).toBe('Cris');
         expect(amount().value).toBe('3');
     });
@@ -304,15 +302,13 @@ describe('in Spanish', () => {
         stubApi(api.handler);
         renderApp({ path: `/groups/${group.id}` });
         const label = await screen.findByRole('heading', { name: es.groups.debts.label });
-        const mine = await waitFor(
-            () => within(label.closest('section')!).getAllByRole('button', { expanded: false })[0]!
-        );
-        fireEvent.click(mine);
-
-        const buttons = within(label.closest('section')!)
-            .getAllByRole('button')
-            .filter((button) => button.hasAttribute('aria-label'));
-        expect(buttons).toHaveLength(2);
+        const buttons = await waitFor(() => {
+            const labelled = within(label.closest('section')!)
+                .getAllByRole('button')
+                .filter((button) => button.hasAttribute('aria-label'));
+            expect(labelled).toHaveLength(2);
+            return labelled;
+        });
         for (const button of buttons) {
             expect(button.getAttribute('aria-label')!.toLowerCase()).toContain(button.textContent!.toLowerCase());
         }
@@ -342,10 +338,6 @@ describe('settling up in Spanish', () => {
         stubApi(api.handler);
         const app = renderApp({ path: `/groups/${group.id}` });
         const debt = tEs('groups.debts.youOwe', { name: 'Bea', amount: amountEs(1500) });
-        const label = await screen.findByRole('heading', { name: es.groups.debts.label });
-        fireEvent.click(
-            await waitFor(() => within(label.closest('section')!).getAllByRole('button', { expanded: false })[0]!)
-        );
         const button = await screen.findByRole('button', { name: tEs('groups.settle.lineItem', { debt }) });
 
         fireEvent.click(button);

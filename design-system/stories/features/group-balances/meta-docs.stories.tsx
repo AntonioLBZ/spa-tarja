@@ -77,7 +77,6 @@ export const Basic = () => {
     return (
         <GroupBalances
             group={LISBON}
-            entries={ENTRIES}
             debts={groupDebts(ENTRIES, LISBON.members, false)}
             onSettle={() => undefined}
             action={
@@ -96,7 +95,6 @@ export const Simplified = () => {
     return (
         <GroupBalances
             group={group}
-            entries={ENTRIES}
             debts={groupDebts(ENTRIES, group.members, true)}
             onSettle={() => undefined}
             action={
@@ -110,13 +108,13 @@ export const Simplified = () => {
 };
 
 export const Settled = () => {
-    return <GroupBalances group={LISBON} entries={[]} debts={[]} onSettle={() => undefined} />;
+    return <GroupBalances group={LISBON} debts={[]} onSettle={() => undefined} />;
 };
 
 export const Closed = () => {
     const group: SharedGroup = { ...LISBON, closed: 'deleted' };
 
-    return <GroupBalances group={group} entries={ENTRIES} debts={groupDebts(ENTRIES, group.members, false)} />;
+    return <GroupBalances group={group} debts={groupDebts(ENTRIES, group.members, false)} />;
 };
 
 export default Story;
