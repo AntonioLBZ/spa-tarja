@@ -7,6 +7,7 @@ const DEPTHS: Record<string, number> = {
     '/summary': 1,
     '/summary/budgets': 1,
     '/summary/trends': 1,
+    '/summary/budgets/edit': 2,
     '/groups': 1,
     '/groups/new': 2,
     '/settings/appearance': 2,
@@ -39,6 +40,7 @@ const SECTIONS: Record<string, NavSection> = {
     '/summary': '/summary',
     '/summary/budgets': '/summary',
     '/summary/trends': '/summary',
+    '/summary/budgets/edit': '/summary',
     '/settings': '/settings',
     '/settings/appearance': '/settings',
     '/settings/categories': '/settings',
@@ -51,7 +53,9 @@ const navSection = (pathname: string): NavSection => {
     return SECTIONS[pathname] ?? (underGroups ? '/groups' : '/');
 };
 
-type BackTarget = { to: NavSection | '/settings/account' } | { to: '/groups/$groupId'; params: { groupId: string } };
+type BackTarget =
+    | { to: NavSection | '/settings/account' | '/summary/budgets' }
+    | { to: '/groups/$groupId'; params: { groupId: string } };
 
 // Where the link back of a screen deeper than a tab leads: its parent, whatever the history, so it is the same after
 // the screen was opened from a link. A group's settings and its export lead to the group, the printable view of the
@@ -59,6 +63,7 @@ type BackTarget = { to: NavSection | '/settings/account' } | { to: '/groups/$gro
 const backTarget = (pathname: string): BackTarget | undefined => {
     if (routeDepth(pathname) < 2) return undefined;
     if (pathname === '/settings/account/print') return { to: '/settings/account' };
+    if (pathname === '/summary/budgets/edit') return { to: '/summary/budgets' };
     const groupId = GROUP_PAGE_PATH.exec(pathname)?.[1];
     return groupId ? { to: '/groups/$groupId', params: { groupId } } : { to: navSection(pathname) };
 };

@@ -119,6 +119,35 @@
     padding-inline-end: calc(var(--size-3) + 1.5ch);
 }
 
+/* Where the text ends: before the button that empties the field */
+.field__box--clear :is(input, select) {
+    padding-inline-end: var(--size-touch);
+}
+
+/* A square as tall as a touch target at the end of the box, centered on it: a control with a look of its own */
+.field__clear {
+    align-items: center;
+    border-width: 0;
+    color: var(--color-content-secondary);
+    display: flex;
+    inline-size: var(--size-touch);
+    inset-block: 0;
+    inset-inline-end: 0;
+    justify-content: center;
+    position: absolute;
+    z-index: 2;
+}
+
+.field__clear:disabled {
+    cursor: default;
+}
+
+@media (hover: hover) {
+    .field__clear:not(:disabled):hover {
+        color: var(--color-content-primary);
+    }
+}
+
 /* At the end of the box, on the line of the text */
 .field__suffix {
     align-items: center;

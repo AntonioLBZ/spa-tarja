@@ -170,6 +170,7 @@ const BACK_WORDS = {
     '/groups': 'groups',
     '/groups/$groupId': 'group',
     '/summary': 'summary',
+    '/summary/budgets': 'budgets',
     '/settings': 'settings',
     '/settings/account': 'account',
 } as const satisfies Record<BackTarget['to'], string>;
@@ -200,7 +201,8 @@ const RootBack = () => {
             {content}
         </ButtonLink>
     ) : (
-        <ButtonLink ghost small className="root__back" to={target.to} aria-label={t('back', { place })}>
+        // The search goes along, so the tabs of the Summary come back on the month shown
+        <ButtonLink ghost small className="root__back" to={target.to} search={true} aria-label={t('back', { place })}>
             {content}
         </ButtonLink>
     );

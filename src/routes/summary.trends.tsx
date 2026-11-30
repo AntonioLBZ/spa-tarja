@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { Charts } from '@/features/charts/charts';
+import { Trends } from '@/features/trends/trends';
 
-export const Route = createFileRoute('/summary/trends')({ component: Charts });
+export const Route = createFileRoute('/summary/trends')({ component: Trends });

@@ -160,7 +160,8 @@
         "groups": "Grupos",
         "label": "Principal",
         "settings": "Ajustes",
-        "summary": "Resumen"
+        "summary": "Resumen",
+        "budgets": "Presupuestos"
     },
     "auth": {
         "title": "Inicia sesión en Tarja",
@@ -877,7 +878,7 @@
         "form": {
             "label": "Ingresos de {month}",
             "save": "Guardar",
-            "remove": "Quitar",
+            "remove": "Quitar los ingresos",
             "invalid": "Introduce un importe mayor que cero.",
             "saveFailed": "No se pudieron guardar los ingresos. Inténtalo de nuevo.",
             "removeFailed": "No se pudieron quitar los ingresos. Inténtalo de nuevo."
@@ -888,8 +889,6 @@
             "budgets": "Presupuestos",
             "trends": "Tendencias"
         },
-        "setIncome": "Añadir los ingresos",
-        "changeIncome": "Cambiar los ingresos",
         "days": "Día a día"
     },
     "budgets": {
@@ -914,25 +913,17 @@
             "overTotal": "El total de {month} ha superado su límite",
             "negative": "Esto deja {month} por debajo de cero"
         },
-        "editTitle": "Fijar los límites"
+        "editTitle": "Límites",
+        "none": "Este mes aún no tiene límites.",
+        "change": "Cambiar los límites",
+        "add": "Poner límites",
+        "saved": "Límites guardados."
     },
     "monthSwitch": {
         "previous": "Mes anterior",
         "next": "Mes siguiente"
     },
     "charts": {
-        "title": "Gráficos",
-        "group": {
-            "title": "Agrupar por",
-            "day": "Día",
-            "week": "Semana",
-            "month": "Mes"
-        },
-        "from": "Desde",
-        "to": "Hasta",
-        "resetRange": "Restablecer fechas",
-        "rangeInvalid": "El inicio no puede ser posterior al final.",
-        "rangeTooLong": "Demasiadas filas para dibujar. Elige menos fechas o agrupa por semana o por mes.",
         "spendingTitle": "Gasto",
         "weekOf": "Semana del {date}",
         "total": "Total",
@@ -957,7 +948,11 @@
         "vsPreviousSoFar": "{change}, {current} frente a {period}",
         "noPrevious": "No hubo gastos en el periodo anterior ({period}) con los que comparar.",
         "noPreviousSoFar": "{current} frente a {period}: sin gastos entonces.",
-        "dates": "Fechas"
+        "group": {
+            "day": "Día",
+            "week": "Semana",
+            "month": "Mes"
+        }
     },
     "nicknamePrompt": {
         "title": "¿Cómo quieres que te vean tus amigos?",
@@ -978,5 +973,16 @@
         "expenses": "{count, plural, one {# gasto nuevo} other {# gastos nuevos}}",
         "entries": "{count, plural, one {# movimiento nuevo} other {# movimientos nuevos}}",
         "entriesInGroups": "{count} movimientos nuevos en {groups} grupos"
+    },
+    "trends": {
+        "previousYear": "Año anterior",
+        "nextYear": "Año siguiente",
+        "average": "Media al mes",
+        "saved": "Ahorrado en el año",
+        "spentByMonth": "Gasto por mes",
+        "spentByMonthIn": "Gasto por mes en {category}",
+        "savedByMonth": "Ahorro por mes",
+        "noIncome": "Sin ingresos",
+        "savedHint": "Pon los ingresos de un mes, en la pestaña Mes, para ver lo que ahorraste."
     }
 }

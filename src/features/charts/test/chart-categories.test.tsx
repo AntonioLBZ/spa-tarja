@@ -3,19 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import en from '@/assets/locales/en.json';
 import { CATEGORIES_KEY, EXPENSES_KEY } from '@/lib/api';
-import {
-    breakdown,
-    dates,
-    expense,
-    open,
-    pick,
-    rowOf,
-    shareOf,
-    splitRow,
-    t,
-    text,
-    totalLine,
-} from '@/lib/testing/charts';
+import { breakdown, expense, open, pick, rowOf, shareOf, splitRow, t, text, totalLine } from '@/lib/testing/charts';
 import { createFakeApi } from '@/lib/testing/fake-api';
 import { stubLanguages } from '@/lib/testing/languages';
 import { renderApp, stubApi } from '@/lib/testing/render-app';
@@ -206,8 +194,8 @@ describe('by category', () => {
         stubApi((url, init) =>
             url.pathname === '/api/categories' ? new Response(null, { status: 500 }) : api.handler(url, init)
         );
-        const app = renderApp({ path: '/summary/trends' });
-        await screen.findByRole('heading', { name: en.summary.tabs.trends });
+        const app = renderApp({ path: '/summary' });
+        await screen.findByRole('heading', { name: en.summary.title });
         await waitFor(() => expect(app.queryClient.getQueryState(EXPENSES_KEY)?.status).toBe('success'));
         await waitFor(() => expect(app.queryClient.getQueryState(CATEGORIES_KEY)?.status).toBe('error'));
 
@@ -290,45 +278,6 @@ describe('picking a category from the split', () => {
         expect(breakdown()).toHaveLength(3);
     });
 
-    it('keeps the picked category at zero, last, when the new range has none of it, so it can be let go of', async () => {
-        await open();
-        pick(en.categories.leisure);
-
-        dates('2026-10-24', '2026-10-25');
-
-        expect(breakdown()).toHaveLength(3);
-        expect(breakdown().at(-1)!.textContent).toContain(en.categories.leisure);
-        expect(breakdown().at(-1)!.textContent).toContain('€0.00');
-        expect(document.querySelectorAll('.category-split__segment')).toHaveLength(2);
-
-        pick(en.categories.leisure);
-
-        expect(breakdown()).toHaveLength(2);
-    });
-
-    it('moves the focus to the first row that stays when a picked row at zero goes away', async () => {
-        await open();
-        pick(en.categories.leisure);
-        dates('2026-10-24', '2026-10-25');
-        splitRow(en.categories.leisure).focus();
-
-        pick(en.categories.leisure);
-
-        expect(document.activeElement).toBe(splitRow(en.categories.groceries));
-    });
-
-    it('moves the focus to the total when the picked row at zero was the last one', async () => {
-        await open();
-        pick(en.categories.food);
-        dates('2026-10-11', '2026-10-12');
-        splitRow(en.categories.food).focus();
-
-        pick(en.categories.food);
-
-        expect(screen.queryByRole('list', { name: text.byCategory })).toBeNull();
-        expect(document.activeElement).toBe(totalLine());
-    });
-
     it('says the new total when a category is picked or let go of', async () => {
         await open();
         const status = () => [...document.querySelectorAll('[role="status"]')].map((region) => region.textContent);
@@ -340,16 +289,5 @@ describe('picking a category from the split', () => {
 
         pick(en.categories.food);
         await waitFor(() => expect(status()).toContain(t('charts.pickedAll', { total: '€89.49' })));
-    });
-
-    it('keeps the picked category when nothing at all was spent in the new range', async () => {
-        await open();
-        pick(en.categories.food);
-
-        dates('2026-10-11', '2026-10-12');
-
-        expect(screen.getByText(text.empty)).toBeDefined();
-        expect(breakdown()).toHaveLength(1);
-        expect(splitRow(en.categories.food).getAttribute('aria-pressed')).toBe('true');
     });
 });

@@ -23,6 +23,8 @@ const SummaryTabs = () => {
     const { month = current } = useSearch({ strict: false });
     const pathname = useRouterState({ select: (state) => state.location.pathname });
     const shown = SUMMARY_TABS.findIndex((tab) => tab === pathname);
+    // A page under a tab, as the one that sets the limits, has its own title and the way back instead
+    if (shown === -1) return null;
 
     return (
         <nav className="summary-tabs" aria-label={t('label')}>

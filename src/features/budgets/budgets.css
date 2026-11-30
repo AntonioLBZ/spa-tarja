@@ -19,7 +19,20 @@
     display: block;
 }
 
-/* The form starts a part of its own under the bars, its hint right under the heading */
-.budgets__heading {
-    margin-block-end: calc(-1 * var(--size-4));
+/* Save stays in sight while the fields scroll under it, above the bottom bar of a phone */
+.budgets__save {
+    background: var(--color-bg-primary);
+    border-block-start: var(--size-px) solid var(--color-border-subtle);
+    display: grid;
+    gap: var(--size-2);
+    inset-block-end: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom));
+    padding-block: var(--size-3);
+    position: sticky;
+    z-index: 1;
+}
+
+@media (width >= 40rem) {
+    .budgets__save {
+        inset-block-end: 0;
+    }
 }

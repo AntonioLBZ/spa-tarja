@@ -33,6 +33,7 @@ describe('routeDepth', () => {
         expect(routeDepth('/settings/account/print')).toBe(3);
         expect(routeDepth('/summary/budgets')).toBe(1);
         expect(routeDepth('/summary/trends')).toBe(1);
+        expect(routeDepth('/summary/budgets/edit')).toBe(2);
     });
 
     it('puts a group above Groups and its settings above the group', () => {
@@ -85,6 +86,13 @@ describe('backTarget', () => {
         expect(backTarget('/settings/account')).toEqual({ to: '/settings' });
         expect(backTarget(`/groups/${group}`)).toEqual({ to: '/groups' });
         expect(backTarget('/groups/new')).toEqual({ to: '/groups' });
+    });
+
+    it('leads the page that sets the limits to the budgets tab', () => {
+        expect(backTarget('/summary/budgets/edit')).toEqual({ to: '/summary/budgets' });
+        expect(navSection('/summary/budgets/edit')).toBe('/summary');
+        expect(between('/summary/budgets', '/summary/budgets/edit')).toEqual(['forward']);
+        expect(between('/summary/budgets/edit', '/summary/budgets')).toEqual(['back']);
     });
 
     it('leads the printable view of the expenses to the account it is reached from', () => {

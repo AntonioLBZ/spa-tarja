@@ -141,6 +141,10 @@ const SpendingChart = (props: SpendingChartProps) => {
 
     const top = (share: number) => HEADROOM + PLOT * (1 - share);
 
+    // A chart that always fits, with gaps between its columns, is no box that scrolls, so a swipe across it still
+    // moves between screens
+    const scrollerClsx = clsx('spending-chart__scroller', { 'spending-chart__scroller--fits': count <= GAPPED_UP_TO });
+
     return (
         <div className="spending-chart">
             <div className="spending-chart__frame">
@@ -158,7 +162,7 @@ const SpendingChart = (props: SpendingChartProps) => {
                         </span>
                     ))}
                 </div>
-                <div className="spending-chart__scroller" ref={scroller}>
+                <div className={scrollerClsx} ref={scroller}>
                     <svg
                         className="spending-chart__plot"
                         role="group"

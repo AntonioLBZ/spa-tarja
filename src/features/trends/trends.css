@@ -1,0 +1,12 @@
+.trends {
+    display: grid;
+    gap: var(--size-8);
+    grid-template-columns: minmax(0, 1fr);
+}
+
+/* A part of the year: its heading, then what it holds, closer to one another than the parts are */
+.trends__part {
+    display: grid;
+    gap: var(--size-4);
+    grid-template-columns: minmax(0, 1fr);
+}

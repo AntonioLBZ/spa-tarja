@@ -51,10 +51,9 @@ const EXPENSES = [
 
 const open = async (expenses: Expense[] = EXPENSES, options: Parameters<typeof createFakeApi>[0] = {}) => {
     stubApi(createFakeApi({ expenses, ...options }).handler);
-    const app = renderApp({ path: '/summary/trends' });
-    await screen.findByRole('heading', { name: en.summary.tabs.trends });
+    const app = renderApp({ path: '/summary' });
+    await screen.findByRole('heading', { name: en.summary.title });
     await waitFor(() => expect(app.queryClient.getQueryState(EXPENSES_KEY)?.status).toBe('success'));
-    fireEvent.click(screen.getByRole('radio', { name: text.group.day }));
     return app;
 };
 
@@ -133,26 +132,13 @@ const pick = (name: string) => {
     fireEvent.click(splitRow(name));
 };
 
-const groupBy = (label: string) => {
-    fireEvent.click(screen.getByRole('radio', { name: label }));
-};
-
-const dates = (from: string, to: string) => {
-    const toggle = screen.getByRole('button', { name: new RegExp(`^${text.dates}`) });
-    if (toggle.getAttribute('aria-expanded') !== 'true') fireEvent.click(toggle);
-    fireEvent.change(screen.getByLabelText(text.from), { target: { value: from } });
-    fireEvent.change(screen.getByLabelText(text.to), { target: { value: to } });
-};
-
 export {
     breakdown,
     changeLine,
     chart,
     columns,
-    dates,
     expense,
     EXPENSES,
-    groupBy,
     open,
     percent,
     period,

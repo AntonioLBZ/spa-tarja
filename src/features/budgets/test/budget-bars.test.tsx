@@ -39,7 +39,7 @@ async function open(options: Parameters<typeof createFakeApi>[0] = {}, path = '/
     await screen.findByRole('heading', { name: path === '/summary' ? en.summary.title : en.budgets.title });
     await waitFor(() => {
         expect(app.queryClient.getQueryState(EXPENSES_KEY)?.status).toBe('success');
-        expect(app.queryClient.getQueryState(INCOME_KEY)?.status).toBe('success');
+        if (path === '/summary') expect(app.queryClient.getQueryState(INCOME_KEY)?.status).toBe('success');
         expect(app.queryClient.getQueryState(BUDGETS_KEY)?.status).toBe('success');
     });
     return { api, app };
@@ -188,11 +188,21 @@ describe('the bars of the limits on the budgets tab', () => {
         expect(item.querySelector('.budget-bar__track')?.textContent).toBe('');
     });
 
-    it('sit above the form that sets them', async () => {
-        await open({ budgets: [limit('2026-10', 'food', 30_000)] });
+    it('sit above the link to the page that changes them, which keeps the month shown', async () => {
+        await open({ budgets: [limit('2026-08', 'food', 30_000)] });
 
-        const field = screen.getByLabelText(en.budgets.total);
-        expect(bars()!.compareDocumentPosition(field)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        fireEvent.click(screen.getByRole('button', { name: en.monthSwitch.previous }));
+
+        const link = screen.getByRole('link', { name: en.budgets.change });
+        expect(bars()!.compareDocumentPosition(link)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        await waitFor(() => expect(link.getAttribute('href')).toBe('/summary/budgets/edit?month=2026-09'));
+    });
+
+    it('say there are none yet, and offer to set some', async () => {
+        await open();
+
+        expect(screen.getByText(en.budgets.none)).toBeDefined();
+        expect(screen.getByRole('link', { name: en.budgets.add }).getAttribute('href')).toBe('/summary/budgets/edit');
     });
 });
 

@@ -430,6 +430,7 @@ describe('the way back on a phone', () => {
         ['/settings/appearance', en.nav.settings, '/settings'],
         ['/settings/categories', en.nav.settings, '/settings'],
         ['/settings/account', en.nav.settings, '/settings'],
+        ['/summary/budgets/edit?month=2026-09', en.nav.budgets, '/summary/budgets?month=2026-09'],
         [`/groups/${group.id}`, en.nav.groups, '/groups'],
         ['/groups/new', en.nav.groups, '/groups'],
         [`/groups/${group.id}/edit`, en.nav.group, `/groups/${group.id}`],

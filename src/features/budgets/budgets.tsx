@@ -20,7 +20,6 @@ import { DEFAULT_CURRENCY, formatAmountInput, parseAmount } from '@core/basics/m
 import { shiftMonth } from '@core/basics/month';
 import { TOTAL_SCOPE, limitFor, percentOf } from '@core/budgets/budget';
 
-import { BudgetBars } from './budget-bars';
 import { useBudgetActions } from './use-budget-actions';
 import { useBudgets } from './use-budgets';
 
@@ -54,6 +53,8 @@ const Budgets = () => {
     const [invalid, setInvalid] = useState<ReadonlySet<string>>(new Set());
     const [failed, setFailed] = useState(false);
     const [busy, setBusy] = useState(false);
+    // The month whose limits were just saved, which the line over Save confirms until something changes
+    const [savedMonth, setSavedMonth] = useState<string | null>(null);
 
     // The fields start again from what the month holds whenever that changes: another month, a save, a new category
     const source = `${month}|${scopes.map((scope) => `${scope}:${heldCents(scope)}`).join(',')}`;
@@ -92,12 +93,14 @@ const Budgets = () => {
 
         setInvalid(new Set());
         setFailed(false);
+        setSavedMonth(null);
         setBusy(true);
         try {
             await save(month, {
                 currency: DEFAULT_CURRENCY,
                 limits: parsed.map(({ scope, amountCents }) => ({ scope, amountCents: amountCents ?? 0 })),
             });
+            setSavedMonth(month);
         } catch {
             setFailed(true);
         } finally {
@@ -107,7 +110,7 @@ const Budgets = () => {
 
     return (
         <section className="budgets">
-            <ScreenTitle className="visually-hidden">{t('title')}</ScreenTitle>
+            <ScreenTitle>{t('editTitle')}</ScreenTitle>
 
             <MonthSwitch
                 monthName={monthName}
@@ -116,9 +119,6 @@ const Budgets = () => {
                 onNext={() => showMonth(shiftMonth(month, 1))}
             />
 
-            <BudgetBars month={month} />
-
-            <h2 className="budgets__heading">{t('editTitle')}</h2>
             <p className="hint">{t('hint')}</p>
             {isError && (
                 <p className="hint" role="alert">
@@ -185,9 +185,12 @@ const Budgets = () => {
                         {t('saveFailed')}
                     </Notice>
                 )}
-                <Button disabled={!online || busy || changed.length === 0} type="submit" variant="primary">
-                    {t('save')}
-                </Button>
+                <div className="budgets__save">
+                    <LiveNotice>{savedMonth === month && changed.length === 0 && t('saved')}</LiveNotice>
+                    <Button block disabled={!online || busy || changed.length === 0} type="submit" variant="primary">
+                        {t('save')}
+                    </Button>
+                </div>
             </form>
         </section>
     );

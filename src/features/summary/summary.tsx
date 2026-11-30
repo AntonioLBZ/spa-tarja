@@ -5,7 +5,6 @@ import { useTranslations } from 'use-intl';
 import { Amount } from '@/components/amount/amount';
 import { useAnnounce } from '@/components/announcer/announcer';
 import { CardList, CardTerm } from '@/components/card/card';
-import { Disclosure } from '@/components/disclosure/disclosure';
 import { MonthSwitch } from '@/components/month-switch/month-switch';
 import { LiveNotice } from '@/components/notice/live-notice';
 import { Notice } from '@/components/notice/notice';
@@ -50,8 +49,6 @@ const Summary = () => {
     const { month, showMonth } = useSummaryMonth();
     const [today] = useState(() => toDateString(new Date()));
     const [categoryId, setCategoryId] = useState('');
-    // Null while the person hasn't opened or closed it: open only while the month has no income
-    const [incomeOpen, setIncomeOpen] = useState<boolean | null>(null);
     const totalRef = useRef<HTMLParagraphElement>(null);
 
     const monthFormat = useMemo(() => new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }), [locale]);
@@ -114,14 +111,7 @@ const Summary = () => {
                 )}
                 <LiveNotice>{!online && t('offline')}</LiveNotice>
 
-                <Disclosure
-                    summary={set ? t('changeIncome') : t('setIncome')}
-                    open={incomeOpen ?? set === undefined}
-                    onOpenChange={setIncomeOpen}
-                    chevron
-                >
-                    <IncomeForm month={month} monthName={monthName} income={set} />
-                </Disclosure>
+                <IncomeForm month={month} monthName={monthName} income={set} />
             </div>
 
             <BudgetBars month={month} scopes={TOTAL_ONLY} />

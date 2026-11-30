@@ -21,13 +21,14 @@ import { Route as SettingsIndexRouteImport } from './routes/settings.index'
 import { Route as SettingsAppearanceRouteImport } from './routes/settings.appearance'
 import { Route as SettingsCategoriesRouteImport } from './routes/settings.categories'
 import { Route as SummaryIndexRouteImport } from './routes/summary.index'
-import { Route as SummaryBudgetsRouteImport } from './routes/summary.budgets'
 import { Route as SummaryTrendsRouteImport } from './routes/summary.trends'
 import { Route as GroupsGroupIdIndexRouteImport } from './routes/groups.$groupId.index'
 import { Route as GroupsGroupIdEditRouteImport } from './routes/groups.$groupId.edit'
 import { Route as GroupsGroupIdExportRouteImport } from './routes/groups.$groupId.export'
 import { Route as SettingsAccountIndexRouteImport } from './routes/settings.account.index'
 import { Route as SettingsAccountPrintRouteImport } from './routes/settings.account.print'
+import { Route as SummaryBudgetsIndexRouteImport } from './routes/summary.budgets.index'
+import { Route as SummaryBudgetsEditRouteImport } from './routes/summary.budgets.edit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -89,11 +90,6 @@ const SummaryIndexRoute = SummaryIndexRouteImport.update({
   path: '/',
   getParentRoute: () => SummaryRoute,
 } as any)
-const SummaryBudgetsRoute = SummaryBudgetsRouteImport.update({
-  id: '/budgets',
-  path: '/budgets',
-  getParentRoute: () => SummaryRoute,
-} as any)
 const SummaryTrendsRoute = SummaryTrendsRouteImport.update({
   id: '/trends',
   path: '/trends',
@@ -124,6 +120,16 @@ const SettingsAccountPrintRoute = SettingsAccountPrintRouteImport.update({
   path: '/settings/account/print',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SummaryBudgetsIndexRoute = SummaryBudgetsIndexRouteImport.update({
+  id: '/budgets/',
+  path: '/budgets/',
+  getParentRoute: () => SummaryRoute,
+} as any)
+const SummaryBudgetsEditRoute = SummaryBudgetsEditRouteImport.update({
+  id: '/budgets/edit',
+  path: '/budgets/edit',
+  getParentRoute: () => SummaryRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -135,7 +141,6 @@ export interface FileRoutesByFullPath {
   '/join/$token': typeof JoinTokenRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/categories': typeof SettingsCategoriesRoute
-  '/summary/budgets': typeof SummaryBudgetsRoute
   '/summary/trends': typeof SummaryTrendsRoute
   '/groups/': typeof GroupsIndexRoute
   '/settings/': typeof SettingsIndexRoute
@@ -143,8 +148,10 @@ export interface FileRoutesByFullPath {
   '/groups/$groupId/edit': typeof GroupsGroupIdEditRoute
   '/groups/$groupId/export': typeof GroupsGroupIdExportRoute
   '/settings/account/print': typeof SettingsAccountPrintRoute
+  '/summary/budgets/edit': typeof SummaryBudgetsEditRoute
   '/groups/$groupId/': typeof GroupsGroupIdIndexRoute
   '/settings/account/': typeof SettingsAccountIndexRoute
+  '/summary/budgets/': typeof SummaryBudgetsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -155,7 +162,6 @@ export interface FileRoutesByTo {
   '/join/$token': typeof JoinTokenRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/categories': typeof SettingsCategoriesRoute
-  '/summary/budgets': typeof SummaryBudgetsRoute
   '/summary/trends': typeof SummaryTrendsRoute
   '/groups': typeof GroupsIndexRoute
   '/settings': typeof SettingsIndexRoute
@@ -163,8 +169,10 @@ export interface FileRoutesByTo {
   '/groups/$groupId/edit': typeof GroupsGroupIdEditRoute
   '/groups/$groupId/export': typeof GroupsGroupIdExportRoute
   '/settings/account/print': typeof SettingsAccountPrintRoute
+  '/summary/budgets/edit': typeof SummaryBudgetsEditRoute
   '/groups/$groupId': typeof GroupsGroupIdIndexRoute
   '/settings/account': typeof SettingsAccountIndexRoute
+  '/summary/budgets': typeof SummaryBudgetsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -177,7 +185,6 @@ export interface FileRoutesById {
   '/join/$token': typeof JoinTokenRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/categories': typeof SettingsCategoriesRoute
-  '/summary/budgets': typeof SummaryBudgetsRoute
   '/summary/trends': typeof SummaryTrendsRoute
   '/groups/': typeof GroupsIndexRoute
   '/settings/': typeof SettingsIndexRoute
@@ -185,8 +192,10 @@ export interface FileRoutesById {
   '/groups/$groupId/edit': typeof GroupsGroupIdEditRoute
   '/groups/$groupId/export': typeof GroupsGroupIdExportRoute
   '/settings/account/print': typeof SettingsAccountPrintRoute
+  '/summary/budgets/edit': typeof SummaryBudgetsEditRoute
   '/groups/$groupId/': typeof GroupsGroupIdIndexRoute
   '/settings/account/': typeof SettingsAccountIndexRoute
+  '/summary/budgets/': typeof SummaryBudgetsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -200,7 +209,6 @@ export interface FileRouteTypes {
     | '/join/$token'
     | '/settings/appearance'
     | '/settings/categories'
-    | '/summary/budgets'
     | '/summary/trends'
     | '/groups/'
     | '/settings/'
@@ -208,8 +216,10 @@ export interface FileRouteTypes {
     | '/groups/$groupId/edit'
     | '/groups/$groupId/export'
     | '/settings/account/print'
+    | '/summary/budgets/edit'
     | '/groups/$groupId/'
     | '/settings/account/'
+    | '/summary/budgets/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -220,7 +230,6 @@ export interface FileRouteTypes {
     | '/join/$token'
     | '/settings/appearance'
     | '/settings/categories'
-    | '/summary/budgets'
     | '/summary/trends'
     | '/groups'
     | '/settings'
@@ -228,8 +237,10 @@ export interface FileRouteTypes {
     | '/groups/$groupId/edit'
     | '/groups/$groupId/export'
     | '/settings/account/print'
+    | '/summary/budgets/edit'
     | '/groups/$groupId'
     | '/settings/account'
+    | '/summary/budgets'
   id:
     | '__root__'
     | '/'
@@ -241,7 +252,6 @@ export interface FileRouteTypes {
     | '/join/$token'
     | '/settings/appearance'
     | '/settings/categories'
-    | '/summary/budgets'
     | '/summary/trends'
     | '/groups/'
     | '/settings/'
@@ -249,8 +259,10 @@ export interface FileRouteTypes {
     | '/groups/$groupId/edit'
     | '/groups/$groupId/export'
     | '/settings/account/print'
+    | '/summary/budgets/edit'
     | '/groups/$groupId/'
     | '/settings/account/'
+    | '/summary/budgets/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -358,13 +370,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SummaryIndexRouteImport
       parentRoute: typeof SummaryRoute
     }
-    '/summary/budgets': {
-      id: '/summary/budgets'
-      path: '/budgets'
-      fullPath: '/summary/budgets'
-      preLoaderRoute: typeof SummaryBudgetsRouteImport
-      parentRoute: typeof SummaryRoute
-    }
     '/summary/trends': {
       id: '/summary/trends'
       path: '/trends'
@@ -407,19 +412,35 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsAccountPrintRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/summary/budgets/': {
+      id: '/summary/budgets/'
+      path: '/budgets'
+      fullPath: '/summary/budgets/'
+      preLoaderRoute: typeof SummaryBudgetsIndexRouteImport
+      parentRoute: typeof SummaryRoute
+    }
+    '/summary/budgets/edit': {
+      id: '/summary/budgets/edit'
+      path: '/budgets/edit'
+      fullPath: '/summary/budgets/edit'
+      preLoaderRoute: typeof SummaryBudgetsEditRouteImport
+      parentRoute: typeof SummaryRoute
+    }
   }
 }
 
 interface SummaryRouteChildren {
-  SummaryBudgetsRoute: typeof SummaryBudgetsRoute
   SummaryTrendsRoute: typeof SummaryTrendsRoute
   SummaryIndexRoute: typeof SummaryIndexRoute
+  SummaryBudgetsEditRoute: typeof SummaryBudgetsEditRoute
+  SummaryBudgetsIndexRoute: typeof SummaryBudgetsIndexRoute
 }
 
 const SummaryRouteChildren: SummaryRouteChildren = {
-  SummaryBudgetsRoute: SummaryBudgetsRoute,
   SummaryTrendsRoute: SummaryTrendsRoute,
   SummaryIndexRoute: SummaryIndexRoute,
+  SummaryBudgetsEditRoute: SummaryBudgetsEditRoute,
+  SummaryBudgetsIndexRoute: SummaryBudgetsIndexRoute,
 }
 
 const SummaryRouteWithChildren =

@@ -26,14 +26,11 @@ interface SpendingReportOptions {
     drawn: boolean;
 }
 
-// Everything a screen of numbers reads from the expenses the device holds over a range: the rows of the chart, the
-// total and its comparison, the split by category and the expenses each row counts
-const useSpendingReport = (options: SpendingReportOptions) => {
-    const { granularity, range, categoryId, today, drawn } = options;
+// The expenses the device holds, each filed under a category that exists
+const useFiledExpenses = () => {
     const { expenses, pendingIds, sourceOf } = useYourExpenses();
     const { options: categoryOptions, labelOf, styleOf } = useCategoryOptions();
     const categories = useQuery(categoriesQuery());
-    const weekStart = useWeekStart();
 
     // An expense whose category is gone counts under the fallback, as it reads in the list. Until the categories are
     // known any custom one would look gone, so nothing is folded then.
@@ -48,6 +45,16 @@ const useSpendingReport = (options: SpendingReportOptions) => {
                 : expenses,
         [expenses, known, categoriesKnown]
     );
+
+    return { expenses, filed, known, labelOf, styleOf, pendingIds, sourceOf };
+};
+
+// Everything a screen of numbers reads from the expenses the device holds over a range: the rows of the chart, the
+// total and its comparison, the split by category and the expenses each row counts
+const useSpendingReport = (options: SpendingReportOptions) => {
+    const { granularity, range, categoryId, today, drawn } = options;
+    const { filed, known, labelOf, styleOf, pendingIds, sourceOf } = useFiledExpenses();
+    const weekStart = useWeekStart();
     const filter = known.has(categoryId) ? categoryId : null;
 
     const buckets = useMemo(
@@ -87,4 +94,4 @@ const useSpendingReport = (options: SpendingReportOptions) => {
     };
 };
 
-export { useSpendingReport, type SpendingReportOptions };
+export { useFiledExpenses, useSpendingReport, type SpendingReportOptions };
