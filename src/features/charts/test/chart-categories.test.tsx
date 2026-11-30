@@ -221,6 +221,22 @@ describe('by category', () => {
 });
 
 describe('picking a category from the split', () => {
+    it('fades the other categories, in the strip and in their rows, and brings them back when let go of', async () => {
+        await open();
+
+        pick(en.categories.food);
+
+        const dim = (name: string) => splitRow(name).closest('li')!.classList.contains('category-split__row--dim');
+        expect(dim(en.categories.food)).toBe(false);
+        expect(dim(en.categories.groceries)).toBe(true);
+        expect(document.querySelectorAll('.category-split__segment--dim')).toHaveLength(2);
+
+        pick(en.categories.food);
+
+        expect(dim(en.categories.groceries)).toBe(false);
+        expect(document.querySelectorAll('.category-split__segment--dim')).toHaveLength(0);
+    });
+
     it('has no list of categories among the filters', async () => {
         await open();
 

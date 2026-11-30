@@ -124,7 +124,8 @@
     padding-inline-end: var(--size-touch);
 }
 
-/* A square as tall as a touch target at the end of the box, centered on it: a control with a look of its own */
+/* A touch target at the end of the box, as tall as it, the × on the line of the text: a control with a look of its
+   own, so none of the padding of a button */
 .field__clear {
     align-items: center;
     border-width: 0;
@@ -134,6 +135,7 @@
     inset-block: 0;
     inset-inline-end: 0;
     justify-content: center;
+    padding: var(--field-pad-top) 0 var(--field-pad-bottom);
     position: absolute;
     z-index: 2;
 }

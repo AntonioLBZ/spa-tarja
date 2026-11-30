@@ -21,9 +21,16 @@ const open = async (options: Parameters<typeof createFakeApi>[0] = {}) => {
     return app;
 };
 
-const list = (name: string) => within(screen.getByRole('list', { name }));
+const part = (heading: string) => within(screen.getByRole('heading', { name: heading }).closest('section')!);
 
-const monthRows = (name: string) => list(name).getAllByRole('link');
+const numbers = (heading: string) => {
+    const inside = part(heading);
+    const toggle = inside.getByRole('button', { name: en.charts.showNumbers });
+    if (toggle.getAttribute('aria-expanded') !== 'true') fireEvent.click(toggle);
+    return inside.getAllByRole('row').slice(1);
+};
+
+const slots = () => [...document.querySelectorAll('.spending-chart__slot')];
 
 beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -37,24 +44,33 @@ afterEach(() => {
 });
 
 describe('the trends of a year', () => {
-    it('open on this year with a row for each month up to this one, each leading to the month tab', async () => {
+    it('open on this year with a column for each month up to this one', async () => {
         await open({ expenses: [expense({ amountCents: 1_250 }), expense({ amountCents: 700, date: '2026-09-30' })] });
 
         expect(screen.getByText('2026')).toBeDefined();
-        const rows = monthRows(text.spentByMonth);
+        const rows = numbers(text.spentByMonth);
         expect(rows).toHaveLength(10);
         expect(rows[8]!.textContent).toContain('€7.00');
         expect(rows[9]!.textContent).toContain('€12.50');
-        expect(rows[8]!.getAttribute('href')).toBe('/summary?month=2026-09');
-        expect(rows[9]!.getAttribute('href')).toBe('/summary');
     });
 
-    it('show a later month once something is charged in it', async () => {
+    it('open the month of the column picked on the month tab', async () => {
+        await open({ expenses: [expense({ amountCents: 700, date: '2026-09-30' })] });
+
+        fireEvent.click(slots()[8]!);
+
+        const link = screen.getByRole('link', { name: 'Open September' });
+        expect(link.getAttribute('href')).toBe('/summary?month=2026-09');
+        fireEvent.click(slots()[9]!);
+        expect(screen.getByRole('link', { name: 'Open October' }).getAttribute('href')).toBe('/summary');
+    });
+
+    it('show a later month once something is charged in it, and the months before it', async () => {
         await open({
             expenses: [expense({ amountCents: 900, payment: 'credit', date: '2026-10-20', chargeDate: '2026-12-05' })],
         });
 
-        const rows = monthRows(text.spentByMonth);
+        const rows = numbers(text.spentByMonth);
         expect(rows).toHaveLength(12);
         expect(rows[11]!.textContent).toContain('€9.00');
     });
@@ -65,13 +81,12 @@ describe('the trends of a year', () => {
         fireEvent.click(screen.getByRole('button', { name: text.previousYear }));
 
         expect(screen.getByText('2025')).toBeDefined();
-        const rows = monthRows(text.spentByMonth);
+        const rows = numbers(text.spentByMonth);
         expect(rows).toHaveLength(12);
         expect(rows[2]!.textContent).toContain('€4.00');
-        expect(rows[2]!.getAttribute('href')).toBe('/summary?month=2025-03');
     });
 
-    it('save what is left of each month with an income, with its sign, and say which months have none', async () => {
+    it('draw what each month with an income saved on both sides of zero, with its numbers in a table', async () => {
         await open({
             expenses: [expense({ amountCents: 30_000, date: '2026-09-10' }), expense({ amountCents: 120_000 })],
             income: [
@@ -80,25 +95,31 @@ describe('the trends of a year', () => {
             ],
         });
 
-        const rows = monthRows(text.savedByMonth);
+        const bars = [...document.querySelectorAll('.saved-columns__bar')];
+        expect(bars).toHaveLength(2);
+        expect(bars[0]!.classList.contains('saved-columns__bar--below')).toBe(false);
+        expect(bars[1]!.classList.contains('saved-columns__bar--below')).toBe(true);
+        expect(document.querySelector('.saved-columns__plot')!.getAttribute('aria-hidden')).toBe('true');
+        const rows = numbers(text.savedByMonth);
         expect(rows[7]!.textContent).toContain(text.noIncome);
         expect(rows[8]!.textContent).toContain('€700.00');
         expect(rows[9]!.textContent).toContain('€200.00');
-        expect(rows[9]!.closest('li')!.classList.contains('month-bars__row--below')).toBe(true);
-        expect(rows[9]!.querySelector('.month-bars__track')?.getAttribute('aria-hidden')).toBe('true');
+        expect(screen.getByText(text.saved).closest('div')!.textContent).toContain('€500.00');
     });
 
     it('ask for an income instead of drawing savings when the year has none', async () => {
         await open({ expenses: [expense()] });
 
-        expect(screen.queryByRole('list', { name: text.savedByMonth })).toBeNull();
+        expect(document.querySelector('.saved-columns')).toBeNull();
         expect(screen.getByText(text.savedHint)).toBeDefined();
     });
 
-    it('narrow what was spent each month to the category picked in the split', async () => {
+    it('cut each month into its categories, fading the others when one is picked', async () => {
         await open({
             expenses: [expense({ amountCents: 1_000 }), expense({ amountCents: 4_000, categoryId: 'leisure' })],
         });
+        const october = () => [...document.querySelectorAll('.category-months__column')][9]!;
+        expect(october().querySelectorAll('.category-months__part')).toHaveLength(2);
 
         fireEvent.click(
             within(screen.getByRole('list', { name: en.charts.byCategory })).getByRole('button', {
@@ -106,8 +127,10 @@ describe('the trends of a year', () => {
             })
         );
 
-        expect(screen.getByRole('heading', { name: `Spent by month in ${en.categories.leisure}` })).toBeDefined();
-        expect(monthRows(text.spentByMonth)[9]!.textContent).toContain('€40.00');
+        expect(october().querySelectorAll('.category-months__part--dim')).toHaveLength(1);
+        const heading = `Spent by month in ${en.categories.leisure}`;
+        expect(screen.getByRole('heading', { name: heading })).toBeDefined();
+        expect(numbers(heading)[9]!.textContent).toContain('€40.00');
     });
 
     it('add the average of the months shown', async () => {

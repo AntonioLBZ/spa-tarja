@@ -173,3 +173,12 @@
 .spending-chart__table tbody th::first-letter {
     text-transform: uppercase;
 }
+
+/* The line that reads the row picked, and what can be done with it at its end */
+.spending-chart__reading {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--size-2) var(--size-4);
+    justify-content: space-between;
+}

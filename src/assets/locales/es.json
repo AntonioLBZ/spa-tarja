@@ -983,6 +983,9 @@
         "spentByMonthIn": "Gasto por mes en {category}",
         "savedByMonth": "Ahorro por mes",
         "noIncome": "Sin ingresos",
-        "savedHint": "Pon los ingresos de un mes, en la pestaña Mes, para ver lo que ahorraste."
+        "savedHint": "Pon los ingresos de un mes, en la pestaña Mes, para ver lo que ahorraste.",
+        "openMonth": "Abrir {month}",
+        "categoriesByMonth": "En qué se fue cada mes",
+        "savedColumn": "Ahorrado"
     }
 }

@@ -4,32 +4,38 @@ import { useTranslations } from 'use-intl';
 
 import { Amount } from '@/components/amount/amount';
 import { useAnnounce } from '@/components/announcer/announcer';
-import { CardList, CardTerm } from '@/components/card/card';
+import { ButtonLink } from '@/components/button/button-link';
+import { Card } from '@/components/card/card';
 import { MonthSwitch } from '@/components/month-switch/month-switch';
 import { Notice } from '@/components/notice/notice';
 import { ScreenTitle } from '@/components/screen-title/screen-title';
 import { CategorySplit } from '@/features/charts/category-split';
+import { SpendingChart } from '@/features/charts/spending-chart';
 import { SpendingStats } from '@/features/charts/spending-stats';
 import { useFiledExpenses } from '@/features/charts/use-spending-report';
 import { useAmount, useMoney } from '@/lib/amounts';
 import { incomeQuery } from '@/lib/api';
-import { endOfMonth, toDateString } from '@core/basics/date';
+import { useLocale, useWeekStart } from '@/lib/i18n';
+import { endOfMonth, fromDateString, toDateString } from '@core/basics/date';
 import { monthOf } from '@core/basics/month';
-import { categoryTotals, comparison, spendingTotal, type Range } from '@core/reports/charts';
+import { categoryTotals, comparison, spendingBuckets, spendingTotal, type Range } from '@core/reports/charts';
 import { summarizeMonth } from '@core/reports/summary';
 
-import { MonthBars, type MonthBar } from './month-bars';
+import { CategoryMonths } from './category-months';
+import { SavedColumns, type SavedMonth } from './saved-columns';
 
 import './trends.css';
 
 const monthRange = (month: string): Range => ({ from: `${month}-01`, to: endOfMonth(`${month}-01`) });
 
-// A year at a glance, as bars: what was spent and what was saved each month, and where the money went. Each month
-// leads to the Month tab on it; a category picked in the split narrows what was spent.
+// A year in charts: what was spent each month, what each month saved, and what each month went on. A column picked
+// opens its month on the Month tab; a category picked in the split narrows what was spent.
 const Trends = () => {
     const t = useTranslations('trends');
     const tCharts = useTranslations('charts');
     const tSummary = useTranslations('summary');
+    const { locale } = useLocale();
+    const weekStart = useWeekStart();
     const announce = useAnnounce();
     const money = useMoney();
     const amount = useAmount();
@@ -42,32 +48,36 @@ const Trends = () => {
     const [year, setYear] = useState(() => Number(today.slice(0, 4)));
     const [categoryId, setCategoryId] = useState('');
     const filter = known.has(categoryId) ? categoryId : null;
+    const monthName = useMemo(() => new Intl.DateTimeFormat(locale, { month: 'long' }), [locale]);
 
     const range = useMemo(() => ({ from: `${year}-01-01`, to: `${year}-12-31` }), [year]);
     const months = useMemo(
         () => Array.from({ length: 12 }, (_, index) => `${year}-${String(index + 1).padStart(2, '0')}`),
         [year]
     );
-
-    const spent = useMemo(
-        () => months.map((month) => spendingTotal(filed, { range: monthRange(month), categoryId: filter })),
-        [months, filed, filter]
-    );
     // The months still to come show up to the last one something is charged in
-    const charged = months.filter((_, index) => (spent[index] ?? 0) > 0);
-    const last = [current, ...charged].reduce((latest, month) => (month > latest ? month : latest));
+    const last = useMemo(
+        () =>
+            months.reduce(
+                (latest, month) =>
+                    month > latest && spendingTotal(filed, { range: monthRange(month), categoryId: null }) > 0
+                        ? month
+                        : latest,
+                current
+            ),
+        [months, filed, current]
+    );
     const shown = months.filter((month) => month <= last);
-    const spentRows: MonthBar[] = shown.map((month) => ({ month, cents: spent[months.indexOf(month)] ?? 0 }));
+    // From January to the end of the last month shown, never past the year
+    const shownRange = useMemo(() => {
+        const end = endOfMonth(`${last}-01`);
+        return { from: range.from, to: end < range.to ? end : range.to };
+    }, [range, last]);
 
-    // What was left of each month with an income, which is what it saved
-    const savedRows: MonthBar[] = shown.map((month) => {
-        const set = income.data?.find((item) => item.month === month);
-        return { month, cents: set ? summarizeMonth(month, expenses, set.amountCents).leftCents : null };
-    });
-    const anyIncome = savedRows.some((row) => row.cents !== null);
-    const savedCents = savedRows.reduce((sum, row) => sum + (row.cents ?? 0), 0);
-    const saved = amount(savedCents, undefined, { cues: true });
-
+    const buckets = useMemo(
+        () => spendingBuckets(filed, { granularity: 'month', range: shownRange, categoryId: filter, weekStart }),
+        [filed, shownRange, filter, weekStart]
+    );
     const total = useMemo(() => spendingTotal(filed, { range, categoryId: filter }), [filed, range, filter]);
     const compared = useMemo(() => {
         const spans = comparison(range, today);
@@ -79,7 +89,17 @@ const Trends = () => {
         };
     }, [filed, range, today, filter]);
     const totals = useMemo(() => categoryTotals(filed, range), [filed, range]);
+    const byMonth = shown.map((month) => ({ month, totals: categoryTotals(filed, monthRange(month)) }));
     const average = shown.length === 0 ? 0 : Math.round(total / shown.length);
+
+    // What was left of each month with an income, which is what it saved
+    const saved: SavedMonth[] = shown.map((month) => {
+        const set = income.data?.find((item) => item.month === month);
+        return { month, cents: set ? summarizeMonth(month, expenses, set.amountCents).leftCents : null };
+    });
+    const anyIncome = saved.some((row) => row.cents !== null);
+    const savedCents = saved.reduce((sum, row) => sum + (row.cents ?? 0), 0);
+    const savedAmount = amount(savedCents, undefined, { cues: true });
 
     // Pressing a row of the split changes the numbers above it, out of sight on a phone, so the new total is said
     const pick = (picked: string | null) => {
@@ -89,6 +109,15 @@ const Trends = () => {
             picked === null
                 ? tCharts('pickedAll', { total: sum })
                 : tCharts('picked', { category: labelOf(picked), total: sum })
+        );
+    };
+
+    const openMonth = (start: string) => {
+        const month = monthOf(start);
+        return (
+            <ButtonLink small to="/summary" search={month === current ? {} : { month }}>
+                {t('openMonth', { month: monthName.format(fromDateString(start)) })}
+            </ButtonLink>
         );
     };
 
@@ -112,14 +141,24 @@ const Trends = () => {
                     category={filter === null ? undefined : labelOf(filter)}
                     totalRef={totalRef}
                 />
-                <CardList as="dl">
-                    <CardTerm term={t('average')}>{money(average)}</CardTerm>
+                <dl className="trends__tiles">
+                    <Card className="trends__tile">
+                        <dt className="trends__tile-label">{t('average')}</dt>
+                        <dd className="trends__tile-value">{money(average)}</dd>
+                    </Card>
                     {anyIncome && (
-                        <CardTerm strong term={t('saved')}>
-                            <Amount {...saved} text={saved.sign ? saved.text : money(savedCents)} spokenSign />
-                        </CardTerm>
+                        <Card className="trends__tile">
+                            <dt className="trends__tile-label">{t('saved')}</dt>
+                            <dd className="trends__tile-value">
+                                <Amount
+                                    {...savedAmount}
+                                    text={savedAmount.sign ? savedAmount.text : money(savedCents)}
+                                    spokenSign
+                                />
+                            </dd>
+                        </Card>
                     )}
-                </CardList>
+                </dl>
             </div>
 
             <section className="trends__part" aria-labelledby="trends-spent">
@@ -129,28 +168,25 @@ const Trends = () => {
                 {shown.length === 0 ? (
                     <Notice tone="quiet">{tCharts('empty')}</Notice>
                 ) : (
-                    <MonthBars label={t('spentByMonth')} rows={spentRows} current={current} />
+                    <SpendingChart
+                        buckets={buckets}
+                        granularity="month"
+                        today={today}
+                        category={filter === null ? null : labelOf(filter)}
+                        action={openMonth}
+                    />
                 )}
             </section>
 
             <section className="trends__part" aria-labelledby="trends-saved">
                 <h2 id="trends-saved">{t('savedByMonth')}</h2>
-                {anyIncome ? (
-                    <MonthBars
-                        label={t('savedByMonth')}
-                        rows={savedRows}
-                        signed
-                        missing={t('noIncome')}
-                        current={current}
-                    />
-                ) : (
-                    <Notice tone="quiet">{t('savedHint')}</Notice>
-                )}
+                {anyIncome ? <SavedColumns rows={saved} /> : <Notice tone="quiet">{t('savedHint')}</Notice>}
             </section>
 
             <section className="trends__part" aria-labelledby="trends-categories">
-                <h2 id="trends-categories">{tCharts('byCategory')}</h2>
+                <h2 id="trends-categories">{t('categoriesByMonth')}</h2>
                 {totals.length === 0 && <Notice tone="quiet">{tCharts('empty')}</Notice>}
+                {totals.length > 0 && <CategoryMonths months={byMonth} styleOf={styleOf} picked={filter} />}
                 {(totals.length > 0 || filter !== null) && (
                     <CategorySplit
                         totals={totals}

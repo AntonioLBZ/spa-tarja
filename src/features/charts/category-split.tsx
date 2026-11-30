@@ -89,7 +89,8 @@ const CategorySplit = (props: CategorySplitProps) => {
                 {drawn.map((segment) => {
                     const segmentClsx = clsx(
                         'category-split__segment',
-                        `category-split__segment--${styleOf(segment.categoryId).color}`
+                        `category-split__segment--${styleOf(segment.categoryId).color}`,
+                        { 'category-split__segment--dim': picked !== null && segment.categoryId !== picked }
                     );
 
                     return (
@@ -113,7 +114,10 @@ const CategorySplit = (props: CategorySplitProps) => {
                 {segments.map((segment) => {
                     const isPicked = segment.categoryId === picked;
                     const use = limits?.get(segment.categoryId);
-                    const rowClsx = clsx('category-split__row', { 'category-split__row--picked': isPicked });
+                    const rowClsx = clsx('category-split__row', {
+                        'category-split__row--picked': isPicked,
+                        'category-split__row--dim': picked !== null && !isPicked,
+                    });
 
                     return (
                         <Card as="li" className={rowClsx} key={segment.categoryId}>

@@ -983,6 +983,9 @@
         "spentByMonthIn": "Spent by month in {category}",
         "savedByMonth": "Saved by month",
         "noIncome": "No income",
-        "savedHint": "Set the income of a month, on the Month tab, to see what you saved."
+        "savedHint": "Set the income of a month, on the Month tab, to see what you saved.",
+        "openMonth": "Open {month}",
+        "categoriesByMonth": "What each month went on",
+        "savedColumn": "Saved"
     }
 }

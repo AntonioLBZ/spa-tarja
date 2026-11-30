@@ -15,7 +15,9 @@
     position: absolute;
     transform: translateX(calc(var(--start) * 100%)) scaleX(var(--share));
     transform-origin: left;
-    transition: transform var(--duration-base) var(--ease-standard);
+    transition:
+        transform var(--duration-base) var(--ease-standard),
+        opacity var(--duration-base) var(--ease-standard);
 
     @starting-style {
         transform: translateX(calc(var(--start) * 100%)) scaleX(0);
@@ -52,6 +54,12 @@
 
 .category-split__segment--gray {
     background: var(--color-category-gray);
+}
+
+/* While a category is picked the others step back: their segments faded, their rows in secondary ink. The words and
+   the check still say which one is picked, never the fade alone */
+.category-split__segment--dim {
+    opacity: 0.3;
 }
 
 /* Where one segment ends and the next begins, a line of the page color, moved like the segments so it stays 2px */
@@ -155,4 +163,13 @@
 
 .category-split__limit--over .category-split__fill {
     background: var(--color-danger);
+}
+
+/* The rows of the categories not picked, in secondary ink */
+.category-split__row--dim .category-split__pick {
+    color: var(--color-content-secondary);
+}
+
+.category-split__row--dim .category-badge {
+    opacity: 0.5;
 }
