@@ -2,7 +2,6 @@ import clsx from 'clsx';
 import { useMemo, type CSSProperties } from 'react';
 import { useTranslations } from 'use-intl';
 
-import { Card, CardList } from '@/components/card/card';
 import { CategoryBadge } from '@/features/categories/category-badge';
 import { useCategoryOptions } from '@/features/categories/use-category-options';
 import { useYourExpenses } from '@/features/expenses/data/use-your-expenses';
@@ -18,7 +17,7 @@ interface BudgetBarsProps {
 }
 
 // How much of each limit the month holds has been used: the total first, then the categories that have one. The words
-// say it all, so the bar itself is only a picture of it.
+// say it all, so the bar itself is only a picture of it, and the edge of its row.
 const BudgetBars = (props: BudgetBarsProps) => {
     const { month } = props;
     const t = useTranslations('budgets');
@@ -34,13 +33,13 @@ const BudgetBars = (props: BudgetBarsProps) => {
     if (uses.length === 0) return null;
 
     return (
-        <CardList label={t('title')}>
+        <ul aria-label={t('title')} className="budget-bars" role="list">
             {uses.map((use) => {
                 const over = use.state === 'over';
                 const barClsx = clsx('budget-bar', { 'budget-bar--over': over });
 
                 return (
-                    <Card as="li" key={use.scope} className={barClsx}>
+                    <li key={use.scope} className={barClsx}>
                         <div className="budget-bar__head">
                             <span className="budget-bar__name">
                                 {use.scope === TOTAL_SCOPE ? (
@@ -64,10 +63,10 @@ const BudgetBars = (props: BudgetBarsProps) => {
                                 style={{ '--use': Math.min(use.percent, 100) / 100 } as CSSProperties}
                             />
                         </div>
-                    </Card>
+                    </li>
                 );
             })}
-        </CardList>
+        </ul>
     );
 };
 
