@@ -107,6 +107,14 @@ export const Simplified = () => {
     );
 };
 
+export const OnlyTheOthers = () => {
+    const museum = ENTRIES.filter((entry) => entry.id === 'museum');
+
+    return (
+        <GroupBalances group={LISBON} debts={groupDebts(museum, LISBON.members, false)} onSettle={() => undefined} />
+    );
+};
+
 export const Settled = () => {
     return <GroupBalances group={LISBON} debts={[]} onSettle={() => undefined} />;
 };

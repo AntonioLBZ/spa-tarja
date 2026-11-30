@@ -1,5 +1,5 @@
 ---
-status: Proposed
+status: Accepted
 date: 2026-11-30
 refines: [ADR-0029, ADR-0041]
 tags: [balances]
