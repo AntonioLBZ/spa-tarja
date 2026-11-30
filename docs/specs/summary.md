@@ -1,8 +1,8 @@
 ---
 tags: [summary]
 adrs: [ADR-0028, ADR-0033, ADR-0050]
-code: [core/reports/, src/features/summary/]
-summary: 'The summary of a month: income, spent and left, the income form and the bars of the budgets.'
+code: [core/reports/, src/features/summary/, src/features/trends/]
+summary: 'The Summary and its tabs: a month on one screen, its budgets and a year in charts.'
 ---
 
 # Summary

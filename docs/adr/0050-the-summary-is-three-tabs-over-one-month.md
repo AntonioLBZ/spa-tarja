@@ -1,9 +1,9 @@
 ---
-status: Proposed
+status: Accepted
 date: 2026-11-30
 tags: [summary, budgets, charts, navigation]
 refines: [ADR-0035, ADR-0043]
-specs: [summary.md, budgets.md, charts.md, bottom-navigation.md]
+specs: [summary.md, budgets.md, charts.md, bottom-navigation.md, invitations.md]
 summary: 'The Summary is three tabs: the month on one screen, its budgets and a year in charts; limits are set on a page of their own.'
 ---
 
@@ -15,7 +15,7 @@ The owner found the Summary, the budgets and the charts awkward and hard to foll
 
 ## Decision
 
-A proof of concept, on a branch, for the owner to try on the prerelease:
+Tried by the owner on the prerelease, round by round, and kept:
 
 - **One section, three tabs.** `/summary` holds a row of tabs, like the pinned groups over Expenses: **Month** (`/summary`), **Budgets** (`/summary/budgets`) and **Trends** (`/summary/trends`). All three sit at the depth of a section, so none has a way back, the bar marks Summary on all three and going between them slides the screen under a row that holds still. The tabs are the title: each screen's `h1` is visually hidden.
 - **One month for all of them.** The month shown goes in the address (`?month=2026-10`, absent for the current one), so a tab opens on the month the other showed. The screen holds it while it is shown, so the arrows answer at once, and the address follows it, replaced rather than added to the history.
@@ -33,7 +33,7 @@ A proof of concept, on a branch, for the owner to try on the prerelease:
 - No new endpoint and no change to the database: every number still comes from `summarizeMonth`, `budgetUses` and the reports of the charts, now shared by the Month and Trends tabs through one hook (`useSpendingReport`).
 - The links at the foot of the Summary go away; the tabs replace them.
 - A second `nav` landmark sits on these screens (the tabs), named "Summary".
-- If the owner keeps it, the specs it touches are rewritten in full and this ADR is accepted; if not, the branch is dropped.
+- The core keeps its ranges by week and any span of dates (`spendingBuckets`, `comparison`), which the screens no longer ask for; what only the filters used (`defaultRange`) goes.
 
 ## Alternatives considered
 

@@ -1,5 +1,5 @@
 import { addDays, addMonths, daysBetween, endOfMonth, MONDAY, startOfWeek, type WeekDay } from '@core/basics/date';
-import { monthOf, shiftMonth } from '@core/basics/month';
+import { monthOf } from '@core/basics/month';
 import { countedCents, countedOn } from '@core/expenses/counting';
 
 import type { Expense } from '@core/expenses/expense';
@@ -141,15 +141,6 @@ const categoryTotals = (expenses: readonly Expense[], range: Range): CategoryTot
         .sort((a, b) => b.totalCents - a.totalCents || a.categoryId.localeCompare(b.categoryId));
 };
 
-// What a chart shows before anyone picks dates: this month for days, twelve weeks or twelve months counting this one,
-// up to the end of the period so that what is still to be charged in it shows, as it does in the summary
-const defaultRange = (granularity: Granularity, today: string, weekStart: WeekDay = MONDAY): Range => {
-    if (granularity === 'day') return { from: `${monthOf(today)}-01`, to: endOfMonth(today) };
-    const thisWeek = startOfWeek(today, weekStart);
-    if (granularity === 'week') return { from: addDays(thisWeek, -7 * 11), to: addDays(thisWeek, 6) };
-    return { from: `${shiftMonth(monthOf(today), -11)}-01`, to: endOfMonth(today) };
-};
-
 // The span of a range and the earlier one it is compared with, both from their start up to the same point
 interface Comparison {
     current: Range;
@@ -230,7 +221,6 @@ export {
     categoryTotals,
     comparison,
     countedExpenses,
-    defaultRange,
     niceScale,
     previousRange,
     spendingBuckets,

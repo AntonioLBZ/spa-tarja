@@ -8,7 +8,6 @@ import {
     categoryTotals,
     comparison,
     countedExpenses,
-    defaultRange,
     niceScale,
     previousRange,
     spendingBuckets,
@@ -523,34 +522,6 @@ describe('countedExpenses', () => {
         });
 
         expect(groups[0]!.start).toBe('2026-10-25');
-    });
-});
-
-describe('defaultRange', () => {
-    const today = '2026-10-25';
-
-    it('is the whole month for days, so what is still to be charged in it shows', () => {
-        expect(defaultRange('day', today)).toEqual({ from: '2026-10-01', to: '2026-10-31' });
-        expect(defaultRange('day', '2026-02-03')).toEqual({ from: '2026-02-01', to: '2026-02-28' });
-    });
-
-    it('is twelve weeks counting this one, up to its Sunday, for weeks', () => {
-        expect(defaultRange('week', today)).toEqual({ from: '2026-08-03', to: '2026-10-25' });
-        expect(defaultRange('week', '2026-10-21')).toEqual({ from: '2026-08-03', to: '2026-10-25' });
-    });
-
-    it('is twelve weeks counting this one from the first day given', () => {
-        expect(defaultRange('week', today, 7)).toEqual({ from: '2026-08-09', to: '2026-10-31' });
-    });
-
-    it('is twelve months counting this one, up to its end, for months', () => {
-        expect(defaultRange('month', today)).toEqual({ from: '2025-11-01', to: '2026-10-31' });
-    });
-
-    it('holds fewer buckets than are allowed, whatever the grouping', () => {
-        for (const granularity of ['day', 'week', 'month'] as const) {
-            expect(bucketCount(granularity, defaultRange(granularity, today))).toBeLessThan(MAX_BUCKETS);
-        }
     });
 });
 

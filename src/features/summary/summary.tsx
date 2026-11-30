@@ -55,7 +55,7 @@ const Summary = () => {
     const left = summary.leftCents === null ? null : amount(summary.leftCents, undefined, { cues: true });
 
     const range = useMemo(() => ({ from: `${month}-01`, to: endOfMonth(`${month}-01`) }), [month]);
-    const report = useSpendingReport({ granularity: 'day', range, categoryId, today, drawn: true });
+    const report = useSpendingReport({ granularity: 'day', range, categoryId, today });
     const { filter, labelOf } = report;
 
     // Pressing a row of the split changes the numbers above it, out of sight on a phone, so the new total is said

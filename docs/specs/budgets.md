@@ -2,7 +2,7 @@
 tags: [budgets]
 adrs: [ADR-0009, ADR-0050]
 code: [core/budgets/, src/features/budgets/, server/routes/budgets.ts]
-summary: 'Monthly limits per category and in total, the limit a month holds, its warnings and the budgets screen.'
+summary: 'Monthly limits per category and in total, the limit a month holds, its warnings, the budgets tab and its page.'
 ---
 
 # Budgets

@@ -22,8 +22,6 @@ interface SpendingReportOptions {
     /** The category picked, or an empty string for all of them */
     categoryId: string;
     today: string;
-    /** Whether the rows of the chart are worked out: a range too long to draw has none */
-    drawn: boolean;
 }
 
 // The expenses the device holds, each filed under a category that exists
@@ -52,14 +50,14 @@ const useFiledExpenses = () => {
 // Everything a screen of numbers reads from the expenses the device holds over a range: the rows of the chart, the
 // total and its comparison, the split by category and the expenses each row counts
 const useSpendingReport = (options: SpendingReportOptions) => {
-    const { granularity, range, categoryId, today, drawn } = options;
+    const { granularity, range, categoryId, today } = options;
     const { filed, known, labelOf, styleOf, pendingIds, sourceOf } = useFiledExpenses();
     const weekStart = useWeekStart();
     const filter = known.has(categoryId) ? categoryId : null;
 
     const buckets = useMemo(
-        () => (drawn ? spendingBuckets(filed, { granularity, range, categoryId: filter, weekStart }) : []),
-        [drawn, filed, granularity, range, filter, weekStart]
+        () => spendingBuckets(filed, { granularity, range, categoryId: filter, weekStart }),
+        [filed, granularity, range, filter, weekStart]
     );
     const total = useMemo(() => spendingTotal(filed, { range, categoryId: filter }), [filed, range, filter]);
     // The range, or its days up to today, and the same span of the calendar before it, in the same category
