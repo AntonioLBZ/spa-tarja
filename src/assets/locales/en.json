@@ -510,16 +510,15 @@
             "owes": "{from} owes {to} {amount}",
             "none": "Nothing left to settle.",
             "simplified": "Simplified debts: the fewest payments that settle the group. A payment may name someone you didn't share with.",
-            "youGetBack": "You get back",
-            "youOweAll": "You owe",
-            "getsBack": "{name} gets back",
-            "owesAll": "{name} owes",
             "lineOwesYou": "{name} owes you",
             "lineYouOwe": "You owe {name}",
-            "lineIn": "{from} owes {to}",
-            "lineOut": "{from} owes {to}",
-            "youEven": "You're even overall",
-            "even": "{name} is even overall"
+            "lineOthers": "{from} owes {to}",
+            "others": "Between the others",
+            "othersCount": "{count, plural, one {# debt} other {# debts}}",
+            "youNone": "You have nothing to settle.",
+            "youGetBack": "You get back",
+            "youOweAll": "You owe",
+            "youEven": "You're even overall"
         },
         "settle": {
             "title": "Settle up",

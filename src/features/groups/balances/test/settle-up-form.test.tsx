@@ -119,16 +119,14 @@ describe('the form', () => {
 
         api.serverWriteEntry(
             expense(group, bea, [
+                [ana, 800],
                 [bea, 800],
-                [cris, 800],
             ]),
             bea.id
         );
         await act(() => app.queryClient.invalidateQueries({ queryKey: groupEntriesKey(group.id) }));
 
-        await waitFor(() =>
-            expect(lines()).toContain(t('groups.debts.owes', { from: 'Cris', to: 'Bea', amount: euros(800) }))
-        );
+        await waitFor(() => expect(lines()).toContain(t('groups.debts.youOwe', { name: 'Bea', amount: euros(2300) })));
         expect(chosenOption(text.to)).toBe('Cris');
         expect(amount().value).toBe('3');
     });

@@ -367,7 +367,8 @@ describe('settling up in the simplified view', () => {
         api.groups[0]!.simplifyDebts = true;
         await act(() => app.queryClient.invalidateQueries({ queryKey: GROUPS_KEY }));
 
-        await waitFor(() => expect(lines()).toEqual([youOweBea, crisOwesBea]));
+        await waitFor(() => expect(lines()).toEqual([youOweBea]));
+        expect(sheet().querySelector('.group-balances__others')?.textContent).toContain(en.groups.debts.others);
         expect(chosenOption(text.to)).toBe('Bea');
         expect(amount().value).toBe('15.00');
         expect(hint()).toBe(sentences(youOweBea, t('groups.settle.after.youSettled', { name: 'Bea' })));

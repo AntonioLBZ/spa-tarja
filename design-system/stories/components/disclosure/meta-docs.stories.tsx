@@ -35,8 +35,8 @@ export const AlignTop = () => {
 
 export const WideChevron = () => {
     return (
-        <Disclosure summary="Ana gets back €21.50" chevron wideChevron>
-            You owe Ana €21.50
+        <Disclosure summary="You get back €21.50" chevron wideChevron>
+            Ana owes you €21.50
         </Disclosure>
     );
 };

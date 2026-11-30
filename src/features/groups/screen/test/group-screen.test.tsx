@@ -44,12 +44,6 @@ function balancesSheet() {
     return screen.getByRole('heading', { name: text.debts.label }).closest('section')!;
 }
 
-function readable(element: Element) {
-    const copy = element.cloneNode(true) as Element;
-    copy.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => hidden.remove());
-    return copy.textContent?.replace(/\s+/g, ' ').trim();
-}
-
 function toggles() {
     return within(balancesSheet())
         .queryAllByRole('button')
@@ -66,14 +60,10 @@ function debtLines() {
     return [...new Set(sentences)];
 }
 
-function rows() {
-    return [...balancesSheet().querySelectorAll('.group-balances > li')].map((row) =>
-        readable(row.querySelector('[aria-expanded]') ?? row)
+function shownLines() {
+    return [...balancesSheet().querySelectorAll('.group-balances__debt .group-balances__text')].map(
+        (line) => line.textContent
     );
-}
-
-function row(sentence: string, cents: number) {
-    return `${sentence} ${euros(cents)}`;
 }
 
 const ana = person('Ana', { role: 'owner' });
@@ -103,7 +93,7 @@ describe('a group', () => {
         expect(await screen.findByText(t('groups.balance.owed', { amount: euros(2000) }))).toBeDefined();
     });
 
-    it('colors the amount of what you are owed or owe, with no sign, the sentence read whole', async () => {
+    it('says your balance only to assistive technology, as the balances show it', async () => {
         const group = groupOf([ana, bea], ana);
         open(
             [group],
@@ -115,10 +105,50 @@ describe('a group', () => {
             ]
         );
 
-        const notice = (await screen.findByText(t('groups.balance.owe', { amount: euros(1250) }))).closest('.notice')!;
-        const amount = notice.querySelector('.amount')!;
-        expect(amount.classList.contains('amount--out')).toBe(true);
-        expect(amount.textContent).toBe(euros(1250));
+        const said = await screen.findByText(t('groups.balance.owe', { amount: euros(1250) }));
+        expect(said.getAttribute('role')).toBe('status');
+        expect(said.className).toBe('visually-hidden');
+    });
+
+    it('adds up your lines in your row, folded over them', async () => {
+        const group = groupOf([ana, bea, cris], ana);
+        open(
+            [group],
+            [
+                expense(group, ana, [
+                    [ana, 1000],
+                    [bea, 1000],
+                ]),
+                expense(group, cris, [
+                    [ana, 300],
+                    [cris, 300],
+                ]),
+            ]
+        );
+        await screen.findByText(t('groups.balance.owed', { amount: euros(700) }));
+
+        const mine = toggles()[0]!;
+        expect(mine.getAttribute('aria-expanded')).toBe('false');
+        expect(mine.querySelector('.group-balances__text')!.textContent).toBe(text.debts.youGetBack);
+        const amount = mine.querySelector('.amount')!;
+        expect(amount.classList.contains('amount--in')).toBe(true);
+        expect(amount.textContent).toBe(`+${euros(700)}`);
+    });
+
+    it('says you have nothing to settle in the balances when only the others owe', async () => {
+        const group = groupOf([ana, bea, cris], ana);
+        open(
+            [group],
+            [
+                expense(group, bea, [
+                    [bea, 1000],
+                    [cris, 1000],
+                ]),
+            ]
+        );
+
+        await screen.findByRole('heading', { name: text.debts.label });
+        expect(await within(balancesSheet()).findByText(text.debts.youNone)).toBeDefined();
     });
 
     it('says what you owe', async () => {
@@ -168,7 +198,7 @@ describe('a group', () => {
         ]);
     });
 
-    it('lists a row per person after their balance, yours first and open, the others closed', async () => {
+    it('shows your debts and folds those between the others, each debt once', async () => {
         const group = groupOf([bea, cris, ana], ana);
         open(
             [group],
@@ -185,15 +215,17 @@ describe('a group', () => {
         );
         await screen.findByText(t('groups.balance.owed', { amount: euros(2000) }));
 
-        expect(rows()).toEqual([
-            row(text.debts.youGetBack, 2000),
-            row(t('groups.debts.owesAll', { name: 'Cris' }), 1500),
-            row(t('groups.debts.owesAll', { name: 'Bea' }), 500),
+        expect(shownLines()).toEqual([]);
+        expect(toggles().map((toggle) => toggle.getAttribute('aria-expanded'))).toEqual(['false', 'false']);
+        expect(toggles()[1]!.textContent).toBe(`${text.debts.others}${t('groups.debts.othersCount', { count: 1 })}`);
+        debtLines();
+        expect(shownLines()).toEqual([
+            t('groups.debts.lineOwesYou', { name: 'Bea' }),
+            t('groups.debts.lineOthers', { from: 'Cris', to: 'Bea' }),
         ]);
-        expect(toggles().map((toggle) => toggle.getAttribute('aria-expanded'))).toEqual(['false', 'false', 'false']);
     });
 
-    it('says each debt under a row from the side of its person, with Settle up on both lines of a debt', async () => {
+    it('says the debts between the others in plain figures, each with its Settle up', async () => {
         const group = groupOf([bea, cris, ana], ana);
         open(
             [group],
@@ -211,16 +243,14 @@ describe('a group', () => {
         await screen.findByText(t('groups.balance.owed', { amount: euros(2000) }));
 
         debtLines();
-        const words = [...balancesSheet().querySelectorAll('.group-balances__debt .group-balances__text')].map(
-            (line) => line.textContent
-        );
-        expect(words).toEqual([
+        expect(shownLines()).toEqual([
             t('groups.debts.lineOwesYou', { name: 'Bea' }),
-            t('groups.debts.lineOut', { from: 'Cris', to: 'Bea' }),
-            t('groups.debts.lineIn', { from: 'Cris', to: 'Bea' }),
-            t('groups.debts.lineOwesYou', { name: 'Bea' }),
+            t('groups.debts.lineOthers', { from: 'Cris', to: 'Bea' }),
         ]);
-        expect(within(balancesSheet()).getAllByRole('button', { name: /^Settle up: / })).toHaveLength(4);
+        const theirs = balancesSheet().querySelectorAll('.group-balances__debt .amount')[1]!;
+        expect(theirs.className).toBe('amount');
+        expect(theirs.textContent).toBe(euros(1500));
+        expect(within(balancesSheet()).getAllByRole('button', { name: /^Settle up: / })).toHaveLength(2);
     });
 
     it('marks which way each amount goes with the cues the person allows', async () => {
@@ -260,7 +290,7 @@ describe('a group', () => {
         expect(mine.querySelector('svg')).toBeNull();
     });
 
-    it('puts who has nothing to settle at the foot, with nothing to open', async () => {
+    it('opens the debts between the others when you are in none', async () => {
         const group = groupOf([ana, bea, cris], ana);
         open(
             [group],
@@ -273,12 +303,8 @@ describe('a group', () => {
         );
         await screen.findAllByText(text.balance.allSettled);
 
-        expect(rows()).toEqual([
-            row(t('groups.debts.getsBack', { name: 'Bea' }), 1000),
-            row(t('groups.debts.owesAll', { name: 'Cris' }), 1000),
-            text.balance.youSettled,
-        ]);
-        expect(toggles()).toHaveLength(2);
+        expect(toggles().map((toggle) => toggle.getAttribute('aria-expanded'))).toEqual(['true']);
+        expect(shownLines()).toEqual([t('groups.debts.lineOthers', { from: 'Cris', to: 'Bea' })]);
     });
 
     it('names who left and who deleted their account', async () => {
@@ -301,12 +327,6 @@ describe('a group', () => {
         expect(debtLines()).toEqual([
             t('groups.debts.owesYou', { name: left, amount: euros(1000) }),
             t('groups.debts.owesYou', { name: text.names.deleted, amount: euros(1000) }),
-        ]);
-        expect(rows()).toEqual([
-            row(text.debts.youGetBack, 2000),
-            row(t('groups.debts.owesAll', { name: left }), 1000),
-            row(t('groups.debts.owesAll', { name: text.names.deleted }), 1000),
-            t('groups.balance.memberSettled', { name: 'Cris' }),
         ]);
     });
 
@@ -390,21 +410,13 @@ describe('a group with simplified debts', () => {
                 t('groups.debts.owes', { from: 'Cris', to: 'Bea', amount: euros(1000) }),
             ],
         ],
-    ])(
-        'lists the same ledger with simplified debts %s, and the balances are the same',
-        async (simplifyDebts, lines) => {
-            const group = groupOf([ana, bea, cris], ana, { simplifyDebts });
-            open([group], ledger(group));
+    ])('lists the same ledger with simplified debts %s, and your balance is the same', async (simplifyDebts, lines) => {
+        const group = groupOf([ana, bea, cris], ana, { simplifyDebts });
+        open([group], ledger(group));
 
-            expect(await screen.findByText(t('groups.balance.owe', { amount: euros(500) }))).toBeDefined();
-            expect(debtLines()).toEqual(lines);
-            expect(rows()).toEqual([
-                row(text.debts.youOweAll, 500),
-                row(t('groups.debts.getsBack', { name: 'Bea' }), 1500),
-                row(t('groups.debts.owesAll', { name: 'Cris' }), 1000),
-            ]);
-        }
-    );
+        expect(await screen.findByText(t('groups.balance.owe', { amount: euros(500) }))).toBeDefined();
+        expect(debtLines()).toEqual(lines);
+    });
 
     it.each([true, false])('says it in a quiet notice with no role only when it is on (%s)', async (simplifyDebts) => {
         const group = groupOf([ana, bea, cris], ana, { simplifyDebts });
@@ -417,9 +429,7 @@ describe('a group with simplified debts', () => {
         if (notice) {
             expect(notice.className).toContain('notice--quiet');
             expect(notice.hasAttribute('role')).toBe(false);
-            expect(notice.compareDocumentPosition(within(balancesSheet()).getAllByRole('listitem')[0]!)).toBe(
-                Node.DOCUMENT_POSITION_FOLLOWING
-            );
+            expect(notice.compareDocumentPosition(toggles()[0]!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
         }
     });
 
@@ -453,17 +463,11 @@ describe('a group with simplified debts', () => {
                 }),
             ],
             0,
-            row(t('groups.debts.even', { name: t('groups.names.left', { name: 'Dani' }) }), 0),
         ],
-        [
-            true,
-            [t('groups.debts.youOwe', { name: 'Bea', amount: euros(1000) })],
-            2,
-            t('groups.balance.memberSettled', { name: t('groups.names.left', { name: 'Dani' }) }),
-        ],
+        [true, [t('groups.debts.youOwe', { name: 'Bea', amount: euros(1000) })], 1],
     ])(
         'routes the payments around a member who left with nothing to pay or to receive (%s)',
-        async (simplifyDebts, lines, buttons, daniRow) => {
+        async (simplifyDebts, lines, buttons) => {
             const dani = person('Dani', { leftAt: 1 });
             const group = groupOf([ana, bea, dani], ana, { simplifyDebts });
             open(
@@ -484,7 +488,6 @@ describe('a group with simplified debts', () => {
 
             expect(debtLines()).toEqual(lines);
             expect(settleButtons()).toHaveLength(buttons);
-            expect(rows()).toContain(daniRow);
         }
     );
 

@@ -1,6 +1,5 @@
-/* A row per person on the paper of the sheet, a hairline between them */
-.group-balances,
-.group-balances__debts {
+/* A line per debt, indented under the toggle that holds it */
+.group-balances {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     list-style: none;
@@ -12,22 +11,36 @@
     margin: 0;
 }
 
-.group-balances__person + .group-balances__person,
-.group-balances__settled {
+/* Yours and the others', a hairline between them */
+.group-balances__group + .group-balances__group {
     border-block-start: var(--size-px) solid var(--color-border-subtle);
 }
 
-.group-balances__head,
-.group-balances__line {
+/* The toggle in bold: what the person reads first */
+.group-balances__head {
     align-items: center;
     display: flex;
     flex: 1 1 0;
+    font-weight: 700;
     gap: var(--size-2);
     min-inline-size: 0;
 }
 
-.group-balances__head {
-    font-weight: 700;
+/* No gap before Settle up, whose box of a touch around its icon is the room */
+.group-balances__debt {
+    align-items: center;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--size-touch);
+    min-block-size: var(--size-touch);
+    padding-inline-start: var(--size-4);
+}
+
+.group-balances__line {
+    align-items: center;
+    display: flex;
+    gap: var(--size-2);
+    grid-column: 1;
+    min-inline-size: 0;
 }
 
 /* The words, then a leader of dots to the amount, which gives way when the words wrap */
@@ -47,25 +60,4 @@
     min-inline-size: 0;
     overflow: hidden;
     white-space: nowrap;
-}
-
-/* Indented under the row; no gap before Settle up, whose box of a touch around its icon is the room */
-.group-balances__debt {
-    align-items: center;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--size-touch);
-    min-block-size: var(--size-touch);
-    padding-inline-start: var(--size-4);
-}
-
-.group-balances__line {
-    grid-column: 1;
-}
-
-/* Settled, at the foot and quiet: nothing to open */
-.group-balances__settled {
-    align-items: center;
-    color: var(--color-content-secondary);
-    display: flex;
-    min-block-size: var(--size-touch);
 }

@@ -6,7 +6,7 @@ import * as Examples from './meta-docs.stories';
 
 # GroupBalances
 
-The balances of a group, on a `Sheet` labelled Balances: a folded row per person after their net balance, the person's own first, and under it the debts that make it up, as short sentences from their side, each with its Settle up. Amounts take the cues the person allows, the arrow included.
+The balances of a group, on a `Sheet` labelled Balances: the person's own row, folded, their balance with the cues the person allows, the arrow included, over their debts as short sentences from their side; and the debts between the others folded under "Between the others", in plain figures. Each debt shows once, with its Settle up.
 
 ## Usage
 
@@ -19,6 +19,12 @@ The balances of a group, on a `Sheet` labelled Balances: a folded row per person
 With the group's switch on, the fewest payments instead of pair by pair. It is a view: no entry changes.
 
 <Canvas of={Examples.Simplified} />
+
+## Only the others owe
+
+With no debt of the person's, their row says so and opens nothing, and the debts between the others start open: a group kept for placeholders shows them at once.
+
+<Canvas of={Examples.OnlyTheOthers} />
 
 ## Nothing to settle
 
