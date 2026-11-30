@@ -26,7 +26,7 @@ A proof of concept, on a branch, for the owner to try on the prerelease:
 - **A category picked in a split fades the others**, on the Month tab as on Trends: their bars at a third, their rows in secondary ink; the bold name and the check still say which one is picked.
 - **The swipe** (ADR-0035) goes through the three tabs: Groups, Month, Budgets, Trends, Settings; from Settings it lands on Trends, so the strip reads the same both ways.
 - **The old addresses** `/budgets` and `/charts` lead to the Budgets and Trends tabs.
-- **`Field` takes a `clear` button**: an × at the end of the box on the line of the text, a touch target as tall as the box, named by the screen ("Remove the income").
+- **`Field` takes a `clear` button**: an × at the end of the box on the line of the text, a touch target as tall as the box, named by the screen ("Remove the income"); the nickname of the account takes it too in place of its Remove ("Remove the nickname").
 
 ## Consequences
 

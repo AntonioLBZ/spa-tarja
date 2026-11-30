@@ -75,17 +75,19 @@ const Profile = () => {
                     label={t('label')}
                     describedBy={hintId}
                     error={invalid ? t('invalid') : null}
+                    clear={
+                        stored === null
+                            ? undefined
+                            : {
+                                  label: t('remove'),
+                                  disabled: !online || busy,
+                                  onClear: () => void send(null, 'removeFailed'),
+                              }
+                    }
                     actions={
-                        <>
-                            <Button disabled={!online || busy} type="submit">
-                                {t('save')}
-                            </Button>
-                            {stored !== null && (
-                                <Button disabled={!online || busy} onClick={() => void send(null, 'removeFailed')}>
-                                    {t('remove')}
-                                </Button>
-                            )}
-                        </>
+                        <Button disabled={!online || busy} type="submit">
+                            {t('save')}
+                        </Button>
                     }
                 >
                     {(control) => (

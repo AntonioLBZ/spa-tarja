@@ -281,7 +281,7 @@
             "label": "Apodo",
             "hint": "El nombre con el que te ven tus amigos. Mientras no pongas uno, verán: {name}.",
             "save": "Guardar",
-            "remove": "Quitar",
+            "remove": "Quitar el apodo",
             "offline": "Estás sin conexión. Conéctate para cambiar tu apodo.",
             "invalid": "Un apodo necesita al menos un carácter visible y ningún control de dirección del texto.",
             "saveFailed": "No se pudo guardar tu apodo. Inténtalo de nuevo.",
