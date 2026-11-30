@@ -514,7 +514,11 @@
             "lineYouOwe": "You owe {name}",
             "lineOthers": "{from} owes {to}",
             "others": "Between the others",
-            "othersCount": "{count, plural, one {# debt} other {# debts}}"
+            "othersCount": "{count, plural, one {# debt} other {# debts}}",
+            "youNone": "You have nothing to settle.",
+            "totalOwed": "You're owed in all",
+            "totalOwe": "You owe in all",
+            "totalEven": "In all, you're even"
         },
         "settle": {
             "title": "Settle up",

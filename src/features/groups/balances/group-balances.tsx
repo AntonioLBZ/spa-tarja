@@ -34,6 +34,9 @@ const GroupBalances = (props: GroupBalancesProps) => {
     const me = group.me;
     const yours = debts.filter((debt) => debt.from === me || debt.to === me);
     const others = debts.filter((debt) => debt.from !== me && debt.to !== me);
+    // What your lines add up to, which is your balance
+    const total = yours.reduce((sum, debt) => sum + (debt.to === me ? debt.cents : -debt.cents), 0);
+    const totalText = total > 0 ? t('debts.totalOwed') : total < 0 ? t('debts.totalOwe') : t('debts.totalEven');
     // A settlement is only between two members who haven't left
     const present = (memberId: string) =>
         group.members.some((member) => member.id === memberId && member.leftAt === null);
@@ -80,10 +83,20 @@ const GroupBalances = (props: GroupBalancesProps) => {
         <Sheet label={t('debts.label')} action={action}>
             {group.simplifyDebts && <Notice tone="quiet">{t('debts.simplified')}</Notice>}
             {debts.length === 0 && <p className="group-balances__none">{t('debts.none')}</p>}
+            {yours.length === 0 && debts.length > 0 && <p className="group-balances__none">{t('debts.youNone')}</p>}
             {yours.length > 0 && (
                 <ul className="group-balances group-balances--yours" role="list">
                     {yours.map(line)}
                 </ul>
+            )}
+            {/* One line is its own total */}
+            {yours.length > 1 && (
+                <p className="group-balances__total">
+                    <span className="group-balances__line">
+                        <span className="group-balances__text">{totalText}</span>
+                        {total !== 0 && <Amount {...amount(total, group.currency, { cues: true, arrow: true })} />}
+                    </span>
+                </p>
             )}
             {others.length > 0 && (
                 <Disclosure

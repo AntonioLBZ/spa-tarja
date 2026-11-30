@@ -93,7 +93,7 @@ describe('a group', () => {
         expect(await screen.findByText(t('groups.balance.owed', { amount: euros(2000) }))).toBeDefined();
     });
 
-    it('colors the amount of what you are owed or owe, with no sign, the sentence read whole', async () => {
+    it('says your balance only to assistive technology, as the balances show it', async () => {
         const group = groupOf([ana, bea], ana);
         open(
             [group],
@@ -105,10 +105,50 @@ describe('a group', () => {
             ]
         );
 
-        const notice = (await screen.findByText(t('groups.balance.owe', { amount: euros(1250) }))).closest('.notice')!;
-        const amount = notice.querySelector('.amount')!;
-        expect(amount.classList.contains('amount--out')).toBe(true);
-        expect(amount.textContent).toBe(euros(1250));
+        const said = await screen.findByText(t('groups.balance.owe', { amount: euros(1250) }));
+        expect(said.getAttribute('role')).toBe('status');
+        expect(said.className).toBe('visually-hidden');
+        expect(balancesSheet().querySelector('.group-balances__total')).toBeNull();
+    });
+
+    it('adds up your lines at their foot when there is more than one', async () => {
+        const group = groupOf([ana, bea, cris], ana);
+        open(
+            [group],
+            [
+                expense(group, ana, [
+                    [ana, 1000],
+                    [bea, 1000],
+                ]),
+                expense(group, cris, [
+                    [ana, 300],
+                    [cris, 300],
+                ]),
+            ]
+        );
+        await screen.findByText(t('groups.balance.owed', { amount: euros(700) }));
+
+        const total = balancesSheet().querySelector('.group-balances__total')!;
+        expect(total.querySelector('.group-balances__text')!.textContent).toBe(text.debts.totalOwed);
+        const amount = total.querySelector('.amount')!;
+        expect(amount.classList.contains('amount--in')).toBe(true);
+        expect(amount.textContent).toBe(`+${euros(700)}`);
+    });
+
+    it('says you have nothing to settle in the balances when only the others owe', async () => {
+        const group = groupOf([ana, bea, cris], ana);
+        open(
+            [group],
+            [
+                expense(group, bea, [
+                    [bea, 1000],
+                    [cris, 1000],
+                ]),
+            ]
+        );
+
+        await screen.findByRole('heading', { name: text.debts.label });
+        expect(await within(balancesSheet()).findByText(text.debts.youNone)).toBeDefined();
     });
 
     it('says what you owe', async () => {

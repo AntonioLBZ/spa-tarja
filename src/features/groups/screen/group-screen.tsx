@@ -5,7 +5,6 @@ import { ButtonLink } from '@/components/button/button-link';
 import { LiveNotice } from '@/components/notice/live-notice';
 import { Notice } from '@/components/notice/notice';
 import { ScreenTitle } from '@/components/screen-title/screen-title';
-import { SentenceWithAmount } from '@/features/amounts/sentence-with-amount';
 import { useExpenseSheet } from '@/features/expenses/sheet/expense-sheet-state';
 import { GroupBalances } from '@/features/groups/balances/group-balances';
 import { myBalance } from '@/features/groups/balances/my-balance';
@@ -15,7 +14,6 @@ import { EntryRefusals } from '@/features/groups/data/entry-refusals';
 import { GroupLedger } from '@/features/groups/ledger/group-ledger';
 import { useGroupWords } from '@/features/groups/words/use-group-words';
 import { PushSuggestion } from '@/features/notifications/push-suggestion';
-import { useAmount } from '@/lib/amounts';
 
 import { GroupGate } from './group-gate';
 
@@ -52,7 +50,6 @@ const GroupView = (props: GroupViewProps) => {
     const { debts, formEntries, formDebts } = useGroupDebts(group, entries, settle.editing?.id ?? null);
     const open = group.closed === null;
     const titleClsx = clsx('group-screen__title', { 'visually-hidden': inTab });
-    const amount = useAmount();
     const balance = myBalance(group, entries);
     const editClsx = clsx('group-screen__edit', { 'group-screen__edit--foot': inTab });
     const editLink = (
@@ -76,12 +73,10 @@ const GroupView = (props: GroupViewProps) => {
             <PushSuggestion group={group} />
             {hasData && (
                 <>
-                    <Notice role="status">
-                        <SentenceWithAmount
-                            sentence={(text) => words.mine(balance, text)}
-                            amount={{ ...amount(balance, group.currency, { cues: true }), sign: false }}
-                        />
-                    </Notice>
+                    {/* The balances show it; said here only when it changes (ADR-0051) */}
+                    <p className="visually-hidden" role="status">
+                        {words.mine(balance)}
+                    </p>
                     <GroupBalances
                         group={group}
                         debts={debts}

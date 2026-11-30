@@ -514,7 +514,11 @@
             "lineYouOwe": "Debes a {name}",
             "lineOthers": "{from} debe a {to}",
             "others": "Entre los demás",
-            "othersCount": "{count, plural, one {# deuda} other {# deudas}}"
+            "othersCount": "{count, plural, one {# deuda} other {# deudas}}",
+            "youNone": "No tienes cuentas pendientes.",
+            "totalOwed": "Te deben en total",
+            "totalOwe": "Debes en total",
+            "totalEven": "En total, quedas en paz"
         },
         "settle": {
             "title": "Saldar cuentas",
