@@ -8,6 +8,7 @@ import { CategoryBadge } from '@/features/categories/category-badge';
 import { useMoney } from '@/lib/amounts';
 import { useLocale } from '@/lib/i18n';
 
+import type { BudgetUse } from '@core/budgets/budget';
 import type { CategoryStyle } from '@core/categories/category-style';
 import type { CategoryTotal } from '@core/reports/charts';
 
@@ -23,6 +24,8 @@ interface CategorySplitProps {
     onPick: (id: string | null) => void;
     /** Takes the focus when the row that had it goes away with nothing left to take it */
     onEmptied: () => void;
+    /** The use of the limit each category holds, shown under its row; none when the range isn't one month */
+    limits?: ReadonlyMap<string, BudgetUse>;
 }
 
 // What each category took: one strip cut into a segment per category in its color, and under it a row for each with
@@ -30,8 +33,9 @@ interface CategorySplitProps {
 // that took the same go in the order of the names that are read. Pressing a row picks its category, and pressing it again
 // lets go of it (ADR-0043). The picked one stays at the end, at zero, when it took nothing.
 const CategorySplit = (props: CategorySplitProps) => {
-    const { totals, labelOf, styleOf, picked, onPick, onEmptied } = props;
+    const { totals, labelOf, styleOf, picked, onPick, onEmptied, limits } = props;
     const t = useTranslations('charts');
+    const tBudgets = useTranslations('budgets');
     const { locale } = useLocale();
     const money = useMoney();
     const root = useRef<HTMLDivElement>(null);
@@ -57,6 +61,15 @@ const CategorySplit = (props: CategorySplitProps) => {
         }, []);
     }, [totals, picked, labelOf, locale]);
     const drawn = segments.filter((segment) => segment.share > 0);
+
+    const limitText = (use: BudgetUse) => {
+        const of = tBudgets('bar.of', { spent: money(use.spentCents), limit: money(use.limitCents) });
+        const over =
+            use.state === 'over'
+                ? ` · ${tBudgets('bar.over', { amount: money(use.spentCents - use.limitCents) })}`
+                : '';
+        return `${of} · ${use.percent} %${over}`;
+    };
 
     // A picked row at zero goes away when it is let go of, so the focus moves to the first row that stays
     const press = (categoryId: string, isPicked: boolean, totalCents: number) => {
@@ -99,6 +112,7 @@ const CategorySplit = (props: CategorySplitProps) => {
             <CardList label={t('byCategory')}>
                 {segments.map((segment) => {
                     const isPicked = segment.categoryId === picked;
+                    const use = limits?.get(segment.categoryId);
                     const rowClsx = clsx('category-split__row', { 'category-split__row--picked': isPicked });
 
                     return (
@@ -118,12 +132,42 @@ const CategorySplit = (props: CategorySplitProps) => {
                                 <span className="category-split__mark" aria-hidden="true">
                                     {isPicked && <Icon name="check" />}
                                 </span>
+                                {use && (
+                                    <SplitLimit
+                                        text={limitText(use)}
+                                        over={use.state === 'over'}
+                                        use={Math.min(use.percent, 100) / 100}
+                                    />
+                                )}
                             </button>
                         </Card>
                     );
                 })}
             </CardList>
         </div>
+    );
+};
+
+interface SplitLimitProps {
+    /** What the words say: spent, the limit, the use and how far over */
+    text: string;
+    over: boolean;
+    /** The share of the limit used, up to 1 */
+    use: number;
+}
+
+// How much of its limit a category has used in the month: the words say it all, the track is only a picture of it
+const SplitLimit = (props: SplitLimitProps) => {
+    const { text, over, use } = props;
+    const limitClsx = clsx('category-split__limit', { 'category-split__limit--over': over });
+
+    return (
+        <span className={limitClsx}>
+            <span className="category-split__limit-text">{text}</span>
+            <span aria-hidden="true" className="category-split__track">
+                <span className="category-split__fill" style={{ '--use': use } as CSSProperties} />
+            </span>
+        </span>
     );
 };
 

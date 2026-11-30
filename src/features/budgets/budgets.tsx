@@ -10,15 +10,17 @@ import { Notice } from '@/components/notice/notice';
 import { ScreenTitle } from '@/components/screen-title/screen-title';
 import { CategoryBadge } from '@/features/categories/category-badge';
 import { useCategoryOptions } from '@/features/categories/use-category-options';
+import { useSummaryMonth } from '@/features/summary/summary-month';
 import { useAmountPlaceholder } from '@/lib/amounts';
 import { incomeQuery } from '@/lib/api';
 import { useLocale } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline';
-import { fromDateString, toDateString } from '@core/basics/date';
+import { fromDateString } from '@core/basics/date';
 import { DEFAULT_CURRENCY, formatAmountInput, parseAmount } from '@core/basics/money';
-import { monthOf, shiftMonth } from '@core/basics/month';
+import { shiftMonth } from '@core/basics/month';
 import { TOTAL_SCOPE, limitFor, percentOf } from '@core/budgets/budget';
 
+import { BudgetBars } from './budget-bars';
 import { useBudgetActions } from './use-budget-actions';
 import { useBudgets } from './use-budgets';
 
@@ -34,7 +36,7 @@ const Budgets = () => {
     const { labelOf, styleOf } = useCategoryOptions();
     const income = useQuery(incomeQuery());
     const { save } = useBudgetActions();
-    const [month, setMonth] = useState(() => monthOf(toDateString(new Date())));
+    const { month, showMonth } = useSummaryMonth();
 
     const monthFormat = useMemo(() => new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }), [locale]);
     const monthOnly = useMemo(() => new Intl.DateTimeFormat(locale, { month: 'long' }), [locale]);
@@ -105,15 +107,18 @@ const Budgets = () => {
 
     return (
         <section className="budgets">
-            <ScreenTitle>{t('title')}</ScreenTitle>
+            <ScreenTitle className="visually-hidden">{t('title')}</ScreenTitle>
 
             <MonthSwitch
                 monthName={monthName}
                 labels={{ previous: tMonthSwitch('previous'), next: tMonthSwitch('next') }}
-                onPrevious={() => setMonth(shiftMonth(month, -1))}
-                onNext={() => setMonth(shiftMonth(month, 1))}
+                onPrevious={() => showMonth(shiftMonth(month, -1))}
+                onNext={() => showMonth(shiftMonth(month, 1))}
             />
 
+            <BudgetBars month={month} />
+
+            <h2 className="budgets__heading">{t('editTitle')}</h2>
             <p className="hint">{t('hint')}</p>
             {isError && (
                 <p className="hint" role="alert">

@@ -1,0 +1,16 @@
+/* One line of words, like the tabs over Expenses: the current one carries the ink bar */
+.summary-tabs {
+    align-items: stretch;
+    display: flex;
+    gap: var(--size-4);
+    min-inline-size: 0;
+}
+
+/* While the screen slides from tab to tab the row holds still and only the mark changes word */
+:root:active-view-transition-type(tabs) .summary-tabs {
+    view-transition-name: summary-tabs;
+}
+
+::view-transition-group(summary-tabs) {
+    animation: none;
+}

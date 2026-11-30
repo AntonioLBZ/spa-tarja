@@ -32,11 +32,11 @@ function limit(month: string, scope: string, amountCents: number): Budget {
     return { month, scope, amountCents, currency: 'EUR' };
 }
 
-async function open(options: Parameters<typeof createFakeApi>[0] = {}) {
+async function open(options: Parameters<typeof createFakeApi>[0] = {}, path = '/summary/budgets') {
     const api = createFakeApi({ categories: [GYM], ...options });
     stubApi(api.handler);
-    const app = renderApp({ path: '/summary' });
-    await screen.findByRole('heading', { name: en.summary.title });
+    const app = renderApp({ path });
+    await screen.findByRole('heading', { name: path === '/summary' ? en.summary.title : en.budgets.title });
     await waitFor(() => {
         expect(app.queryClient.getQueryState(EXPENSES_KEY)?.status).toBe('success');
         expect(app.queryClient.getQueryState(INCOME_KEY)?.status).toBe('success');
@@ -69,7 +69,7 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-describe('the bars of the limits in the summary', () => {
+describe('the bars of the limits on the budgets tab', () => {
     it('are not there while the month holds no limit', async () => {
         await open({ expenses: [expense()] });
 
@@ -188,12 +188,45 @@ describe('the bars of the limits in the summary', () => {
         expect(item.querySelector('.budget-bar__track')?.textContent).toBe('');
     });
 
-    it('sit between the numbers of the month and the income form', async () => {
+    it('sit above the form that sets them', async () => {
         await open({ budgets: [limit('2026-10', 'food', 30_000)] });
 
-        const spent = screen.getByText(en.summary.spent);
-        const income = screen.getByLabelText(/^Income of/);
-        expect(spent.compareDocumentPosition(bars()!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-        expect(bars()!.compareDocumentPosition(income)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        const field = screen.getByLabelText(en.budgets.total);
+        expect(bars()!.compareDocumentPosition(field)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+});
+
+describe('the limits on the month tab', () => {
+    it('show only the total as a bar, under the numbers of the month', async () => {
+        await open(
+            {
+                expenses: [expense({ amountCents: 12_000 })],
+                budgets: [limit('2026-10', 'total', 60_000), limit('2026-10', 'food', 30_000)],
+            },
+            '/summary'
+        );
+
+        expect(items().map((item) => item.textContent)).toEqual([expect.stringContaining(en.budgets.total)]);
+        expect(screen.getByText(en.summary.spent).compareDocumentPosition(bars()!)).toBe(
+            Node.DOCUMENT_POSITION_FOLLOWING
+        );
+    });
+
+    it('put the limit of each category under its row of the split, with the words a screen reader reads', async () => {
+        await open(
+            {
+                expenses: [expense({ amountCents: 36_000 }), expense({ amountCents: 1_000, categoryId: 'leisure' })],
+                budgets: [limit('2026-10', 'food', 30_000)],
+            },
+            '/summary'
+        );
+
+        const split = within(screen.getByRole('list', { name: en.charts.byCategory }));
+        const food = split.getByRole('button', { name: new RegExp(en.categories.food) });
+        const leisure = split.getByRole('button', { name: new RegExp(en.categories.leisure) });
+        expect(food.textContent).toContain('€360.00 of €300.00 · 120 % · over by €60.00');
+        expect(food.querySelector('.category-split__limit--over')).not.toBeNull();
+        expect(food.querySelector('.category-split__track')?.getAttribute('aria-hidden')).toBe('true');
+        expect(leisure.querySelector('.category-split__limit')).toBeNull();
     });
 });

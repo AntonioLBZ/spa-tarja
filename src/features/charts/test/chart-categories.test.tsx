@@ -206,8 +206,8 @@ describe('by category', () => {
         stubApi((url, init) =>
             url.pathname === '/api/categories' ? new Response(null, { status: 500 }) : api.handler(url, init)
         );
-        const app = renderApp({ path: '/charts' });
-        await screen.findByRole('heading', { name: text.title });
+        const app = renderApp({ path: '/summary/trends' });
+        await screen.findByRole('heading', { name: en.summary.tabs.trends });
         await waitFor(() => expect(app.queryClient.getQueryState(EXPENSES_KEY)?.status).toBe('success'));
         await waitFor(() => expect(app.queryClient.getQueryState(CATEGORIES_KEY)?.status).toBe('error'));
 

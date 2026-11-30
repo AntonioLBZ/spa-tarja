@@ -255,7 +255,12 @@ const RootHeader = () => {
                         {t('groups')}
                         {underline('/groups')}
                     </Link>
-                    <Link className="root__link" to="/summary" aria-current={current('/summary')}>
+                    <Link
+                        className="root__link"
+                        to="/summary"
+                        activeOptions={{ exact: true }}
+                        aria-current={current('/summary')}
+                    >
                         {t('summary')}
                         {underline('/summary')}
                     </Link>

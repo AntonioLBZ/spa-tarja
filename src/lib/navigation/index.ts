@@ -1,5 +1,6 @@
 export { leaveSlidesToTheBrowser } from './browser-slide';
 export {
+    SUMMARY_TABS,
     backTarget,
     navSection,
     routeDepth,
@@ -11,6 +12,7 @@ export {
     type SwipeDirection,
     type SwipeFrom,
     type SwipeStop,
+    type SummaryTab,
 } from './route-transition';
 export { followSlide, skipNextSlide, takeSkippedSlide, type SlideMoves } from './swipe-slide';
 export { useScreenArrivals } from './use-screen-arrivals';

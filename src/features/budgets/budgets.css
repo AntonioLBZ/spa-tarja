@@ -18,3 +18,8 @@
 .budgets__hint-line {
     display: block;
 }
+
+/* The form starts a part of its own under the bars, its hint right under the heading */
+.budgets__heading {
+    margin-block-end: calc(-1 * var(--size-4));
+}

@@ -118,3 +118,41 @@
 .category-split__mark {
     display: flex;
 }
+
+/* The use of the category's limit, under its row: a line of text and a thin track, across the whole row */
+.category-split__limit {
+    display: grid;
+    gap: var(--size-1);
+    grid-column: 1 / -1;
+    text-align: start;
+}
+
+.category-split__limit-text {
+    color: var(--color-content-secondary);
+    font-size: var(--font-size-s);
+}
+
+.category-split__limit--over .category-split__limit-text {
+    color: var(--color-danger);
+}
+
+.category-split__track {
+    block-size: var(--size-1);
+    border: var(--size-px) solid var(--color-border);
+    display: block;
+    overflow: hidden;
+}
+
+/* The fill spans the track and is cut to the use by transform, so a change animates */
+.category-split__fill {
+    background: var(--color-border);
+    block-size: 100%;
+    display: block;
+    transform: scaleX(var(--use));
+    transform-origin: left;
+    transition: transform var(--duration-base) var(--ease-standard);
+}
+
+.category-split__limit--over .category-split__fill {
+    background: var(--color-danger);
+}

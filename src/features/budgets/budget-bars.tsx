@@ -15,20 +15,22 @@ import './budget-bars.css';
 
 interface BudgetBarsProps {
     month: string;
+    /** Only these scopes, when given; all of them otherwise */
+    scopes?: readonly string[];
 }
 
 // How much of each limit the month holds has been used: the total first, then the categories that have one. The words
 // say it all, so the bar itself is only a picture of it.
 const BudgetBars = (props: BudgetBarsProps) => {
-    const { month } = props;
+    const { month, scopes: only } = props;
     const t = useTranslations('budgets');
     const { expenses } = useYourExpenses();
     const { budgets, scopes, categoryOf } = useBudgets();
     const { labelOf, styleOf } = useCategoryOptions();
 
     const uses = useMemo(
-        () => budgetUses({ month, expenses, budgets, scopes, categoryOf }),
-        [month, expenses, budgets, scopes, categoryOf]
+        () => budgetUses({ month, expenses, budgets, scopes: only ?? scopes, categoryOf }),
+        [month, expenses, budgets, scopes, only, categoryOf]
     );
     const money = useMoney();
     if (uses.length === 0) return null;

@@ -882,8 +882,15 @@
             "saveFailed": "Couldn't save the income. Try again.",
             "removeFailed": "Couldn't remove the income. Try again."
         },
-        "budgetsLink": "See budgets",
-        "chartsLink": "See charts"
+        "tabs": {
+            "label": "Summary",
+            "month": "Month",
+            "budgets": "Budgets",
+            "trends": "Trends"
+        },
+        "setIncome": "Set the income",
+        "changeIncome": "Change the income",
+        "days": "Day by day"
     },
     "budgets": {
         "title": "Budgets",
@@ -906,7 +913,8 @@
             "over": "{name} of {month} went over its limit",
             "overTotal": "The total of {month} went over its limit",
             "negative": "This leaves {month} below zero"
-        }
+        },
+        "editTitle": "Set the limits"
     },
     "monthSwitch": {
         "previous": "Previous month",
@@ -948,7 +956,8 @@
         "vsPrevious": "{change} vs. {period}",
         "vsPreviousSoFar": "{change}, {current} vs. {period}",
         "noPrevious": "Nothing spent in the previous period ({period}) to compare with.",
-        "noPreviousSoFar": "{current} vs. {period}: nothing spent then."
+        "noPreviousSoFar": "{current} vs. {period}: nothing spent then.",
+        "dates": "Dates"
     },
     "nicknamePrompt": {
         "title": "What should your friends call you?",

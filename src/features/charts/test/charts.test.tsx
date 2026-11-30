@@ -379,16 +379,27 @@ describe('the data', () => {
     });
 });
 
-describe('getting to the charts', () => {
-    it('is one link away from the summary, and the summary is one back', async () => {
+describe('getting to the trends', () => {
+    it('is a tab of the summary, which keeps the month shown, and the old address leads there', async () => {
         stubApi(createFakeApi().handler);
-        renderApp({ path: '/summary' });
+        const app = renderApp({ path: '/summary?month=2026-09' });
 
-        fireEvent.click(await screen.findByRole('link', { name: en.summary.chartsLink }));
-        expect(await screen.findByRole('heading', { name: text.title })).toBeDefined();
+        fireEvent.click(await screen.findByRole('link', { name: en.summary.tabs.trends }));
+        expect(await screen.findByRole('heading', { name: en.summary.tabs.trends })).toBeDefined();
+        expect(screen.getByRole('link', { name: en.summary.tabs.month }).getAttribute('href')).toBe(
+            '/summary?month=2026-09'
+        );
 
-        fireEvent.click(screen.getByRole('link', { name: en.nav.summary }));
-        expect(await screen.findByRole('heading', { name: en.summary.title })).toBeDefined();
+        await app.router.navigate({ to: '/charts' });
+        await waitFor(() => expect(app.router.state.location.pathname).toBe('/summary/trends'));
+    });
+
+    it('opens on the months, the days being the month tab', async () => {
+        stubApi(createFakeApi().handler);
+        renderApp({ path: '/summary/trends' });
+
+        const months = (await screen.findByRole('radio', { name: text.group.month })) as HTMLInputElement;
+        expect(months.checked).toBe(true);
     });
 });
 
@@ -398,11 +409,12 @@ describe('in Spanish', () => {
 
     it('writes the weeks, the months, the days and the amounts the Spanish way', async () => {
         stubApi(createFakeApi({ expenses: EXPENSES }).handler);
-        renderApp({ path: '/charts' });
-        await screen.findByRole('heading', { name: es.charts.title });
+        renderApp({ path: '/summary/trends' });
+        await screen.findByRole('heading', { name: es.summary.tabs.trends });
+        fireEvent.click(screen.getByRole('radio', { name: es.charts.group.day }));
         fireEvent.click(screen.getByRole('button', { name: es.charts.showNumbers }));
 
-        expect(screen.getByText(/dom, 25 oct/)).toBeDefined();
+        expect(screen.getAllByText(/dom, 25 oct/).length).toBeGreaterThan(0);
         fireEvent.click(screen.getByRole('radio', { name: es.charts.group.week }));
         expect(screen.getAllByText(tEs('charts.weekOf', { date: '19 oct' })).length).toBeGreaterThan(0);
         fireEvent.click(screen.getByRole('radio', { name: es.charts.group.month }));
@@ -412,8 +424,9 @@ describe('in Spanish', () => {
 
     it('reads a column and the change the Spanish way', async () => {
         stubApi(createFakeApi({ expenses: [...EXPENSES, expense({ amountCents: 700, date: '2026-09-10' })] }).handler);
-        renderApp({ path: '/charts' });
-        await screen.findByRole('heading', { name: es.charts.title });
+        renderApp({ path: '/summary/trends' });
+        await screen.findByRole('heading', { name: es.summary.tabs.trends });
+        fireEvent.click(screen.getByRole('radio', { name: es.charts.group.day }));
         await waitFor(() => expect(slots()[24]).toBeDefined());
 
         fireEvent.click(slots()[24]!);

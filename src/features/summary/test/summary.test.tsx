@@ -44,6 +44,7 @@ async function open(options: Parameters<typeof createFakeApi>[0] = {}) {
         expect(app.queryClient.getQueryState(EXPENSES_KEY)?.status).toBe('success');
         expect(app.queryClient.getQueryState(INCOME_KEY)?.status).toBe('success');
     });
+    unfoldIncome();
     return { api, app };
 }
 
@@ -51,7 +52,13 @@ function row(label: string) {
     return screen.getByText(label).closest('div')!;
 }
 
+function unfoldIncome() {
+    const toggle = screen.queryByRole('button', { name: text.changeIncome });
+    if (toggle?.getAttribute('aria-expanded') === 'false') fireEvent.click(toggle);
+}
+
 function incomeField() {
+    unfoldIncome();
     return screen.getByLabelText(/^Income of/) as HTMLInputElement;
 }
 
@@ -99,12 +106,33 @@ describe('the month on screen', () => {
     });
 });
 
-describe('the links at the bottom', () => {
-    it('lead to the budgets and to the charts', async () => {
+describe('the tabs', () => {
+    it('lead to the budgets and to the trends, keeping the month shown', async () => {
         await open();
 
-        expect(screen.getByRole('link', { name: text.budgetsLink }).getAttribute('href')).toBe('/budgets');
-        expect(screen.getByRole('link', { name: text.chartsLink }).getAttribute('href')).toBe('/charts');
+        fireEvent.click(screen.getByRole('button', { name: en.monthSwitch.previous }));
+
+        await waitFor(() =>
+            expect(screen.getByRole('link', { name: text.tabs.budgets }).getAttribute('href')).toBe(
+                '/summary/budgets?month=2026-09'
+            )
+        );
+        expect(screen.getByRole('link', { name: text.tabs.trends }).getAttribute('href')).toBe(
+            '/summary/trends?month=2026-09'
+        );
+        expect(screen.getByRole('link', { name: text.tabs.month }).getAttribute('aria-current')).toBe('page');
+    });
+});
+
+describe('the income', () => {
+    it('is asked for while the month has none, and folded away once it has one', async () => {
+        await open({ income: [{ month: '2026-09', amountCents: 200_000, currency: 'EUR' }] });
+
+        expect(screen.getByRole('button', { name: text.setIncome }).getAttribute('aria-expanded')).toBe('true');
+
+        fireEvent.click(screen.getByRole('button', { name: en.monthSwitch.previous }));
+
+        expect(screen.getByRole('button', { name: text.changeIncome }).getAttribute('aria-expanded')).toBe('false');
     });
 });
 
@@ -561,6 +589,7 @@ describe('removing the income', () => {
         renderApp({ path: '/summary' });
         await screen.findByRole('heading', { name: text.title });
         await within(row(text.income)).findByText('€2,000.00');
+        unfoldIncome();
         api.state.incomeWriteStatus = 503;
         fireEvent.click(screen.getByRole('button', { name: text.form.remove }));
         await screen.findByRole('alert');
