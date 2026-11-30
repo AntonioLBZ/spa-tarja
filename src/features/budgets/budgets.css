@@ -19,20 +19,10 @@
     display: block;
 }
 
-/* Save stays in sight while the fields scroll under it, above the bottom bar of a phone */
-.budgets__save {
-    background: var(--color-bg-primary);
-    border-block-start: var(--size-px) solid var(--color-border-subtle);
-    display: grid;
-    gap: var(--size-2);
-    inset-block-end: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom));
-    padding-block: var(--size-3);
-    position: sticky;
-    z-index: 1;
-}
-
-@media (width >= 40rem) {
-    .budgets__save {
-        inset-block-end: 0;
-    }
+/* The title and, at its end, the Save of the whole form, in sight without scrolling past the fields */
+.budgets__head {
+    align-items: center;
+    display: flex;
+    gap: var(--size-4);
+    justify-content: space-between;
 }

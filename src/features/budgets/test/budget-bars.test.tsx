@@ -40,7 +40,7 @@ async function open(options: Parameters<typeof createFakeApi>[0] = {}, path = '/
     await waitFor(() => {
         expect(app.queryClient.getQueryState(EXPENSES_KEY)?.status).toBe('success');
         if (path === '/summary') expect(app.queryClient.getQueryState(INCOME_KEY)?.status).toBe('success');
-        expect(app.queryClient.getQueryState(BUDGETS_KEY)?.status).toBe('success');
+        if (path !== '/summary') expect(app.queryClient.getQueryState(BUDGETS_KEY)?.status).toBe('success');
     });
     return { api, app };
 }
@@ -206,8 +206,8 @@ describe('the bars of the limits on the budgets tab', () => {
     });
 });
 
-describe('the limits on the month tab', () => {
-    it('show only the total as a bar, under the numbers of the month', async () => {
+describe('the month tab', () => {
+    it('leaves the limits to the budgets tab', async () => {
         await open(
             {
                 expenses: [expense({ amountCents: 12_000 })],
@@ -216,27 +216,7 @@ describe('the limits on the month tab', () => {
             '/summary'
         );
 
-        expect(items().map((item) => item.textContent)).toEqual([expect.stringContaining(en.budgets.total)]);
-        expect(screen.getByText(en.summary.spent).compareDocumentPosition(bars()!)).toBe(
-            Node.DOCUMENT_POSITION_FOLLOWING
-        );
-    });
-
-    it('put the limit of each category under its row of the split, with the words a screen reader reads', async () => {
-        await open(
-            {
-                expenses: [expense({ amountCents: 36_000 }), expense({ amountCents: 1_000, categoryId: 'leisure' })],
-                budgets: [limit('2026-10', 'food', 30_000)],
-            },
-            '/summary'
-        );
-
-        const split = within(screen.getByRole('list', { name: en.charts.byCategory }));
-        const food = split.getByRole('button', { name: new RegExp(en.categories.food) });
-        const leisure = split.getByRole('button', { name: new RegExp(en.categories.leisure) });
-        expect(food.textContent).toContain('€360.00 of €300.00 · 120 % · over by €60.00');
-        expect(food.querySelector('.category-split__limit--over')).not.toBeNull();
-        expect(food.querySelector('.category-split__track')?.getAttribute('aria-hidden')).toBe('true');
-        expect(leisure.querySelector('.category-split__limit')).toBeNull();
+        expect(bars()).toBeNull();
+        expect(document.querySelector('.category-split__limit')).toBeNull();
     });
 });

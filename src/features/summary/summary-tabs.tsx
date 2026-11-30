@@ -31,6 +31,7 @@ const SummaryTabs = () => {
             {SUMMARY_TABS.map((tab, index) => (
                 <TabLink
                     key={tab}
+                    className="summary-tabs__tab"
                     to={tab}
                     search={month === current ? {} : { month }}
                     activeOptions={{ exact: true }}

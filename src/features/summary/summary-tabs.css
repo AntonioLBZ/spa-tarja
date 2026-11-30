@@ -14,3 +14,9 @@
 ::view-transition-group(summary-tabs) {
     animation: none;
 }
+
+/* A short word, as Month, is narrower than the touch target its tab keeps: in the middle of it, the gaps between
+   the words read the same */
+.summary-tabs__tab {
+    justify-content: center;
+}

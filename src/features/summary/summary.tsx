@@ -9,8 +9,6 @@ import { MonthSwitch } from '@/components/month-switch/month-switch';
 import { LiveNotice } from '@/components/notice/live-notice';
 import { Notice } from '@/components/notice/notice';
 import { ScreenTitle } from '@/components/screen-title/screen-title';
-import { BudgetBars } from '@/features/budgets/budget-bars';
-import { useBudgets } from '@/features/budgets/use-budgets';
 import { CategorySplit } from '@/features/charts/category-split';
 import { CountedExpenses } from '@/features/charts/counted-expenses';
 import { SpendingChart } from '@/features/charts/spending-chart';
@@ -23,7 +21,6 @@ import { useLocale } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline';
 import { endOfMonth, fromDateString, toDateString } from '@core/basics/date';
 import { shiftMonth } from '@core/basics/month';
-import { TOTAL_SCOPE, budgetUses } from '@core/budgets/budget';
 import { summarizeMonth } from '@core/reports/summary';
 
 import { IncomeForm } from './income-form';
@@ -31,10 +28,8 @@ import { useSummaryMonth } from './summary-month';
 
 import './summary.css';
 
-const TOTAL_ONLY = [TOTAL_SCOPE];
-
-// One month on one screen: what came in and what is left, the total limit, the days of the month, where the money
-// went with the limit of each category, and the expenses that make it. A category picked in the split narrows the
+// One month on one screen: what came in and what is left, the days of the month, where the money went and the
+// expenses that make it. The limits are on the Budgets tab. A category picked in the split narrows the
 // days and the expenses.
 const Summary = () => {
     const t = useTranslations('summary');
@@ -45,7 +40,6 @@ const Summary = () => {
     const announce = useAnnounce();
     const { expenses } = useYourExpenses();
     const income = useQuery(incomeQuery());
-    const { budgets, scopes, categoryOf } = useBudgets();
     const { month, showMonth } = useSummaryMonth();
     const [today] = useState(() => toDateString(new Date()));
     const [categoryId, setCategoryId] = useState('');
@@ -63,10 +57,6 @@ const Summary = () => {
     const range = useMemo(() => ({ from: `${month}-01`, to: endOfMonth(`${month}-01`) }), [month]);
     const report = useSpendingReport({ granularity: 'day', range, categoryId, today, drawn: true });
     const { filter, labelOf } = report;
-    const limits = useMemo(() => {
-        const uses = budgetUses({ month, expenses, budgets, scopes, categoryOf });
-        return new Map(uses.filter((use) => use.scope !== TOTAL_SCOPE).map((use) => [use.scope, use]));
-    }, [month, expenses, budgets, scopes, categoryOf]);
 
     // Pressing a row of the split changes the numbers above it, out of sight on a phone, so the new total is said
     const pick = (picked: string | null) => {
@@ -114,8 +104,6 @@ const Summary = () => {
                 <IncomeForm month={month} monthName={monthName} income={set} />
             </div>
 
-            <BudgetBars month={month} scopes={TOTAL_ONLY} />
-
             <section className="summary__part" aria-labelledby="summary-days">
                 <h2 id="summary-days">{t('days')}</h2>
                 <SpendingStats
@@ -145,7 +133,6 @@ const Summary = () => {
                         picked={filter}
                         onPick={pick}
                         onEmptied={() => totalRef.current?.focus()}
-                        limits={limits}
                     />
                 )}
             </section>

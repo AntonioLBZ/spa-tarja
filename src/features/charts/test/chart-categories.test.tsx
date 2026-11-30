@@ -40,90 +40,45 @@ describe('by category', () => {
         expect(breakdown()[0]!.querySelector('[data-icon]')).not.toBeNull();
     });
 
-    it('sets each category in a notched card with no bar of its own', async () => {
+    it('puts a bar under each row as long as its share, the biggest first, in place of an edge', async () => {
         await open();
 
-        for (const row of breakdown()) {
-            expect(row.classList.contains('card')).toBe(true);
-            expect(row.querySelector('[style]')).toBeNull();
-        }
-    });
-
-    it('draws one strip over the rows, a segment per category as wide as its share, the biggest first', async () => {
-        await open();
-
-        const strip = document.querySelector('.category-split__strip')!;
-        const segments = [...strip.querySelectorAll<HTMLElement>('.category-split__segment')];
-        const startOf = (element: HTMLElement) => Number(element.style.getPropertyValue('--start'));
-        expect(strip.compareDocumentPosition(screen.getByRole('list', { name: text.byCategory }))).toBe(
-            Node.DOCUMENT_POSITION_FOLLOWING
-        );
-        expect(segments).toHaveLength(3);
-        expect(segments.map(shareOf)).toEqual([
+        const bars = breakdown().map((row) => row.querySelector<HTMLElement>('.category-split__bar')!);
+        expect(bars.map(shareOf)).toEqual([
             expect.closeTo(4599 / 8949, 5),
             expect.closeTo(2800 / 8949, 5),
             expect.closeTo(1550 / 8949, 5),
         ]);
-        expect(segments.map(startOf)).toEqual([0, expect.closeTo(4599 / 8949, 5), expect.closeTo(7399 / 8949, 5)]);
+        expect(breakdown()[0]!.classList.contains('card')).toBe(false);
+        expect(document.querySelector('.category-split__strip')).toBeNull();
     });
 
-    it('parts the segments with gaps where one ends and the next begins', async () => {
+    it('paints each bar in the color of its category, the same as its icon, and hides it from assistive technology', async () => {
         await open();
 
-        const gaps = [...document.querySelectorAll<HTMLElement>('.category-split__gap')];
-        expect(gaps.map((gap) => Number(gap.style.getPropertyValue('--start')))).toEqual([
-            expect.closeTo(4599 / 8949, 5),
-            expect.closeTo(7399 / 8949, 5),
-        ]);
-    });
-
-    it('hides the strip from assistive technology, since the rows carry the numbers', async () => {
-        await open();
-
-        expect(document.querySelector('.category-split__strip')!.getAttribute('aria-hidden')).toBe('true');
-    });
-
-    it('paints each segment in the color of its category, the same as its icon', async () => {
-        await open();
-
-        const segments = [...document.querySelectorAll('.category-split__segment')];
-        expect(segments.map((segment) => segment.className)).toEqual([
-            'category-split__segment category-split__segment--green',
-            'category-split__segment category-split__segment--purple',
-            'category-split__segment category-split__segment--vermillion',
+        const bars = breakdown().map((row) => row.querySelector('.category-split__bar')!);
+        expect(bars.map((bar) => bar.className)).toEqual([
+            'category-split__bar category-split__bar--green',
+            'category-split__bar category-split__bar--purple',
+            'category-split__bar category-split__bar--vermillion',
         ]);
         expect(breakdown()[0]!.querySelector('.category-badge--green')).not.toBeNull();
-        expect(breakdown()[1]!.querySelector('.category-badge--purple')).not.toBeNull();
-    });
-
-    it('keeps the gaps in the page color', async () => {
-        await open();
-
-        for (const gap of document.querySelectorAll('.category-split__gap')) {
-            expect(gap.getAttribute('class')).toBe('category-split__gap');
-        }
+        expect(breakdown()[0]!.querySelector('.category-split__track')!.getAttribute('aria-hidden')).toBe('true');
     });
 
     it('paints a deleted category as the fallback, in gray', async () => {
         await open([expense({ categoryId: crypto.randomUUID(), amountCents: 300 })]);
 
-        const [segment] = document.querySelectorAll('.category-split__segment');
-        expect(segment!.classList.contains('category-split__segment--gray')).toBe(true);
+        expect(document.querySelector('.category-split__bar')!.classList.contains('category-split__bar--gray')).toBe(
+            true
+        );
     });
 
-    it('is one whole segment for a single category', async () => {
-        await open([expense({ amountCents: 900 })]);
-
-        const segments = [...document.querySelectorAll('.category-split__segment')];
-        expect(segments.map(shareOf)).toEqual([1]);
-        expect(document.querySelectorAll('.category-split__gap')).toHaveLength(0);
-    });
-
-    it('draws a segment for a category that took about one percent', async () => {
+    it('draws a whole bar for a single category and a sliver for one that took about one percent', async () => {
         await open([expense({ amountCents: 9900 }), expense({ categoryId: 'leisure', amountCents: 100 })]);
 
-        const segments = [...document.querySelectorAll('.category-split__segment')];
-        expect(segments.map(shareOf)).toEqual([expect.closeTo(0.99, 5), expect.closeTo(0.01, 5)]);
+        const bars = [...document.querySelectorAll<HTMLElement>('.category-split__bar')];
+        expect(bars.map(shareOf)).toEqual([expect.closeTo(0.99, 5), expect.closeTo(0.01, 5)]);
         expect(breakdown()[1]!.textContent).toContain('1%');
     });
 
@@ -221,7 +176,7 @@ describe('by category', () => {
 });
 
 describe('picking a category from the split', () => {
-    it('fades the other categories, in the strip and in their rows, and brings them back when let go of', async () => {
+    it('fades the other categories and brings them back when let go of', async () => {
         await open();
 
         pick(en.categories.food);
@@ -229,12 +184,12 @@ describe('picking a category from the split', () => {
         const dim = (name: string) => splitRow(name).closest('li')!.classList.contains('category-split__row--dim');
         expect(dim(en.categories.food)).toBe(false);
         expect(dim(en.categories.groceries)).toBe(true);
-        expect(document.querySelectorAll('.category-split__segment--dim')).toHaveLength(2);
+        expect(document.querySelectorAll('.category-split__row--dim')).toHaveLength(2);
 
         pick(en.categories.food);
 
         expect(dim(en.categories.groceries)).toBe(false);
-        expect(document.querySelectorAll('.category-split__segment--dim')).toHaveLength(0);
+        expect(document.querySelectorAll('.category-split__row--dim')).toHaveLength(0);
     });
 
     it('has no list of categories among the filters', async () => {

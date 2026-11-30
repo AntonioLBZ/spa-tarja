@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState, type SubmitEvent } from 'react';
+import { useId, useMemo, useState, type SubmitEvent } from 'react';
 import { useTranslations } from 'use-intl';
 
 import { Button } from '@/components/button/button';
@@ -36,6 +36,7 @@ const Budgets = () => {
     const income = useQuery(incomeQuery());
     const { save } = useBudgetActions();
     const { month, showMonth } = useSummaryMonth();
+    const formId = useId();
 
     const monthFormat = useMemo(() => new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }), [locale]);
     const monthOnly = useMemo(() => new Intl.DateTimeFormat(locale, { month: 'long' }), [locale]);
@@ -110,7 +111,24 @@ const Budgets = () => {
 
     return (
         <section className="budgets">
-            <ScreenTitle>{t('editTitle')}</ScreenTitle>
+            <div className="budgets__head">
+                <ScreenTitle>{t('editTitle')}</ScreenTitle>
+                <Button
+                    small
+                    form={formId}
+                    disabled={!online || busy || changed.length === 0}
+                    type="submit"
+                    variant="primary"
+                >
+                    {t('save')}
+                </Button>
+            </div>
+            <LiveNotice>{savedMonth === month && changed.length === 0 && t('saved')}</LiveNotice>
+            {failed && (
+                <Notice tone="danger" role="alert">
+                    {t('saveFailed')}
+                </Notice>
+            )}
 
             <MonthSwitch
                 monthName={monthName}
@@ -127,7 +145,7 @@ const Budgets = () => {
             )}
             <LiveNotice>{!online && t('offline')}</LiveNotice>
 
-            <form className="budgets__form" onSubmit={(event) => void handleSubmit(event)}>
+            <form className="budgets__form" id={formId} onSubmit={(event) => void handleSubmit(event)}>
                 {scopes.map((scope) => {
                     const since = held.get(scope)?.since;
                     const cents = centsOf(scope);
@@ -180,17 +198,6 @@ const Budgets = () => {
                         </Field>
                     );
                 })}
-                {failed && (
-                    <Notice tone="danger" role="alert">
-                        {t('saveFailed')}
-                    </Notice>
-                )}
-                <div className="budgets__save">
-                    <LiveNotice>{savedMonth === month && changed.length === 0 && t('saved')}</LiveNotice>
-                    <Button block disabled={!online || busy || changed.length === 0} type="submit" variant="primary">
-                        {t('save')}
-                    </Button>
-                </div>
             </form>
         </section>
     );
