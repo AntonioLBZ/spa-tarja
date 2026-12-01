@@ -10,5 +10,5 @@ permissions:
     '@tanstack/router-plugin':
         skills: false
 overrides:
-    '@joshwooding/vite-plugin-react-docgen-typescript>glob': 14.0.2
-    workbox-build>glob: 14.0.2
+    '@joshwooding/vite-plugin-react-docgen-typescript>glob': 14.0.6
+    workbox-build>glob: 14.0.6
