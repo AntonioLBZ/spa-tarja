@@ -138,6 +138,23 @@ describe('useDetourState', () => {
         expect(await screen.findByRole('button', { name: 'count 0' })).toBeDefined();
     });
 
+    it('drops the value of a screen that was not there when the form was left for another place', async () => {
+        const router = renderRouter();
+        await screen.findByRole('button', { name: 'count 0' });
+        press();
+        press();
+
+        go(router, ADD_PATH);
+        await screen.findByText('the form');
+        go(router, '/settings');
+        await screen.findByText('the settings');
+        go(router, ADD_PATH);
+        await screen.findByText('the form');
+        go(router, '/');
+
+        expect(await screen.findByRole('button', { name: 'count 0' })).toBeDefined();
+    });
+
     it('hands the value back once, and drops it when the screen is left for another place afterwards', async () => {
         const router = renderRouter();
         await screen.findByRole('button', { name: 'count 0' });
