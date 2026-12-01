@@ -7,6 +7,7 @@ import { useGroups } from '@/features/groups/data/use-ledgers';
 import { useGroupTitles } from '@/features/groups/share/use-group-options';
 import { useLocale, useWeekStart } from '@/lib/i18n';
 import { useFadeOut } from '@/lib/motion';
+import { useDetourState } from '@/lib/navigation';
 import { toDateString } from '@core/basics/date';
 import { FALLBACK_CATEGORY_ID } from '@core/categories/categories';
 import {
@@ -29,8 +30,8 @@ import type { ListContext, ListFilters, ListGrouping } from '@core/lists/expense
 // How many rows the list draws, and how many more each "Show more" adds
 const PAGE_SIZE = 100;
 
-// The expenses of the home screen, narrowed by the filters and grouped. The filters are state of the screen; the
-// grouping is a stored preference.
+// The expenses of the home screen, narrowed by the filters and grouped. The filters and how many rows are drawn are
+// state of the screen, kept only across a trip to the add form; the grouping is a stored preference.
 const useExpenseList = () => {
     const { expenses, pendingIds, hasData, neverPulled, isError, isWaitingForNetwork, sourceOf } = useYourExpenses();
     const { options, labelOf } = useCategoryOptions();
@@ -42,9 +43,9 @@ const useExpenseList = () => {
 
     // What the list opened on, which does not count as a filter in use
     const [opening] = useState(() => openingFilters(toDateString(new Date())));
-    const [filters, setFilters] = useState<ListFilters>(opening);
+    const [filters, setFilters] = useDetourState<ListFilters>('home-list:filters', opening);
     const [grouping, setGrouping] = useState<ListGrouping>(readStoredGrouping);
-    const [limit, setLimit] = useState(PAGE_SIZE);
+    const [limit, setLimit] = useDetourState('home-list:limit', PAGE_SIZE);
 
     // Expenses deleted a moment ago, kept on screen until their fade-out is over
     const { leaving, fadeOut } = useFadeOut<Expense>();
