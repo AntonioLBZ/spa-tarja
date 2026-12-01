@@ -1,8 +1,8 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 
 import { useCategoryOptions } from '@/features/categories/use-category-options';
+import { useAddExpense } from '@/features/expenses/add/add-expense-state';
 import { useYourExpenses } from '@/features/expenses/data/use-your-expenses';
-import { useExpenseSheet } from '@/features/expenses/sheet/expense-sheet-state';
 import { useGroups } from '@/features/groups/data/use-ledgers';
 import { useGroupTitles } from '@/features/groups/share/use-group-options';
 import { useLocale, useWeekStart } from '@/lib/i18n';
@@ -37,7 +37,7 @@ const useExpenseList = () => {
     const { options, labelOf } = useCategoryOptions();
     const { groups: sharedGroups } = useGroups();
     const titles = useGroupTitles(sharedGroups);
-    const { added } = useExpenseSheet();
+    const { added } = useAddExpense();
     const weekStart = useWeekStart();
     const { locale } = useLocale();
 
@@ -81,8 +81,9 @@ const useExpenseList = () => {
         grouping !== 'category' && groups.length > 0 && groups[0]!.key.slice(0, 4) !== groups.at(-1)!.key.slice(0, 4);
 
     // A filter must never hide a new expense: running out of expenses drops them all, and adding one drops all but the
-    // dates, which take the month of the new expense when it falls outside the ones the list opens on
-    const [seenAdded, setSeenAdded] = useState(added);
+    // dates, which take the month of the new expense when it falls outside the ones the list opens on. The list is not
+    // in the page while the form adds it, so what it had seen is kept across the trip like the filters.
+    const [seenAdded, setSeenAdded] = useDetourState('home-list:seen-added', added);
     if (hasData && items.length === 0 && filters !== NO_FILTERS) {
         setFilters(NO_FILTERS);
         setLimit(PAGE_SIZE);

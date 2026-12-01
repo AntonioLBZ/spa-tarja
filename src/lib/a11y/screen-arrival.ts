@@ -35,8 +35,9 @@ const takeSwiped = () => {
     return was;
 };
 
-// A swipe that went back, which makes the change of screen after it: the screen it returns to is the one the person
-// never left, so nothing is said of it. The mark goes with the change it was made for.
+// A swipe that went back, or the form of an expense that was saved, which makes the change of screen after it: the
+// screen it returns to is the one the person never left, so nothing is said of it. The mark goes with the change it was
+// made for.
 let undoneAt = -Infinity;
 
 const markUndone = () => {

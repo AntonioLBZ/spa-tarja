@@ -5,10 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '@/assets/locales/en.json';
 import es from '@/assets/locales/es.json';
 import { BUDGETS_KEY, EXPENSES_KEY, GROUPS_KEY, INCOME_KEY, groupEntriesKey } from '@/lib/api';
+import { leaveAddForm, ensureAddForm, openAddForm } from '@/lib/testing/add-form';
 import { createFakeApi } from '@/lib/testing/fake-api';
 import { person, sampleEntry, sampleGroup } from '@/lib/testing/groups';
 import { renderApp, stubApi } from '@/lib/testing/render-app';
-import { closeSheet, ensureAddSheet, openAddSheet } from '@/lib/testing/sheet';
 
 import type { Budget } from '@core/budgets/budget';
 import type { Expense } from '@core/expenses/expense';
@@ -39,7 +39,7 @@ async function open(options: Parameters<typeof createFakeApi>[0] = {}, path = '/
     const api = createFakeApi(options);
     stubApi(api.handler);
     const app = renderApp({ path });
-    await openAddSheet();
+    await openAddForm();
     await waitFor(() => {
         expect(app.queryClient.getQueryState(EXPENSES_KEY)?.status).toBe('success');
         expect(app.queryClient.getQueryState(BUDGETS_KEY)?.status).toBe('success');
@@ -49,7 +49,7 @@ async function open(options: Parameters<typeof createFakeApi>[0] = {}, path = '/
 }
 
 function field(label: string) {
-    ensureAddSheet();
+    ensureAddForm();
     return screen.getByLabelText(label) as HTMLInputElement;
 }
 
@@ -167,9 +167,10 @@ describe('the warning after adding an expense', () => {
 
     it('says nothing when an expense is edited past a limit', async () => {
         await open({ expenses: [expense({ amountCents: 7_000 })], budgets: food });
-        await closeSheet();
+        await leaveAddForm();
         fireEvent.click(screen.getByText('Lunch').closest('button')!);
         fireEvent.click(screen.getByRole('button', { name: t('expenses.list.editItem', { name: 'Lunch' }) }));
+        await screen.findByRole('form', { name: en.expenses.form.editTitle });
 
         fireEvent.change(field(en.expenses.form.amount), { target: { value: '95' } });
         fireEvent.click(screen.getByRole('button', { name: en.expenses.form.save }));
@@ -180,9 +181,10 @@ describe('the warning after adding an expense', () => {
 
     it('says it when an expense is duplicated past a limit', async () => {
         await open({ expenses: [expense({ amountCents: 7_000 })], budgets: food });
-        await closeSheet();
+        await leaveAddForm();
         fireEvent.click(screen.getByText('Lunch').closest('button')!);
         fireEvent.click(screen.getByRole('button', { name: t('expenses.list.duplicateItem', { name: 'Lunch' }) }));
+        await screen.findByRole('form', { name: en.expenses.form.copyTitle });
 
         fireEvent.click(screen.getByRole('button', { name: en.expenses.form.submit }));
 
@@ -263,9 +265,10 @@ describe('the warning after sharing an expense', () => {
             },
             `/groups/${group.id}`
         );
-        await closeSheet();
+        await leaveAddForm();
         fireEvent.click((await screen.findByText('Dinner')).closest('button')!);
         fireEvent.click(screen.getByRole('button', { name: t('expenses.list.duplicateItem', { name: 'Dinner' }) }));
+        await screen.findByRole('form', { name: en.expenses.form.copyTitle });
 
         fireEvent.click(screen.getByRole('button', { name: en.expenses.form.submit }));
 

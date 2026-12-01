@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import en from '@/assets/locales/en.json';
+import { openAddForm } from '@/lib/testing/add-form';
 import {
     ana,
     bea,
@@ -19,7 +20,6 @@ import {
 } from '@/lib/testing/group-ledger';
 import { sampleSettlement } from '@/lib/testing/groups';
 import { optionNames, pickOption } from '@/lib/testing/select';
-import { openAddSheet } from '@/lib/testing/sheet';
 
 import type { SharedGroup } from '@core/groups/shared-group';
 
@@ -224,10 +224,10 @@ describe('the search and the filters of the ledger', () => {
         fireEvent.click(within(sheet()).getByRole('button', { name: ef.close }));
         expect(rowNames()).toHaveLength(1);
 
-        const form = await openAddSheet();
+        const form = await openAddForm();
         fireEvent.change(within(form).getByLabelText(en.expenses.form.amount), { target: { value: '12' } });
         fireEvent.change(within(form).getByLabelText(en.expenses.form.text), { target: { value: 'Snacks' } });
-        fireEvent.click(within(form).getByRole('button', { name: en.expenses.form.submit }));
+        fireEvent.click(screen.getByRole('button', { name: en.expenses.form.submit }));
         await waitFor(() => expect(api.entryWrites).toHaveLength(1));
 
         await waitFor(() => expect(rowNames()).toContain('Snacks'));

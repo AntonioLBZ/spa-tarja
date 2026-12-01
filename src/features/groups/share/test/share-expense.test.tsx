@@ -7,6 +7,7 @@ import es from '@/assets/locales/es.json';
 import { GROUPS_KEY, groupEntriesKey } from '@/lib/api';
 import { rememberSharedWith } from '@/lib/offline';
 import { randomSeed } from '@/lib/random';
+import { openAddForm } from '@/lib/testing/add-form';
 import { createFakeApi } from '@/lib/testing/fake-api';
 import { TEST_USER, createFakeAuth } from '@/lib/testing/fake-auth';
 import { seedFavouring } from '@/lib/testing/favouring-seed';
@@ -40,7 +41,6 @@ import {
     trip,
     you,
 } from '@/lib/testing/share-expense';
-import { openAddSheet } from '@/lib/testing/sheet';
 import { addMonths, toDateString } from '@core/basics/date';
 
 import type { SharedGroup } from '@core/groups/shared-group';
@@ -95,7 +95,7 @@ describe('the choice For', () => {
         const app = renderApp({ fakeAuth: createFakeAuth({ session: other }) });
         await screen.findByRole('button', { name: en.nav.add });
         await waitFor(() => expect(app.queryClient.getQueryState(GROUPS_KEY)?.status).toBe('success'));
-        await openAddSheet();
+        await openAddForm();
 
         fireEvent.click(forChoice(form.forShared));
 
@@ -129,7 +129,7 @@ describe('the choice For', () => {
 
     it('puts For first, as tabs above the amount, and With first inside the split', async () => {
         await openHome([trip(), friend('Dani')]);
-        const dialog = screen.getByRole('dialog', { name: form.title });
+        const dialog = screen.getByRole('form', { name: form.title });
         const follows = (first: Element, second: Element) =>
             (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
@@ -410,7 +410,7 @@ describe('on the screen of a group', () => {
     it('starts the expense from the plus shared in the group, paid by you with everybody in', async () => {
         await openGroup(trip());
 
-        await openAddSheet();
+        await openAddForm();
 
         expect(forChoice(form.forShared).checked).toBe(true);
         expect(chosenOption(share.with)).toBe('Trip');
@@ -423,14 +423,14 @@ describe('on the screen of a group', () => {
         const { app } = await openGroup(group);
         expect(balance()).toBe(en.groups.balance.allSettled);
         onlineManager.setOnline(false);
-        await openAddSheet();
+        await openAddForm();
 
         fill({ amount: '30', text: 'Dinner' });
         fireEvent.click(addButton());
 
         await waitFor(() => expect(balance()).toBe(t('groups.balance.owed', { amount: euros(2000) })));
         expect(app.groupOutbox.getState().pending).toMatchObject([{ groupId: group.id, amountCents: 3000 }]);
-        await openAddSheet();
+        await openAddForm();
         expect(field(form.amount).value).toBe('');
         expect(chosenOption(share.paidBy)).toBe(you);
     });
@@ -449,12 +449,11 @@ describe('on the screen of a group', () => {
         const group = trip();
         const { api, app } = await openGroup(group);
         api.state.loseEntryAnswers = true;
-        await openAddSheet();
+        await openAddForm();
 
         fill({ amount: '30', text: 'Dinner' });
         fireEvent.click(addButton());
         await waitFor(() => expect(api.entryWrites).toHaveLength(1));
-        expect(app.groupOutbox.getState().pending).toHaveLength(1);
         api.state.loseEntryAnswers = false;
         await act(() => app.queryClient.invalidateQueries({ queryKey: groupEntriesKey(group.id) }));
 

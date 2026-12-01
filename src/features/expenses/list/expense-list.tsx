@@ -10,10 +10,10 @@ import { Sheet } from '@/components/sheet/sheet';
 import { useToast } from '@/components/toast/toast';
 import { CategoryBadge } from '@/features/categories/category-badge';
 import { useCategoryOptions } from '@/features/categories/use-category-options';
+import { useAddExpense } from '@/features/expenses/add/add-expense-state';
 import { restoreExpenses } from '@/features/expenses/data/create-expenses';
 import { useSaveExpense } from '@/features/expenses/data/use-save-expense';
 import { ExpenseListControls } from '@/features/expenses/filters/expense-list-controls';
-import { useExpenseSheet } from '@/features/expenses/sheet/expense-sheet-state';
 import { failureOf, useFailureWords, type GroupFailure } from '@/features/groups/data/group-failure';
 import { useEntryActions } from '@/features/groups/data/use-entry-actions';
 import { focusHeading } from '@/lib/a11y';
@@ -58,7 +58,7 @@ const ExpenseList = (props: ExpenseListProps) => {
         endEdit,
         refocus,
         clearRefocus,
-    } = useExpenseSheet();
+    } = useAddExpense();
     const list = useExpenseList();
     const { groups, grouping, leaving, pendingIds, hasData, neverPulled, isError, isWaitingForNetwork } = list;
     const { labelOf, styleOf } = useCategoryOptions();

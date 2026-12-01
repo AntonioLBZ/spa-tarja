@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import en from '@/assets/locales/en.json';
 import es from '@/assets/locales/es.json';
+import { leaveAddForm, openAddForm } from '@/lib/testing/add-form';
 import {
     chosenInstallments,
     chosenPayment,
@@ -21,7 +22,6 @@ import { createFakeApi } from '@/lib/testing/fake-api';
 import { createMemoryStorage } from '@/lib/testing/memory-storage';
 import { renderApp, stubApi } from '@/lib/testing/render-app';
 import { chosenOption } from '@/lib/testing/select';
-import { closeSheet } from '@/lib/testing/sheet';
 import { addMonths } from '@core/basics/date';
 import { type Expense } from '@core/expenses/expense';
 
@@ -47,7 +47,7 @@ describe('duplicating an expense', () => {
         chargeDate: '2026-11-12',
         date: '2026-10-20',
     });
-    const copySheet = () => screen.getByRole('dialog', { name: en.expenses.form.copyTitle });
+    const copyForm = () => screen.getByRole('form', { name: en.expenses.form.copyTitle });
     const add = () => fireEvent.click(screen.getByRole('button', { name: en.expenses.form.submit }));
     const cancel = () => fireEvent.click(screen.getByRole('button', { name: en.expenses.form.cancel }));
     const typeIn = (label: string, value: string) => fireEvent.change(field(label), { target: { value } });
@@ -79,10 +79,14 @@ describe('duplicating an expense', () => {
         return { api, app };
     }
 
-    function duplicate(name: string) {
+    async function duplicate(name: string) {
+        await screen.findAllByText(name, { selector: '.expense-item__text' });
         fireEvent.click(rowToggle(name));
         fireEvent.click(duplicateButton(name));
+        await screen.findByRole('form', { name: en.expenses.form.copyTitle });
     }
+
+    const rows = (name: string) => screen.queryAllByText(name, { selector: '.expense-item__text' });
 
     afterEach(() => {
         vi.restoreAllMocks();
@@ -113,11 +117,11 @@ describe('duplicating an expense', () => {
     it('opens the form as a new expense, under a title and buttons that say so', async () => {
         await open([lunch]);
 
-        duplicate('Lunch');
+        await duplicate('Lunch');
 
-        expect(screen.getByRole('heading', { level: 2, name: en.expenses.form.copyTitle })).toBeDefined();
+        expect(screen.getByRole('heading', { level: 1, name: en.expenses.form.copyTitle })).toBeDefined();
         expect(screen.getByRole('form', { name: en.expenses.form.copyTitle })).toBeDefined();
-        expect(screen.queryByRole('dialog', { name: en.expenses.form.editTitle })).toBeNull();
+        expect(screen.queryByRole('form', { name: en.expenses.form.editTitle })).toBeNull();
         expect(screen.queryByRole('button', { name: en.expenses.form.save })).toBeNull();
         expect(screen.getByRole('button', { name: en.expenses.form.submit }).getAttribute('type')).toBe('submit');
         expect(screen.getByRole('button', { name: en.expenses.form.cancel }).getAttribute('type')).toBe('button');
@@ -126,7 +130,7 @@ describe('duplicating an expense', () => {
     it('fills in the text, the category, the amount and how it was paid, with today as the day', async () => {
         await open([lunch]);
 
-        duplicate('Lunch');
+        await duplicate('Lunch');
 
         expect(field(en.expenses.form.amount).value).toBe('12.50');
         expect(field(en.expenses.form.text).value).toBe('Lunch');
@@ -139,7 +143,7 @@ describe('duplicating an expense', () => {
     it('charges a card payment on the day the form proposes for today, not on the original day', async () => {
         await open([expense({ text: 'Shoes', payment: 'credit', chargeDate: '2026-11-02', date: '2026-10-20' })]);
 
-        duplicate('Shoes');
+        await duplicate('Shoes');
 
         expect(chosenPayment()).toBe(en.expenses.payment.credit);
         expect(field(en.expenses.form.chargeDate).value).toBe(addMonths(TODAY, 1));
@@ -148,7 +152,7 @@ describe('duplicating an expense', () => {
     it('keeps your part of a restaurant card expense', async () => {
         await open([dinner]);
 
-        duplicate('Dinner');
+        await duplicate('Dinner');
 
         expect(chosenPayment()).toBe(en.expenses.payment.voucher);
         expect(field(en.expenses.form.personal).value).toBe('20.00');
@@ -159,7 +163,7 @@ describe('duplicating an expense', () => {
     it('keeps the payments of a plan and the amount of each, counted from today', async () => {
         await open(sofa([700, 500, 300]));
 
-        duplicate('Sofa');
+        await duplicate('Sofa');
 
         expect(field(en.expenses.form.amount).value).toBe('15.00');
         expect(chosenInstallments()).toBe(installmentsLabel(3));
@@ -170,7 +174,7 @@ describe('duplicating an expense', () => {
 
     it('saves nothing until Add, and then a new expense with an id of its own, leaving the original alone', async () => {
         const { api } = await open([lunch]);
-        duplicate('Lunch');
+        await duplicate('Lunch');
         await new Promise((resolve) => setTimeout(resolve, 20));
         expect(api.attempts).toHaveLength(0);
 
@@ -195,7 +199,7 @@ describe('duplicating an expense', () => {
 
     it('saves what was changed in the form, not the original', async () => {
         const { api } = await open([lunch]);
-        duplicate('Lunch');
+        await duplicate('Lunch');
 
         typeIn(en.expenses.form.amount, '9');
         typeIn(en.expenses.form.text, 'Brunch');
@@ -203,14 +207,14 @@ describe('duplicating an expense', () => {
 
         await waitFor(() => expect(api.writes).toHaveLength(1));
         expect(api.writes[0]).toMatchObject({ text: 'Brunch', amountCents: 900, categoryId: 'leisure' });
-        expect(await screen.findByText('Brunch')).toBeDefined();
+        expect(await screen.findByText('Brunch', { selector: '.expense-item__text' })).toBeDefined();
         expect(screen.getByText('Lunch')).toBeDefined();
     });
 
     it('saves a plan as a new plan, with new ids, the same amounts and its dates counted from today', async () => {
         const original = sofa([700, 500, 300]);
         const { api } = await open(original);
-        duplicate('Sofa');
+        await duplicate('Sofa');
 
         add();
 
@@ -232,29 +236,29 @@ describe('duplicating an expense', () => {
 
     it('goes back to adding once added, empty, with the focus on the row it was copied from', async () => {
         await open([lunch]);
-        duplicate('Lunch');
+        await duplicate('Lunch');
 
         add();
 
-        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        await waitFor(() => expect(rows('Lunch')).toHaveLength(2));
         expect(screen.queryByRole('button', { name: en.expenses.form.cancel })).toBeNull();
-        await waitFor(() => expect(screen.getAllByText('Lunch')).toHaveLength(2));
-        const [added, original] = screen.getAllByText('Lunch').map((name) => name.closest('button'));
-        expect(document.activeElement).toBe(original);
+        const [added, original] = rows('Lunch').map((name) => name.closest('button'));
+        await waitFor(() => expect(document.activeElement).toBe(original));
         expect(document.activeElement).not.toBe(added);
+        await openAddForm();
         expect(field(en.expenses.form.amount).value).toBe('');
         expect(field(en.expenses.form.text).value).toBe('');
     });
 
     it('goes back to adding on Cancel, saving nothing, with the focus on the row it was copied from', async () => {
         const { api } = await open([lunch]);
-        duplicate('Lunch');
+        await duplicate('Lunch');
         typeIn(en.expenses.form.text, 'Brunch');
 
         cancel();
 
-        expect(screen.queryByRole('dialog')).toBeNull();
-        expect(document.activeElement).toBe(rowToggle('Lunch'));
+        await waitFor(() => expect(document.activeElement).toBe(rowToggle('Lunch')));
+        await openAddForm();
         expect(field(en.expenses.form.text).value).toBe('');
         await new Promise((resolve) => setTimeout(resolve, 20));
         expect(api.attempts).toHaveLength(0);
@@ -262,11 +266,12 @@ describe('duplicating an expense', () => {
 
     it('replaces a new expense that was being typed, without asking', async () => {
         await open([lunch]);
+        await openAddForm();
         typeIn(en.expenses.form.amount, '3');
         typeIn(en.expenses.form.text, 'Half typed');
-        await closeSheet();
+        await leaveAddForm();
 
-        duplicate('Lunch');
+        await duplicate('Lunch');
 
         expect(field(en.expenses.form.amount).value).toBe('12.50');
         expect(field(en.expenses.form.text).value).toBe('Lunch');
@@ -274,11 +279,11 @@ describe('duplicating an expense', () => {
 
     it('starts over when it is pressed again for the same expense', async () => {
         await open([lunch]);
-        duplicate('Lunch');
+        await duplicate('Lunch');
         typeIn(en.expenses.form.text, 'Changed');
-        await closeSheet();
+        await leaveAddForm();
 
-        fireEvent.click(duplicateButton('Lunch'));
+        await duplicate('Lunch');
 
         expect(field(en.expenses.form.text).value).toBe('Lunch');
     });
@@ -287,20 +292,24 @@ describe('duplicating an expense', () => {
         await open([lunch, expense({ text: 'Coffee', date: '2026-10-19' })]);
         fireEvent.click(rowToggle('Coffee'));
         fireEvent.click(screen.getByRole('button', { name: t('expenses.list.editItem', { name: 'Coffee' }) }));
-        expect(screen.getByRole('heading', { level: 2, name: en.expenses.form.editTitle })).toBeDefined();
-        await closeSheet();
+        await screen.findByRole('form', { name: en.expenses.form.editTitle });
+        expect(await screen.findByRole('heading', { level: 1, name: en.expenses.form.editTitle })).toBeDefined();
+        await leaveAddForm();
 
-        duplicate('Lunch');
+        await duplicate('Lunch');
 
-        expect(copySheet()).toBeDefined();
-        expect(screen.queryByRole('dialog', { name: en.expenses.form.editTitle })).toBeNull();
+        expect(copyForm()).toBeDefined();
+        expect(screen.queryByRole('form', { name: en.expenses.form.editTitle })).toBeNull();
         expect(field(en.expenses.form.text).value).toBe('Lunch');
-        await closeSheet();
+        await leaveAddForm();
 
+        await screen.findByText('Coffee', { selector: '.expense-item__text' });
+        fireEvent.click(rowToggle('Coffee'));
         fireEvent.click(screen.getByRole('button', { name: t('expenses.list.editItem', { name: 'Coffee' }) }));
+        await screen.findByRole('form', { name: en.expenses.form.editTitle });
 
-        expect(screen.getByRole('heading', { level: 2, name: en.expenses.form.editTitle })).toBeDefined();
-        expect(screen.queryByRole('dialog', { name: en.expenses.form.copyTitle })).toBeNull();
+        expect(await screen.findByRole('heading', { level: 1, name: en.expenses.form.editTitle })).toBeDefined();
+        expect(screen.queryByRole('form', { name: en.expenses.form.copyTitle })).toBeNull();
         expect(field(en.expenses.form.text).value).toBe('Coffee');
         expect(screen.getByRole('button', { name: en.expenses.form.save })).toBeDefined();
     });
@@ -309,12 +318,12 @@ describe('duplicating an expense', () => {
         await open([lunch, expense({ text: 'Coffee', date: '2026-10-19' })]);
         fireEvent.change(screen.getByLabelText(en.expenses.filters.search), { target: { value: 'lunch' } });
         await waitFor(() => expect(screen.queryByText('Coffee')).toBeNull());
-        duplicate('Lunch');
+        await duplicate('Lunch');
 
         typeIn(en.expenses.form.text, 'Brunch');
         add();
 
-        expect(await screen.findByText('Brunch')).toBeDefined();
+        expect(await screen.findByText('Brunch', { selector: '.expense-item__text' })).toBeDefined();
         expect((screen.getByLabelText(en.expenses.filters.search) as HTMLInputElement).value).toBe('');
         expect(screen.getByText('Coffee')).toBeDefined();
     });
@@ -322,7 +331,7 @@ describe('duplicating an expense', () => {
     it('waits offline like any new expense, and is sent once the connection is back', async () => {
         const { api } = await open([lunch]);
         onlineManager.setOnline(false);
-        duplicate('Lunch');
+        await duplicate('Lunch');
 
         add();
 
@@ -336,7 +345,7 @@ describe('duplicating an expense', () => {
 
     it('keeps the currency of the original', async () => {
         const { api } = await open([expense({ text: 'Souvenir', currency: 'USD' })]);
-        duplicate('Souvenir');
+        await duplicate('Souvenir');
 
         add();
 
@@ -354,14 +363,16 @@ describe('duplicating an expense', () => {
         stubApi(createFakeApi({ expenses: [lunch] }).handler);
         renderApp({ storage });
         await screen.findByText('Lunch');
-        duplicate('Lunch');
+        await duplicate('Lunch');
 
         add();
 
         expect((await screen.findByRole('alert')).textContent).toBe(en.expenses.form.saveFailed);
-        expect(copySheet()).toBeDefined();
+        expect(copyForm()).toBeDefined();
         expect(field(en.expenses.form.text).value).toBe('Lunch');
-        expect(screen.getAllByText('Lunch')).toHaveLength(1);
+        cancel();
+        await screen.findByText('Lunch', { selector: '.expense-item__text' });
+        expect(rows('Lunch')).toHaveLength(1);
     });
 });
 
@@ -383,7 +394,7 @@ describe('duplicating in Spanish', () => {
         expect(screen.getByText(es.expenses.list.duplicate)).toBeDefined();
         fireEvent.click(screen.getByRole('button', { name: tEs('expenses.list.duplicateItem', { name: 'Cena' }) }));
 
-        expect(screen.getByRole('heading', { level: 2, name: es.expenses.form.copyTitle })).toBeDefined();
+        expect(await screen.findByRole('heading', { level: 1, name: es.expenses.form.copyTitle })).toBeDefined();
         expect(screen.getByRole('button', { name: es.expenses.form.submit })).toBeDefined();
     });
 });

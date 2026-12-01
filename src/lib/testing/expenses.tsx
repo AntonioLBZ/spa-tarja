@@ -4,8 +4,8 @@ import { expect } from 'vitest';
 
 import en from '@/assets/locales/en.json';
 import { CATEGORIES_KEY } from '@/lib/api';
+import { ensureAddForm, openAddForm } from '@/lib/testing/add-form';
 import { optionNames, chosenOption, pickOption } from '@/lib/testing/select';
-import { ensureAddSheet } from '@/lib/testing/sheet';
 import { type Expense, type Payment } from '@core/expenses/expense';
 
 const TODAY = '2026-10-25';
@@ -44,7 +44,7 @@ const shown = (isoDay: string) => {
 };
 
 const field = (label: string) => {
-    ensureAddSheet();
+    ensureAddForm();
     return screen.getByLabelText(label) as HTMLInputElement | HTMLSelectElement;
 };
 
@@ -59,7 +59,9 @@ const categoryLabels = () => {
     return optionNames(en.expenses.form.category);
 };
 
-const fillAndSubmit = ({ amount, text }: { amount: string; text: string }) => {
+// Opens the add form when it isn't shown, then fills it and presses Add
+const fillAndSubmit = async ({ amount, text }: { amount: string; text: string }) => {
+    if (!document.querySelector('.add-expense')) await openAddForm();
     fireEvent.change(field(en.expenses.form.amount), { target: { value: amount } });
     fireEvent.change(field(en.expenses.form.text), { target: { value: text } });
     fireEvent.click(screen.getByRole('button', { name: en.expenses.form.submit }));

@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import en from '@/assets/locales/en.json';
+import { leaveAddForm, openAddForm } from '@/lib/testing/add-form';
 import {
     cafe,
     clear,
@@ -24,7 +25,6 @@ import {
 } from '@/lib/testing/expense-list';
 import { deleteExpense, expense, field, fillAndSubmit, rowToggle, t } from '@/lib/testing/expenses';
 import { chosenOption, pickOption } from '@/lib/testing/select';
-import { ensureAddSheet } from '@/lib/testing/sheet';
 
 beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -158,9 +158,10 @@ describe('the dates', () => {
     };
 
     const addOn = async (text: string, day?: string) => {
+        await openAddForm();
         if (day) fireEvent.change(field(en.expenses.form.date), { target: { value: day } });
-        fillAndSubmit({ amount: '3', text });
-        await screen.findByText(text);
+        await fillAndSubmit({ amount: '3', text });
+        await screen.findByText(text, { selector: '.expense-item__text' });
     };
 
     it('open on the first of this month with no end, which is not a filter in use', async () => {
@@ -246,7 +247,7 @@ describe('a filter that would hide a new expense', () => {
         search('cafe');
         expect(rowNames()).toEqual(['Café con leche']);
 
-        fillAndSubmit({ amount: '2', text: 'Beers' });
+        await fillAndSubmit({ amount: '2', text: 'Beers' });
 
         await waitFor(() => expect(api.writes).toHaveLength(1));
         await waitFor(() => expect(rowNames()).toContain('Beers'));
@@ -263,12 +264,13 @@ describe('a filter that would hide a new expense', () => {
     it('is not dropped when the form refuses the expense', async () => {
         const { api } = await open([cafe, shop]);
         search('cafe');
-        ensureAddSheet();
+        await openAddForm();
 
         fireEvent.click(screen.getByRole('button', { name: en.expenses.form.submit }));
 
         await new Promise((resolve) => setTimeout(resolve, 20));
         expect(api.writes).toHaveLength(0);
+        await leaveAddForm();
         expect(searchBox().value).toBe('cafe');
     });
 
@@ -277,6 +279,7 @@ describe('a filter that would hide a new expense', () => {
         search('cafe');
         fireEvent.click(rowToggle('Café con leche'));
         fireEvent.click(screen.getByRole('button', { name: t('expenses.list.editItem', { name: 'Café con leche' }) }));
+        await screen.findByRole('form', { name: en.expenses.form.editTitle });
 
         fireEvent.click(screen.getByRole('button', { name: en.expenses.form.save }));
 
@@ -308,7 +311,7 @@ describe('a filter that would hide a new expense', () => {
 
         deleteExpense('Café con leche');
         await screen.findByText(en.expenses.list.empty);
-        fillAndSubmit({ amount: '3', text: 'Tea' });
+        await fillAndSubmit({ amount: '3', text: 'Tea' });
 
         await waitFor(() => expect(rowNames()).toEqual(['Tea']));
         expect(searchBox().value).toBe('');

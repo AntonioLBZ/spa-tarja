@@ -39,9 +39,9 @@ import './expense-form.css';
 type ForWhom = 'me' | 'shared';
 
 interface ExpenseFormProps {
-    /** The id of the form, which the button that sends it names from the foot of the sheet around it */
+    /** The id of the form, which the button that sends it names from the screen around it */
     id: string;
-    /** Its name, which the sheet around it (ExpenseSheet) shows too */
+    /** Its name, which the screen around it (AddExpenseScreen) shows too */
     title: string;
     /** The group of the screen the form is on, where the expense is shared with nothing to choose */
     group?: SharedGroup;
@@ -157,7 +157,7 @@ const ExpenseForm = (props: ExpenseFormProps) => {
     const { options } = useCategoryOptions();
     const id = useId();
 
-    // A form edits or copies one expense for its whole life: a new one is mounted for another (ExpenseSheet)
+    // A form edits or copies one expense for its whole life: a new one is mounted for another (AddExpenseScreen)
     const source = editing ?? copying;
     const entry = editingEntry ?? copyingEntry;
     const [entrySource] = useState(() => (entry ? { entry, copy: copyingEntry !== null } : null));
@@ -337,7 +337,7 @@ const ExpenseForm = (props: ExpenseFormProps) => {
         }
     };
 
-    // The sheet around it shows its title and the button that sends it (ExpenseSheet)
+    // The screen around it shows its title and the button that sends it (AddExpenseScreen)
     return (
         <form
             ref={formRef}

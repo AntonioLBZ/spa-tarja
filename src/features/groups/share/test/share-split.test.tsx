@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import es from '@/assets/locales/es.json';
 import { GROUPS_KEY } from '@/lib/api';
 import { randomSeed } from '@/lib/random';
+import { openAddForm, openSplit } from '@/lib/testing/add-form';
 import { createFakeApi } from '@/lib/testing/fake-api';
 import { TEST_USER } from '@/lib/testing/fake-auth';
 import { seedFavouring } from '@/lib/testing/favouring-seed';
@@ -40,7 +41,6 @@ import {
     trip,
     you,
 } from '@/lib/testing/share-expense';
-import { openAddSheet, openSplit } from '@/lib/testing/sheet';
 import { toDateString } from '@core/basics/date';
 
 vi.mock('@/lib/random', () => ({ randomSeed: vi.fn() }));
@@ -112,7 +112,7 @@ describe('splitting equally', () => {
             },
         ]);
         expect(app.outbox.getState().pending).toEqual([]);
-        await openAddSheet();
+        await openAddForm();
         expect(field(form.amount).value).toBe('');
         expect(field(form.text).value).toBe('');
         expect(forChoice(form.forMe).checked).toBe(true);
@@ -261,8 +261,8 @@ describe('the cents left of an equal split', () => {
             { memberId: bea.id, cents: 333 },
             { memberId: cris.id, cents: 334 },
         ]);
-        await waitFor(() => expect(field(form.amount).value).toBe(''));
-        await openAddSheet();
+        await waitFor(() => expect(document.querySelector('.add-expense')).toBeNull());
+        await openAddForm();
         fireEvent.click(forChoice(form.forShared));
         fill({ amount: '10' });
         expect(amountsShown()).toEqual([333, 334, 333]);

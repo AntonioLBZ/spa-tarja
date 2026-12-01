@@ -12,7 +12,7 @@ The form of an expense: For (Just me or Shared) in tabs, the amount, the text an
 
 <Canvas of={Examples.Basic} sourceState="shown" />
 
-It lives in the sheet the "+" opens (`ExpenseSheet`), whose foot holds the button that sends it, named by the form's `id`; here a button under the form stands for it. Add is never off: pressing it marks each problem on its field and focuses the first. `onAdded` gets the day of a new expense, and `onDone` follows an edit or a copy.
+It lives on the screen the "+" opens (`AddExpenseScreen`, at `/add`), whose title row or foot holds the button that sends it, named by the form's `id`; here a button under the form stands for it. Add is never off: pressing it marks each problem on its field and focuses the first. `onAdded` gets the day of a new expense, and `onDone` follows an edit or a copy.
 
 ## Editing
 

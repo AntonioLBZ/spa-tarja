@@ -124,9 +124,10 @@ describe('the search', () => {
 });
 
 describe('editing under a search', () => {
-    function editRow(name: string) {
+    async function editRow(name: string) {
         fireEvent.click(rowToggle(name));
         fireEvent.click(screen.getByRole('button', { name: t('expenses.list.editItem', { name }) }));
+        await screen.findByRole('form', { name: en.expenses.form.editTitle });
     }
 
     it('lists an expense whose edited text now matches', async () => {
@@ -134,13 +135,15 @@ describe('editing under a search', () => {
         search('cafe');
         expect(rowNames()).toEqual(['Café con leche']);
 
-        editRow('Café con leche');
+        await editRow('Café con leche');
         fireEvent.change(field(en.expenses.form.text), { target: { value: 'Tea' } });
         fireEvent.click(screen.getByRole('button', { name: en.expenses.form.save }));
 
         await waitFor(() => expect(noMatch()).not.toBeNull());
         expect(rowNames()).toEqual([]);
-        expect(document.activeElement).toBe(screen.getByRole('heading', { name: en.expenses.list.title }));
+        await waitFor(() =>
+            expect(document.activeElement).toBe(screen.getByRole('heading', { name: en.expenses.list.title }))
+        );
 
         search('tea');
 
@@ -151,7 +154,7 @@ describe('editing under a search', () => {
         await open([cafe, shop]);
         search('cafe');
 
-        editRow('Café con leche');
+        await editRow('Café con leche');
         fireEvent.change(field(en.expenses.form.text), { target: { value: 'Cafe run' } });
         fireEvent.click(screen.getByRole('button', { name: en.expenses.form.save }));
 

@@ -11,10 +11,9 @@ import { ButtonLink } from '@/components/button/button-link';
 import { Icon } from '@/components/icon/icon';
 import { ScreenTitle } from '@/components/screen-title/screen-title';
 import { ToastProvider } from '@/components/toast/toast';
-import { AddExpenseButton } from '@/features/expenses/sheet/add-expense-button';
-import { ExpenseSheet } from '@/features/expenses/sheet/expense-sheet';
-import { ExpenseSheetProvider } from '@/features/expenses/sheet/expense-sheet-state';
-import { useOpenAdd } from '@/features/expenses/sheet/use-open-add';
+import { AddExpenseButton } from '@/features/expenses/add/add-expense-button';
+import { AddExpenseProvider } from '@/features/expenses/add/add-expense-state';
+import { useOpenAdd } from '@/features/expenses/add/use-open-add';
 import { usePinnedGroups } from '@/features/groups/pins/pinned-groups';
 import { NoticeBanner } from '@/features/notices/notice-banner';
 import { PushSync } from '@/features/notifications/push-sync';
@@ -23,6 +22,7 @@ import { AppUpdate } from '@/features/pwa/app-update';
 import { markSwiped, markUndone } from '@/lib/a11y';
 import { isPrerelease } from '@/lib/app-info';
 import {
+    ADD_PATH,
     backTarget,
     followSlide,
     navSection,
@@ -52,8 +52,10 @@ const useShownPathname = () => {
     return useRouterState({ select: (state) => (state.resolvedLocation ?? state.location).pathname });
 };
 
-const useSection = () => {
-    return navSection(useShownPathname());
+// The form of an expense is opened from any section and falls under none
+const useSection = (): NavSection | null => {
+    const pathname = useShownPathname();
+    return pathname === ADD_PATH ? null : navSection(pathname);
 };
 
 // On a phone a swipe across the screen of a section goes to its neighbour, as along the tabs of Expenses and the bar,
@@ -100,23 +102,25 @@ const useSwipeNavigation = (main: RefObject<HTMLElement | null>, on: boolean) =>
 const RootLayout = () => {
     const t = useTranslations('toast');
     const wide = useWide();
-    const rootClsx = clsx('root', { 'root--tabs': !wide });
+    // On a phone the form of an expense takes the whole screen, with no header and no bar (ADR-0052)
+    const shown = useShownPathname();
+    const onForm = !wide && shown === ADD_PATH;
+    const rootClsx = clsx('root', { 'root--tabs': !wide && !onForm, 'root--form': onForm });
     const main = useRef<HTMLElement>(null);
     useSwipeNavigation(main, !wide);
     useScreenArrivals();
 
     return (
-        <ExpenseSheetProvider>
+        <AddExpenseProvider>
             <AnnouncerProvider>
                 <ToastProvider dismissLabel={t('dismiss')}>
                     <BannerProvider dismissLabel={t('dismiss')}>
                         <div className={rootClsx}>
-                            {wide ? <RootHeader /> : <RootPhoneHeader />}
+                            {wide ? <RootHeader /> : !onForm && <RootPhoneHeader />}
                             <main className="root__main" ref={main}>
                                 <Outlet />
                             </main>
-                            {!wide && <RootTabs />}
-                            <ExpenseSheet />
+                            {!wide && !onForm && <RootTabs />}
                             <AppUpdate />
                             <NicknamePrompt />
                             <NoticeBanner />
@@ -125,7 +129,7 @@ const RootLayout = () => {
                     </BannerProvider>
                 </ToastProvider>
             </AnnouncerProvider>
-        </ExpenseSheetProvider>
+        </AddExpenseProvider>
     );
 };
 
@@ -288,7 +292,7 @@ const TABS = [
     { to: '/settings', word: 'settings', icon: 'settings' },
 ] as const satisfies readonly { to: NavSection; word: string; icon: BottomNavItem['icon'] }[];
 
-// Pressing the tab of the screen already shown scrolls it to the top; the "+" opens the sheet of a new expense
+// Pressing the tab of the screen already shown scrolls it to the top; the "+" opens the form of a new expense
 const RootTabs = () => {
     const t = useTranslations('nav');
     const openAdd = useOpenAdd();

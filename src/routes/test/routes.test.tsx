@@ -1,13 +1,13 @@
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { createTranslator } from 'use-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import en from '@/assets/locales/en.json';
+import { openAddForm } from '@/lib/testing/add-form';
 import { createFakeApi } from '@/lib/testing/fake-api';
 import { sampleGroup } from '@/lib/testing/groups';
 import { renderApp, stubApi } from '@/lib/testing/render-app';
 import { stubPageScroll } from '@/lib/testing/scroll';
-import { openAddSheet } from '@/lib/testing/sheet';
 import { stubViewport } from '@/lib/testing/viewport';
 
 const t = createTranslator({ locale: 'en', messages: en });
@@ -58,13 +58,14 @@ describe('header', () => {
         ).toBeTruthy();
     });
 
-    it('opens the sheet of a new expense from the header action and changes no route', async () => {
+    it('opens the form of a new expense from the header action, on a screen of no section', async () => {
         await home('/summary');
 
         fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: en.nav.add }));
 
-        expect(await screen.findByRole('dialog', { name: en.expenses.form.title })).toBeDefined();
-        expect(link(en.nav.summary).getAttribute('aria-current')).toBe('page');
+        expect(await screen.findByRole('form', { name: en.expenses.form.title })).toBeDefined();
+        await waitFor(() => expect(underlined()).toEqual([]));
+        expect(within(screen.getByRole('banner')).queryAllByRole('link', { current: 'true' })).toEqual([]);
         expect(
             within(screen.getByRole('banner')).getByRole('button', { name: en.nav.add }).hasAttribute('aria-current')
         ).toBe(false);
@@ -75,13 +76,13 @@ describe('header', () => {
 
         fireEvent.click(link(en.nav.expenses));
         await screen.findByText(en.expenses.list.empty);
-        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(screen.queryByRole('form', { name: en.expenses.form.title })).toBeNull();
 
         fireEvent.click(link(en.nav.settings));
         await screen.findByRole('heading', { name: en.settings.title });
         fireEvent.click(link('Tarja'));
         await screen.findByText(en.expenses.list.empty);
-        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(screen.queryByRole('form', { name: en.expenses.form.title })).toBeNull();
     });
 
     function underlined() {
@@ -337,22 +338,37 @@ describe('bottom navigation', () => {
         expect(screen.getByText(en.expenses.list.empty)).toBeDefined();
     });
 
-    it('swaps the bar for the header words when the screen widens, keeping what was typed', async () => {
+    it('swaps the bar for the header words when the screen widens', async () => {
         const viewport = await phone();
-        const dialog = await openAddSheet();
-        fireEvent.change(within(dialog).getByLabelText(en.expenses.form.text), { target: { value: 'Lunch' } });
 
         act(() => viewport.setWide(true));
 
         expect(document.querySelector('.bottom-nav')).toBeNull();
         const words = within(screen.getByRole('banner')).getAllByRole('link');
         expect(words.map((item) => item.textContent)).toEqual([en.nav.expenses, 'Tarja', ...TABS.slice(1)]);
-        expect((screen.getByLabelText(en.expenses.form.text) as HTMLInputElement).value).toBe('Lunch');
 
         act(() => viewport.setWide(false));
 
         expect(screen.getAllByRole('navigation', { name: en.nav.label })).toHaveLength(1);
         expect(document.querySelector('.bottom-nav')).not.toBeNull();
+    });
+
+    it('shows the header over the add form once the screen widens, keeping what was typed', async () => {
+        const viewport = await phone();
+        const form = await openAddForm();
+        fireEvent.change(within(form).getByLabelText(en.expenses.form.text), { target: { value: 'Lunch' } });
+
+        act(() => viewport.setWide(true));
+
+        expect(document.querySelector('.bottom-nav')).toBeNull();
+        expect(within(screen.getByRole('banner')).getAllByRole('link').length).toBeGreaterThan(0);
+        expect((screen.getByLabelText(en.expenses.form.text) as HTMLInputElement).value).toBe('Lunch');
+
+        act(() => viewport.setWide(false));
+
+        expect(screen.queryByRole('banner')).toBeNull();
+        expect(document.querySelector('.bottom-nav')).toBeNull();
+        expect((screen.getByLabelText(en.expenses.form.text) as HTMLInputElement).value).toBe('Lunch');
     });
 });
 

@@ -1,6 +1,6 @@
 import { ToastProvider } from '@/components/toast/toast';
+import { AddExpenseProvider } from '@/features/expenses/add/add-expense-state';
 import { ExpenseList } from '@/features/expenses/list/expense-list';
-import { ExpenseSheetProvider } from '@/features/expenses/sheet/expense-sheet-state';
 import { sampleExpense, withAppData } from '@stories/shared/app-data';
 import { CUSTOM_CATEGORIES } from '@stories/shared/fixtures';
 import { RouterFrame } from '@stories/shared/router-frame';
@@ -66,9 +66,9 @@ const Story: Meta = {
         (Story) => (
             <RouterFrame paths={[]}>
                 <ToastProvider dismissLabel="Dismiss">
-                    <ExpenseSheetProvider>
+                    <AddExpenseProvider>
                         <Story />
-                    </ExpenseSheetProvider>
+                    </AddExpenseProvider>
                 </ToastProvider>
             </RouterFrame>
         ),

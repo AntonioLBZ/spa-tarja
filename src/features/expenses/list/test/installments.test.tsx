@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import en from '@/assets/locales/en.json';
+import { openAddForm } from '@/lib/testing/add-form';
 import {
     chosenInstallments,
     deleteExpense,
@@ -45,6 +46,7 @@ describe('installments', () => {
         stubApi(api.handler);
         renderApp();
         await screen.findByText(en.expenses.list.empty);
+        await openAddForm();
         return api;
     }
 
@@ -131,7 +133,7 @@ describe('installments', () => {
 
         const hint = screen.getByText(t('expenses.form.remaining', { amount: '€1.00' }), { selector: 'p' });
         expect(hint.classList.contains('field__hint')).toBe(true);
-        const spoken = document.querySelector('dialog [role="status"].visually-hidden')!;
+        const spoken = document.querySelector('.add-expense [role="status"].visually-hidden')!;
         await waitFor(() => expect(spoken.textContent).toBe(t('expenses.form.remaining', { amount: '€1.00' })), {
             timeout: 2_000,
         });
@@ -276,6 +278,7 @@ describe('installments', () => {
         fireEvent.change(partField(3, 3, DAYS[2]!), { target: { value: '4' } });
         fireEvent.click(submit());
         await waitFor(() => expect(api.writes).toHaveLength(3));
+        await openAddForm();
 
         typeAmount('15');
         pickInstallments(3);
@@ -291,6 +294,7 @@ describe('installments', () => {
 
         fireEvent.click(submit());
         await screen.findByRole('listitem');
+        await openAddForm();
 
         expect(chosenInstallments()).toBe(installmentsLabel(1));
         expect(field(en.expenses.form.amount).value).toBe('');

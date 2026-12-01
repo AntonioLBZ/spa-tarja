@@ -5,7 +5,7 @@ import { ButtonLink } from '@/components/button/button-link';
 import { LiveNotice } from '@/components/notice/live-notice';
 import { Notice } from '@/components/notice/notice';
 import { ScreenTitle } from '@/components/screen-title/screen-title';
-import { useExpenseSheet } from '@/features/expenses/sheet/expense-sheet-state';
+import { useAddExpense } from '@/features/expenses/add/add-expense-state';
 import { GroupBalances } from '@/features/groups/balances/group-balances';
 import { myBalance } from '@/features/groups/balances/my-balance';
 import { SettleUp, useSettleUp } from '@/features/groups/balances/settle-up';
@@ -33,7 +33,7 @@ interface GroupViewProps {
 }
 
 // A group or a friend: what the person is owed or owes, who owes whom and settling up, its entries, and the way to its
-// settings. Adding an expense is the "+", and Edit and Duplicate of an entry open the same sheet.
+// settings. Adding an expense is the "+", and Edit and Duplicate of an entry open the same form.
 const GroupScreen = (props: GroupScreenProps) => {
     const { groupId, inTab } = props;
 
@@ -46,7 +46,7 @@ const GroupView = (props: GroupViewProps) => {
     const t = useTranslations('groups');
     const words = useGroupWords(group);
     const settle = useSettleUp();
-    const sheet = useExpenseSheet();
+    const addForm = useAddExpense();
     const { debts, formEntries, formDebts } = useGroupDebts(group, entries, settle.editing?.id ?? null);
     const open = group.closed === null;
     const titleClsx = clsx('group-screen__title', { 'visually-hidden': inTab });
@@ -88,7 +88,7 @@ const GroupView = (props: GroupViewProps) => {
                                     entries={formEntries}
                                     debts={formDebts}
                                     form={settle}
-                                    onEditDone={sheet.requestRefocus}
+                                    onEditDone={addForm.requestRefocus}
                                 />
                             )
                         }
@@ -103,15 +103,15 @@ const GroupView = (props: GroupViewProps) => {
                 <GroupLedger
                     key={group.id}
                     ledger={ledger}
-                    onEdit={(entry) => sheet.startEditEntry({ group, entry })}
+                    onEdit={(entry) => addForm.startEditEntry({ group, entry })}
                     onEditSettlement={(entry) => settle.edit(entry, group.members)}
-                    onDuplicate={(entry) => sheet.startCopyEntry({ group, entry })}
+                    onDuplicate={(entry) => addForm.startCopyEntry({ group, entry })}
                     onDeleted={(entryId) => {
-                        sheet.forget(entryId);
+                        addForm.forget(entryId);
                         settle.forget(entryId);
                     }}
-                    refocus={sheet.refocus}
-                    onRefocused={sheet.clearRefocus}
+                    refocus={addForm.refocus}
+                    onRefocused={addForm.clearRefocus}
                 />
             )}
             {inTab && editLink}

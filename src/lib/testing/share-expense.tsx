@@ -4,10 +4,10 @@ import { expect } from 'vitest';
 
 import en from '@/assets/locales/en.json';
 import { CATEGORIES_KEY, GROUPS_KEY, groupEntriesKey } from '@/lib/api';
+import { openAddForm, openSplit } from '@/lib/testing/add-form';
 import { createFakeApi } from '@/lib/testing/fake-api';
 import { person, sampleGroup } from '@/lib/testing/groups';
 import { renderApp, stubApi } from '@/lib/testing/render-app';
-import { openAddSheet, openSplit } from '@/lib/testing/sheet';
 import { spokenText } from '@/lib/testing/spoken-text';
 import { formatAmount } from '@core/basics/money';
 
@@ -47,7 +47,7 @@ const openHome = async (groups: SharedGroup[], options: Parameters<typeof create
     await screen.findByRole('button', { name: en.nav.add });
     await waitFor(() => expect(app.queryClient.getQueryState(GROUPS_KEY)?.status).toBe('success'));
     await waitFor(() => expect(app.queryClient.getQueryState(CATEGORIES_KEY)?.status).toBe('success'));
-    await openAddSheet();
+    await openAddForm();
     return { api, app };
 };
 
@@ -106,7 +106,7 @@ const addIsRefused = async () => {
     expect(addButton().disabled).toBe(false);
     fireEvent.click(addButton());
     await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(screen.getByRole('dialog', { name: form.title })).toBeDefined();
+    expect(screen.getByRole('form', { name: form.title })).toBeDefined();
     expect(field(form.amount).value).toBe(amount);
 };
 

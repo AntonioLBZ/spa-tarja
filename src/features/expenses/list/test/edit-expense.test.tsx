@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import en from '@/assets/locales/en.json';
 import es from '@/assets/locales/es.json';
+import { leaveAddForm, openAddForm } from '@/lib/testing/add-form';
 import {
     categoriesLoaded,
     chosenInstallments,
@@ -25,7 +26,6 @@ import { createFakeApi } from '@/lib/testing/fake-api';
 import { createMemoryStorage } from '@/lib/testing/memory-storage';
 import { renderApp, stubApi } from '@/lib/testing/render-app';
 import { optionNames, chosenOption, pickOption } from '@/lib/testing/select';
-import { closeSheet } from '@/lib/testing/sheet';
 import { addMonths } from '@core/basics/date';
 import { expenseInputSchema, type Expense } from '@core/expenses/expense';
 
@@ -54,7 +54,7 @@ describe('editing an expense', () => {
     const now = () => new Date(2026, 9, 25, 12).getTime();
     const editButton = (name: string) =>
         screen.getByRole('button', { name: t('expenses.list.editItem', { name }) }) as HTMLButtonElement;
-    const editSheet = () => screen.getByRole('dialog', { name: en.expenses.form.editTitle });
+    const editForm = () => screen.getByRole('form', { name: en.expenses.form.editTitle });
     const save = () => fireEvent.click(screen.getByRole('button', { name: en.expenses.form.save }));
     const cancel = () => fireEvent.click(screen.getByRole('button', { name: en.expenses.form.cancel }));
     const typeIn = (label: string, value: string) => fireEvent.change(field(label), { target: { value } });
@@ -84,9 +84,11 @@ describe('editing an expense', () => {
         return { api, app };
     }
 
-    function edit(name: string) {
+    async function edit(name: string) {
+        await screen.findByText(name, { selector: '.expense-item__text' });
         fireEvent.click(rowToggle(name));
         fireEvent.click(editButton(name));
+        await screen.findByRole('form', { name: en.expenses.form.editTitle });
     }
 
     afterEach(() => {
@@ -116,11 +118,11 @@ describe('editing an expense', () => {
         ]);
         const toggle = () => screen.getByRole('button', { name: new RegExp(`^${en.expenses.form.moreOptions}`) });
 
-        edit('Cinema');
+        await edit('Cinema');
         expect(toggle().getAttribute('aria-expanded')).toBe('false');
         cancel();
 
-        edit('Shoes');
+        await edit('Shoes');
         expect(toggle().getAttribute('aria-expanded')).toBe('true');
         expect(chosenPayment()).toBe(en.expenses.payment.credit);
     });
@@ -128,9 +130,9 @@ describe('editing an expense', () => {
     it('loads the expense into the form, under a title and buttons that say so', async () => {
         await open([expense({ text: 'Cinema', categoryId: 'leisure', amountCents: 900, date: '2026-10-20' })]);
 
-        edit('Cinema');
+        await edit('Cinema');
 
-        expect(screen.getByRole('heading', { level: 2, name: en.expenses.form.editTitle })).toBeDefined();
+        expect(screen.getByRole('heading', { level: 1, name: en.expenses.form.editTitle })).toBeDefined();
         expect(screen.getByRole('form', { name: en.expenses.form.editTitle })).toBeDefined();
         expect(field(en.expenses.form.amount).value).toBe('9.00');
         expect(field(en.expenses.form.text).value).toBe('Cinema');
@@ -145,7 +147,7 @@ describe('editing an expense', () => {
 
     it('saves the same expense, keeping its id and when it was made, as a newer version', async () => {
         const { api } = await open([lunch]);
-        edit('Lunch');
+        await edit('Lunch');
 
         typeIn(en.expenses.form.amount, '14');
         typeIn(en.expenses.form.text, 'Brunch');
@@ -166,14 +168,14 @@ describe('editing an expense', () => {
 
     it('goes back to adding once saved, with the focus on the row it edited', async () => {
         await open([lunch]);
-        edit('Lunch');
+        await edit('Lunch');
         typeIn(en.expenses.form.text, 'Brunch');
 
         save();
 
-        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        await waitFor(() => expect(document.activeElement).toBe(rowToggle('Brunch')));
         expect(screen.queryByRole('button', { name: en.expenses.form.cancel })).toBeNull();
-        expect(document.activeElement).toBe(rowToggle('Brunch'));
+        await openAddForm();
         expect(field(en.expenses.form.amount).value).toBe('');
         expect(field(en.expenses.form.text).value).toBe('');
     });
@@ -182,7 +184,7 @@ describe('editing an expense', () => {
         const coffee = expense({ text: 'Coffee', date: '2026-10-20' });
         await open([lunch, coffee]);
         expect(document.querySelectorAll('.sheet')).toHaveLength(2);
-        edit('Lunch');
+        await edit('Lunch');
 
         typeIn(en.expenses.form.date, '2026-10-20');
         save();
@@ -192,7 +194,8 @@ describe('editing an expense', () => {
         const day = new Intl.DateTimeFormat('en', { weekday: 'long', day: 'numeric', month: 'long' });
         expect(group.querySelector('.sheet__label')!.textContent).toBe(day.format(new Date('2026-10-20T12:00:00')));
         expect(within(group as HTMLElement).getByText('Coffee')).toBeDefined();
-        expect(document.activeElement).toBe(rowToggle('Lunch'));
+        await waitFor(() => expect(document.activeElement).toBe(rowToggle('Lunch')));
+        await openAddForm();
         expect(field(en.expenses.form.text).value).toBe('');
     });
 
@@ -206,29 +209,30 @@ describe('editing an expense', () => {
         stubApi(createFakeApi({ expenses: [lunch] }).handler);
         renderApp({ storage });
         await screen.findByText('Lunch');
-        edit('Lunch');
+        await edit('Lunch');
 
         typeIn(en.expenses.form.text, 'Brunch');
         save();
 
         expect((await screen.findByRole('alert')).textContent).toBe(en.expenses.form.saveFailed);
-        expect(editSheet()).toBeDefined();
+        expect(editForm()).toBeDefined();
         expect(field(en.expenses.form.text).value).toBe('Brunch');
         expect(screen.getByRole('button', { name: en.expenses.form.save })).toBeDefined();
         expect(screen.getByRole('button', { name: en.expenses.form.cancel })).toBeDefined();
-        expect(rowToggle('Lunch')).toBeDefined();
+        cancel();
+        await screen.findByText('Lunch', { selector: '.expense-item__text' });
         expect(screen.queryByText(en.expenses.list.pending)).toBeNull();
     });
 
     it('goes back to adding on Cancel, saving nothing, with the focus on the row', async () => {
         const { api } = await open([lunch]);
-        edit('Lunch');
+        await edit('Lunch');
         typeIn(en.expenses.form.text, 'Brunch');
 
         cancel();
 
-        expect(screen.queryByRole('dialog')).toBeNull();
-        expect(document.activeElement).toBe(rowToggle('Lunch'));
+        await waitFor(() => expect(document.activeElement).toBe(rowToggle('Lunch')));
+        await openAddForm();
         expect(field(en.expenses.form.text).value).toBe('');
         await new Promise((resolve) => setTimeout(resolve, 20));
         expect(api.attempts).toHaveLength(0);
@@ -236,19 +240,22 @@ describe('editing an expense', () => {
 
     it('puts the focus on the list title when the row is gone once the edit is over', async () => {
         const { api, app } = await open([lunch, expense({ text: 'Coffee' })]);
-        edit('Lunch');
+        await edit('Lunch');
         api.serverWrite({ ...lunch, updatedAt: 5_000, deletedAt: 5_000 });
         await app.queryClient.invalidateQueries();
-        await waitFor(() => expect(screen.queryByText('Lunch')).toBeNull());
 
         cancel();
 
-        expect(document.activeElement).toBe(screen.getByRole('heading', { name: en.expenses.list.title }));
+        await screen.findByText('Coffee', { selector: '.expense-item__text' });
+        expect(screen.queryByText('Lunch', { selector: '.expense-item__text' })).toBeNull();
+        await waitFor(() =>
+            expect(document.activeElement).toBe(screen.getByRole('heading', { name: en.expenses.list.title }))
+        );
     });
 
     it('keeps the saved category whatever the description suggests', async () => {
         const { api } = await open([expense({ text: 'Lunch', categoryId: 'leisure' })]);
-        edit('Lunch');
+        await edit('Lunch');
 
         typeIn(en.expenses.form.text, 'Mercadona');
 
@@ -263,7 +270,7 @@ describe('editing an expense', () => {
         const gone = crypto.randomUUID();
         const { api, app } = await open([expense({ text: 'Monthly fee', categoryId: gone })]);
         await categoriesLoaded(app);
-        edit('Monthly fee');
+        await edit('Monthly fee');
 
         expect(chosenOption(en.expenses.form.category)).toBe(en.categories.other);
         typeIn(en.expenses.form.amount, '35');
@@ -275,7 +282,7 @@ describe('editing an expense', () => {
 
     it('saves the category the person picks instead', async () => {
         const { api } = await open([lunch]);
-        edit('Lunch');
+        await edit('Lunch');
 
         pickOption(en.expenses.form.category, en.categories.health);
         save();
@@ -287,7 +294,7 @@ describe('editing an expense', () => {
     it.each(['credit', 'voucher'] as const)('keeps the day a %s payment is charged', async (payment) => {
         const shoes = expense({ text: 'Shoes', payment, chargeDate: '2026-11-30' });
         const { api } = await open([shoes]);
-        edit('Shoes');
+        await edit('Shoes');
 
         expect(chosenPayment()).toBe(en.expenses.payment[payment]);
         expect(field(en.expenses.form.chargeDate).value).toBe('2026-11-30');
@@ -300,7 +307,7 @@ describe('editing an expense', () => {
 
     it('loads your part of a restaurant card expense and keeps it', async () => {
         const { api } = await open([dinner]);
-        edit('Dinner');
+        await edit('Dinner');
 
         expect(field(en.expenses.form.personal).value).toBe('20.00');
         expect(screen.getByText(t('expenses.form.paidBack', { amount: '€20.00' }))).toBeDefined();
@@ -320,7 +327,7 @@ describe('editing an expense', () => {
 
     it('sends no part of your own once a restaurant card expense is paid another way', async () => {
         const { api } = await open([dinner]);
-        edit('Dinner');
+        await edit('Dinner');
 
         pickPayment('credit');
         save();
@@ -338,7 +345,7 @@ describe('editing an expense', () => {
     it('loads every payment of a plan', async () => {
         await open(sofa([600, 500, 400]));
 
-        edit('Sofa');
+        await edit('Sofa');
 
         expect(field(en.expenses.form.amount).value).toBe('15.00');
         expect(chosenInstallments()).toBe(installmentsLabel(3));
@@ -351,7 +358,7 @@ describe('editing an expense', () => {
     it('offers the number of payments of a plan longer than the form proposes', async () => {
         await open(sofa(Array.from({ length: 18 }, () => 100)));
 
-        edit('Sofa');
+        await edit('Sofa');
 
         expect(chosenInstallments()).toBe(installmentsLabel(18));
         expect(optionNames(en.expenses.form.installments).at(-1)).toBe(installmentsLabel(18));
@@ -361,7 +368,7 @@ describe('editing an expense', () => {
         const parts = sofa([500, 500, 500]);
         const plan = parts[0]!.plan!.id;
         const { api } = await open(parts);
-        edit('Sofa');
+        await edit('Sofa');
 
         pickInstallments(2);
         save();
@@ -379,7 +386,7 @@ describe('editing an expense', () => {
     it('saves a plan with more payments, the new ones under the same plan', async () => {
         const parts = sofa([750, 750]);
         const { api } = await open(parts);
-        edit('Sofa');
+        await edit('Sofa');
 
         pickInstallments(3);
         save();
@@ -400,7 +407,7 @@ describe('editing an expense', () => {
     it('turns a plan into a credit card payment that keeps the id of the first part', async () => {
         const parts = sofa([500, 500, 500]);
         const { api } = await open(parts);
-        edit('Sofa');
+        await edit('Sofa');
 
         pickPayment('credit');
         save();
@@ -423,7 +430,7 @@ describe('editing an expense', () => {
     it('turns a plan into a restaurant card payment with a part of your own, keeping the first part', async () => {
         const parts = sofa([500, 500, 500]);
         const { api } = await open(parts);
-        edit('Sofa');
+        await edit('Sofa');
 
         pickPayment('voucher');
         expect(field(en.expenses.form.personal).value).toBe('');
@@ -449,7 +456,7 @@ describe('editing an expense', () => {
 
     it('turns an expense into the first payment of a new plan', async () => {
         const { api } = await open([lunch]);
-        edit('Lunch');
+        await edit('Lunch');
 
         pickInstallments(2);
         save();
@@ -477,7 +484,7 @@ describe('editing an expense', () => {
         const parts = sofa([500, 500, 500]);
         const { api, app } = await open(parts);
         onlineManager.setOnline(false);
-        edit('Sofa');
+        await edit('Sofa');
 
         typeIn(en.expenses.form.text, 'Couch');
         save();
@@ -496,13 +503,16 @@ describe('editing an expense', () => {
 
     it('takes the place of a new expense that was being typed, which is gone once the edit is over', async () => {
         await open([lunch]);
+        await openAddForm();
         typeIn(en.expenses.form.amount, '3');
-        await closeSheet();
+        await leaveAddForm();
 
-        edit('Lunch');
+        await edit('Lunch');
         expect(field(en.expenses.form.amount).value).toBe('12.50');
 
         cancel();
+        await screen.findByText('Lunch', { selector: '.expense-item__text' });
+        await openAddForm();
         expect(field(en.expenses.form.amount).value).toBe('');
     });
 });
@@ -528,6 +538,7 @@ describe('editing in Spanish', () => {
         await screen.findByText('Cena');
         fireEvent.click(rowToggle('Cena'));
         fireEvent.click(screen.getByRole('button', { name: tEs('expenses.list.editItem', { name: 'Cena' }) }));
+        await screen.findByRole('form', { name: es.expenses.form.editTitle });
         return api;
     }
 

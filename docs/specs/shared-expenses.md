@@ -33,7 +33,7 @@ An entry of a group is an expense split between its members, or a settlement ([b
 
 ### The form
 
-The add form is the one of the sheet ([expenses](expenses.md)), which the "+" opens from any screen and Edit and Duplicate of an entry of a group open too. It is split in two so the shared part doesn't turn into conditions scattered through it: the **head** (description, amount, category, day) is common, and then comes the **tail** of the choice below it.
+The add form is the one of its own screen ([expenses](expenses.md)), which the "+" opens from any screen and Edit and Duplicate of an entry of a group open too. It is split in two so the shared part doesn't turn into conditions scattered through it: the **head** (description, amount, category, day) is common, and then comes the **tail** of the choice below it.
 
 - **For**, the first row of the form, above the head: two tabs, **Just me** and **Shared** ([ADR-0034](../adr/0034-the-add-form-chooses-who-it-is-for-in-tabs.md)), the current one in ink and underlined, the other in secondary text, as the tabs of the pinned groups; a radio group (the `tabs` variant of `ChoiceGroup`) named For, so the arrow keys move between them. It starts on Just me, which is what the tail of today is (the payment, the charge date, your part, the installments). From the "+" inside an open group, on its screen or its settings, it starts on Shared with that group in With, both shown and changeable; in a closed group, or anywhere else, it starts as before. Editing or duplicating an entry of a group starts on Shared with For hidden and With fixed: an entry can't change group.
 - **Shared** shows, in this order, `--size-4` apart:

@@ -81,6 +81,7 @@ describe('backTarget', () => {
     const group = '0b6f3c1e-8d2a-4c5b-9e7f-1a2b3c4d5e6f';
 
     it('leads a screen below a tab to the tab it is reached from', () => {
+        expect(backTarget('/add')).toBeUndefined();
         expect(backTarget('/settings/appearance')).toEqual({ to: '/settings' });
         expect(backTarget('/settings/categories')).toEqual({ to: '/settings' });
         expect(backTarget('/settings/account')).toEqual({ to: '/settings' });
@@ -175,6 +176,14 @@ describe('slideTypes', () => {
         expect(between('/summary/budgets', '/summary')).toEqual(['previous', 'tabs']);
     });
 
+    it('lays the form of an expense over any screen, and takes it off on the way back', () => {
+        expect(between('/', '/add')).toEqual(['forward']);
+        expect(between('/summary/trends', '/add')).toEqual(['forward']);
+        expect(between('/groups/0b6f3c1e', '/add')).toEqual(['forward']);
+        expect(between('/add', '/')).toEqual(['back']);
+        expect(between('/add', '/settings')).toEqual(['back']);
+    });
+
     it('does not slide for the first screen, nor for a change inside the same screen', () => {
         expect(between(undefined, '/settings')).toBe(false);
         expect(between('/settings', '/settings')).toBe(false);
@@ -261,5 +270,10 @@ describe('swipeTarget', () => {
             expect(swipeTarget(from(pathname), 'next')).toBeUndefined();
             expect(swipeTarget(from(pathname), 'previous')).toBeUndefined();
         }
+    });
+
+    it('has no neighbours on the form of an expense', () => {
+        expect(swipeTarget(from('/add'), 'next')).toBeUndefined();
+        expect(swipeTarget(from('/add'), 'previous')).toBeUndefined();
     });
 });

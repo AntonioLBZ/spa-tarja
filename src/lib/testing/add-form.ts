@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { expect } from 'vitest';
 
 import en from '@/assets/locales/en.json';
@@ -7,19 +7,23 @@ import es from '@/assets/locales/es.json';
 // The "+" is in the bar or in the header, never inside a screen
 const isPlus = (button: HTMLElement) => button.closest('main') === null;
 
-// Presses the "+" and gives the sheet of the add form that opens
-const openAddSheet = async (): Promise<HTMLElement> => {
-    const buttons = await screen.findAllByRole('button', { name: en.nav.add });
-    fireEvent.click(buttons.find(isPlus)!);
-    return screen.findByRole('dialog', { name: en.expenses.form.title });
+const theForm = (): HTMLElement | null => {
+    return document.querySelector<HTMLElement>('.add-expense form');
 };
 
-// The sheet that is open, else the one the "+" opens: for tests about the form, not about how it opens
-const ensureAddSheet = (): HTMLElement => {
-    const open = screen.queryByRole('dialog');
-    if (open) return open;
-    fireEvent.click(screen.getAllByRole('button', { name: en.nav.add }).find(isPlus)!);
-    return screen.getByRole('dialog', { name: en.expenses.form.title });
+// Presses the "+" and gives the add form that opens on its screen
+const openAddForm = async (): Promise<HTMLElement> => {
+    const buttons = await screen.findAllByRole('button', { name: en.nav.add });
+    fireEvent.click(buttons.find(isPlus)!);
+    return screen.findByRole('form', { name: en.expenses.form.title });
+};
+
+// The form that is shown, for tests about the form, not about how it opens. The form is a screen the router opens
+// after a tick, so a test opens it first with `openAddForm`.
+const ensureAddForm = (): HTMLElement => {
+    const shown = theForm();
+    if (!shown) throw new Error('No add form is shown: open it first with openAddForm');
+    return shown;
 };
 
 // Opens More options of the add form when it is folded, for a test about what it holds
@@ -38,10 +42,10 @@ const openSplit = (): void => {
     if (toggle?.getAttribute('aria-expanded') === 'false') fireEvent.click(toggle);
 };
 
-// Presses Close on the sheet that is open: the page behind it answers nothing until then
-const closeSheet = async () => {
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: en.expenses.form.close }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+// Presses Close on the form that is shown and waits for the screen it goes back to
+const leaveAddForm = async (): Promise<void> => {
+    fireEvent.click(screen.getByRole('button', { name: en.expenses.form.close }));
+    await waitFor(() => expect(theForm()).toBeNull());
 };
 
-export { closeSheet, ensureAddSheet, openAddSheet, openMoreOptions, openSplit };
+export { ensureAddForm, leaveAddForm, openAddForm, openMoreOptions, openSplit };

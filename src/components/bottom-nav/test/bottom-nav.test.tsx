@@ -156,7 +156,7 @@ describe('BottomNav', () => {
 
             const button = within(nav).getByRole('button', { name: 'Add expense' });
             expect(button.hasAttribute('aria-current')).toBe(false);
-            expect(button.getAttribute('aria-haspopup')).toBe('dialog');
+            expect(button.hasAttribute('aria-haspopup')).toBe(false);
             expect(button.querySelector('svg')!.getAttribute('data-icon')).toBe('add');
             expect(within(nav).getAllByRole('link')).toHaveLength(4);
         });
