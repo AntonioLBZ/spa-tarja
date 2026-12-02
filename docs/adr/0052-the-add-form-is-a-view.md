@@ -9,7 +9,7 @@ summary: 'The form of an expense is a screen of its own, /add, at every width; i
 
 # ADR-0052: The add form is a view
 
-- Amended: 2026-12-02, by the owner: on a phone the dialogs of the sentence are at least half the screen tall, and Split ends with a check in its title row instead of Done at its foot; the values of the sentence sit on grey, who paid is the name alone, and how it is split no longer says how many are in.
+- Amended: 2026-12-02, by the owner: on a phone the dialogs of the sentence are at least half the screen tall, and Split ends with a check in its title row instead of Done at its foot; the values of the sentence sit on grey, who paid is the name alone, and how it is split no longer says how many are in. For left the tabs for the first part of the sentence ([ADR-0053](0053-the-add-form-says-who-it-is-for-in-its-sentence.md)), whose dialog, "Who is it for?", replaces With, so "Who is it with?" and "While Shared is chosen" below read as history.
 
 ## Context
 
