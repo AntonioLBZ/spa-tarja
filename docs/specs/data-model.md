@@ -1,6 +1,6 @@
 ---
 tags: [data]
-adrs: [ADR-0004]
+adrs: [ADR-0002]
 code: [db/migrations/, server/db/]
 summary: 'The D1 schema: tables, ids, timestamps, the seq cursor, soft deletes and indexes.'
 ---
@@ -21,7 +21,7 @@ Hand-written SQL migrations in `db/migrations`, applied with `wrangler d1 migrat
 
 ## Shared expenses
 
-All additive: nothing in the tables above changes ([ADR-0004](../adr/0004-data-conventions.md)). The rules are in [groups](groups.md), [shared expenses](shared-expenses.md) and [invitations](invitations.md). Names are prefixed with `shared_` because `groups` is a keyword of SQLite.
+All additive: nothing in the tables above changes ([ADR-0002](../adr/0002-data.md)). The rules are in [groups](groups.md), [shared expenses](shared-expenses.md) and [invitations](invitations.md). Names are prefixed with `shared_` because `groups` is a keyword of SQLite.
 
 - `profile` (migration `0010`): `user_id` (the key, references `user` and goes with it), `nickname` and `updated_at`. A row exists only while a nickname is set, and nothing is unique in it.
 - `shared_groups` (migration `0011`): `id` (UUID made on the client, or by the server for a `direct` group, which only an accepted invitation makes), `kind` (`group` or `direct`), `name` (null for `direct`), `currency`, `simplify_debts` (0 or 1), `created_by`, `created_at`, `updated_at`, `deleted_at`. A group with `deleted_at` is closed.

@@ -8,7 +8,7 @@ The owner will ask for changes to different components when the time comes; go s
 
 Components that are the "same" but different become one component with sizes or variants.
 
-The design system is in Storybook now (`pnpm storybook`, [ADR-0011](docs/adr/0011-design-system-in-storybook.md)): the stories and their accessibility panel are where to start. What is left of this item, with the owner. Done on 2026-11-01: the update toast, the swatch pickers, the rings of `ChoiceGroup`, `Select` and `Dialog`, the ghost buttons, the hints and the categories screen on sheets.
+The design system is in Storybook now (`pnpm storybook`, [ADR-0013](docs/adr/0013-the-visual-system.md)): the stories and their accessibility panel are where to start. What is left of this item, with the owner. Done on 2026-11-01: the update toast, the swatch pickers, the rings of `ChoiceGroup`, `Select` and `Dialog`, the ghost buttons, the hints and the categories screen on sheets.
 
 - **Stories of the groups.** None yet for Settle up, the Leave and Delete panels, the steps of a person, `InvitationLink` or `InviteFriend`; the ledger row has one (`Features/LedgerRow`).
 - **`:focus-visible` of the rest.** The ring of `ChoiceGroup`, `Select` and the `Dialog` is done. What is left is the global one, on buttons, links and fields: with the gray accent it sits next to the ink edge and may be hard to tell apart, which only the owner's eye can say. A throwaway story that forces the focus on each component, to look at every accent in light and dark, would settle it.
@@ -19,11 +19,11 @@ An optional free text on an expense. Analyse before building: where it shows (li
 
 ## 25. Frequent expenses (analysis, likely dropped)
 
-When the "+" opens, offer the 3 or 4 texts the person types most, to fill the form in one press. Not recurring expenses ([ADR-0010](docs/adr/0010-edit-duplicate-and-delete-expenses.md)). Analyse whether it earns its place in the form; the owner will probably drop it.
+When the "+" opens, offer the 3 or 4 texts the person types most, to fill the form in one press. Not recurring expenses ([ADR-0006](docs/adr/0006-expenses-and-categories.md)). Analyse whether it earns its place in the form; the owner will probably drop it.
 
 ## 26. Remind a debt with a push
 
-In the balances of a group, a "Remind" on a debt you are owed sends a Web Push to the debtor, on their devices that allow it. Needs an ADR that refines [ADR-0025](docs/adr/0025-shared-expenses-notify-the-people-they-concern.md): how often one can remind (a limit per pair and day), what the push says, and that it needs a connection.
+In the balances of a group, a "Remind" on a debt you are owed sends a Web Push to the debtor, on their devices that allow it. Needs [ADR-0011](docs/adr/0011-notifications.md) to say how often one can remind (a limit per pair and day), what the push says, and that it needs a connection.
 
 ## 28. Empty states and the first run
 
@@ -31,7 +31,7 @@ Go over what a new person sees on every screen: no expenses, no groups, no frien
 
 ## 32. Pick several categories
 
-A shared control to pick several categories at once, a list of checkboxes with the icon and the name of each, to take the place of the category `Select` of the list filters and of the one-at-a-time pick of the split of the charts ([ADR-0043](docs/adr/0043-the-charts-pick-a-category-from-the-split-and-list-what-they-count.md)). The filter of the list becomes a set of categories; the ledger of a group, which picks among the default ones, could use it too.
+A shared control to pick several categories at once, a list of checkboxes with the icon and the name of each, to take the place of the category `Select` of the list filters and of the one-at-a-time pick of the split of the charts ([ADR-0014](docs/adr/0014-list-summary-and-charts.md)). The filter of the list becomes a set of categories; the ledger of a group, which picks among the default ones, could use it too.
 
 ## 18. More locales
 
