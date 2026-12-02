@@ -18,7 +18,7 @@ const isStrictBrowser = (userAgent: string): boolean => {
 };
 
 // Whether a push shows a system notification: always, unless a window of the app is in sight to tell it in its banner
-// and the browser allows a push without one (ADR-0025)
+// and the browser allows a push without one
 const showsNotification = (visibleWindow: boolean, userAgent: string): boolean => {
     return !visibleWindow || isStrictBrowser(userAgent);
 };

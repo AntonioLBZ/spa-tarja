@@ -132,7 +132,7 @@ const entriesRoutes = new Hono<AppEnv>()
         if (setsCardOfAnother(state, input, stored?.entry ?? null)) return c.json({ error: 'not-the-payer' }, 422);
         const written = await upsertEntry(db, { groupId, id, userId }, input);
         if (written) {
-            // A push for an entry this write made, after the answer (ADR-0025)
+            // A push for an entry this write made, after the answer
             if (!stored && written.deletedAt === null) afterAnswer(c, notifyEntry(c.env, state, written));
             return c.json(written, 200);
         }

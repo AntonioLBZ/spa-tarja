@@ -150,7 +150,7 @@ const SettleUp = (props: SettleUpProps) => {
     const { save } = useEntryActions();
     const [failure, setFailure] = useState<GroupFailure | null>(null);
     const [busy, setBusy] = useState(false);
-    // Save was pressed with these to fix; each clears as it is corrected (the add form does the same, ADR-0026)
+    // Save was pressed with these to fix; each clears as it is corrected (the add form does the same)
     const [amountInvalid, setAmountInvalid] = useState(false);
     const [dateInvalid, setDateInvalid] = useState(false);
     // Asks the first marked field for the focus once the marks are drawn
@@ -244,7 +244,7 @@ const SettleUp = (props: SettleUpProps) => {
         setFailure(null);
         setBusy(true);
         try {
-            // An edit keeps the id and the day it was made, and is later than the version it replaces (ADR-0005)
+            // An edit keeps the id and the day it was made, and is later than the version it replaces
             await save(
                 group.id,
                 editing

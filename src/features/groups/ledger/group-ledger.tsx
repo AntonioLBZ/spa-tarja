@@ -52,7 +52,7 @@ interface GroupLedgerProps {
 }
 
 // The entries of one sheet: a day, with what its expenses do to the person's balance in all (settlements count for
-// nobody, ADR-0030), or all of them when the ledger isn't by day
+// nobody), or all of them when the ledger isn't by day
 interface LedgerSheet {
     day: string | null;
     entries: LedgerEntry[];
@@ -110,7 +110,7 @@ const firstRows = (sheets: readonly LedgerSheet[], max: number): LedgerSheet[] =
 };
 
 // The entries of a group, the latest added first on one sheet or by date with a day on each sheet like the expenses at
-// home. In an open group a row opens on what can be done to it; deleting asks nothing and can be taken back (ADR-0010).
+// home. In an open group a row opens on what can be done to it; deleting asks nothing and can be taken back.
 const GroupLedger = (props: GroupLedgerProps) => {
     const { ledger, onEdit, onEditSettlement, onDuplicate, onDeleted, refocus, onRefocused } = props;
     const { group, entries } = ledger;
@@ -307,7 +307,7 @@ const GroupLedger = (props: GroupLedgerProps) => {
 
     return (
         <section className="group-ledger">
-            {/* The order at the end of the row of the title, as tabs (ADR-0041), and the button of the search and the
+            {/* The order at the end of the row of the title, as tabs, and the button of the search and the
                 filters after it, so the screen grows no taller for them */}
             <div className="group-ledger__head">
                 <h2 ref={title} tabIndex={-1}>

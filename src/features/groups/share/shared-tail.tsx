@@ -94,7 +94,7 @@ interface SharedPaymentProps {
 
 type SharedTailState = ReturnType<typeof useSharedTail>;
 
-// A part of the sentence of the split, each with a dialog of its own (ADR-0052, ADR-0053)
+// A part of the sentence of the split, each with a dialog of its own
 type SplitPart = 'for' | 'payer' | 'split';
 
 // Why the shares can't be saved yet. `left` is what is left to assign, or over it when negative: hundredths of a percent
@@ -216,7 +216,7 @@ const useSharedTail = (
     const [remembered, setRemembered] = useState(() => readSharedWith(user.id));
     const choices = useMemo(() => (fixed ? [fixed] : openChoices(groups)), [fixed, groups]);
 
-    // The one picked, never guessed: none when it closed while the form is open (ADR-0053)
+    // The one picked, never guessed: none when it closed while the form is open
     const group = choices.find((item) => item.id === draft.groupId);
     // Those who can take part: a member who left, or was merged, can't
     const present = group?.members.filter((member) => member.leftAt === null) ?? [];
@@ -331,7 +331,7 @@ const useSharedTail = (
             setDraft({ ...draft, out: isIn ? out : [...out, memberId], saved: null });
         },
         // The entry, with the group to write it in, while it can be saved. An edit keeps the id, the day it was made and
-        // the card of a payer who isn't the person, and is later than the version it replaces (ADR-0005).
+        // the card of a payer who isn't the person, and is later than the version it replaces.
         entryOf: (head: SharedHead): { group: SharedGroup; entry: SharedEntry } | null => {
             if (!group || !valid || payer === null || shares === null) return null;
             const edited = source && !source.copy ? source.entry : null;

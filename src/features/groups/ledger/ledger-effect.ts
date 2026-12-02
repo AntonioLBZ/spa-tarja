@@ -12,7 +12,7 @@ interface LedgerEffect {
     // The person's share
     part: number;
     // What it does to their balance in the group, as the balances add it up: whoever paid is credited the whole and
-    // every share is debited, a settlement too (ADR-0030)
+    // every share is debited, a settlement too
     cents: number;
     touch: LedgerTouch;
 }

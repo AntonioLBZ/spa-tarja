@@ -1,4 +1,4 @@
-// The script the service worker imports for push notifications (ADR-0025), built on its own as a classic script
+// The script the service worker imports for push notifications, built on its own as a classic script
 import { notificationFor, showsNotification } from './push-worker-logic';
 
 import type { NoticeContext } from './notice-words';

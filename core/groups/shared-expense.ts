@@ -68,7 +68,7 @@ const rowOf = (entry: SharedExpenseEntry, ledger: SharedLedger, part: number): S
 };
 
 // The rows of your part of the expenses of the groups whose switch Show in my expenses is on, open or closed. An entry
-// that was deleted, a settlement and an expense you have no part in give none (ADR-0012).
+// that was deleted, a settlement and an expense you have no part in give none.
 const sharedExpenseRows = (ledgers: readonly SharedLedger[]): SharedExpenseRow[] => {
     return ledgers
         .filter((ledger) => ledger.showInExpenses)

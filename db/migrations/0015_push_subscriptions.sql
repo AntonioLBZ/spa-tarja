@@ -1,4 +1,4 @@
--- The push subscription of each device where a person turned notifications on (ADR-0025): the address of the push
+-- The push subscription of each device where a person turned notifications on: the address of the push
 -- service, unique, the keys of the browser and the language the notifications are worded in
 CREATE TABLE push_subscriptions (
     id TEXT NOT NULL PRIMARY KEY,

@@ -35,7 +35,7 @@ const YOUR_DATA_ID = 'your-data';
 
 // All the data as JSON and the expenses as CSV, made on the device from what it holds: the cache with the outbox on top.
 // The JSON holds the groups and only the person's own expenses; the CSV adds their part of the shared ones. Nothing is
-// sent (ADR-0001). The printable view of the expenses is a page of its own, and the privacy notice comes last (ADR-0049).
+// sent. The printable view of the expenses is a page of its own, and the privacy notice comes last.
 const YourData = () => {
     const t = useTranslations('settings.data');
     const tPayment = useTranslations('expenses.payment');

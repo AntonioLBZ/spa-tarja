@@ -62,7 +62,7 @@ interface ListContext {
     groupNameOf: (groupId: string) => string;
     // What a search read in each expense, kept between searches. Valid for as long as `labelOf` and `groupNameOf` are.
     searchTexts?: WeakMap<Expense, string>;
-    // The first day of a week group, Monday when not given (ADR-0039)
+    // The first day of a week group, Monday when not given
     weekStart?: WeekDay;
     // The language amounts are typed in, English when not given
     locale?: string;
@@ -188,7 +188,7 @@ const groupItems = (
 };
 
 // What the expense list shows: the expenses the device holds, filtered and grouped. Everything is by the day the
-// expense was made, which is not the day it counts on (ADR-0007).
+// expense was made, which is not the day it counts on.
 const buildList = (
     expenses: readonly Expense[],
     filters: ListFilters,

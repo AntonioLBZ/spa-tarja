@@ -10,7 +10,7 @@ import { THEMES, TYPEFACES, useTheme, useTypeface } from '@/lib/theme';
 
 import './settings.css';
 
-// The language and how the app looks: the theme, how dark it is, the typeface and how amounts are drawn (ADR-0049)
+// The language and how the app looks: the theme, how dark it is, the typeface and how amounts are drawn
 const Appearance = () => {
     const t = useTranslations('settings');
     const { locale, setLocale } = useLocale();

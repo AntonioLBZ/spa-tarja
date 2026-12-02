@@ -24,7 +24,7 @@ const VIEWPORTS = {
     desktop: { name: '1024 px (64rem)', styles: { width: '1024px', height: '768px' }, type: 'desktop' },
 } as const;
 
-// The settings of amounts a story can be seen with (ADR-0028)
+// The settings of amounts a story can be seen with
 const AMOUNT_CUES = {
     'all cues': {},
     'color off': { color: false },
@@ -49,7 +49,7 @@ interface StoryProvidersProps {
     children: ReactNode;
 }
 
-// The face the text is set in, as the app sets it on the root (ADR-0048)
+// The face the text is set in, as the app sets it on the root
 const typefaceOf = (value: unknown): Typeface => TYPEFACES.find((typeface) => typeface === value) ?? 'mono';
 
 const StoryProviders = (props: StoryProvidersProps) => {

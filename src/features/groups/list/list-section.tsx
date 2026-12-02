@@ -4,7 +4,7 @@ import './list-section.css';
 
 interface ListSectionProps {
     title: string;
-    // The action of the section, at the end of the row of its heading and never a row of its list (ADR-0038)
+    // The action of the section, at the end of the row of its heading and never a row of its list
     action?: ReactNode;
     children: ReactNode;
 }

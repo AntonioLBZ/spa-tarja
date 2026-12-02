@@ -138,7 +138,7 @@ const ChoiceDialog = (props: ChoiceDialogProps) => {
 const ME = 'me';
 
 // Who the expense is for: Just me, then the groups and friends it can be shared with. While it is Just me, it starts on
-// the one used last, a tap away (ADR-0053).
+// the one used last, a tap away.
 const ForDialog = (props: ForDialogProps) => {
     const { tail } = props;
     const t = useTranslations('groups.share.dialogs');
@@ -211,7 +211,7 @@ const SplitDialog = (props: SplitDialogProps) => {
     );
 };
 
-// The dialogs the parts of the sentence of the split open, one at a time (ADR-0052)
+// The dialogs the parts of the sentence of the split open, one at a time
 const SplitDialogs = (props: SplitDialogsProps) => {
     const { tail, tried } = props;
     const group = tail.isShared ? tail.group : undefined;

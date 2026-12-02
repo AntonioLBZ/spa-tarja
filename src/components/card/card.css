@@ -1,4 +1,4 @@
-/* Its bottom edge alone, always (ADR-0033): no left edge to clear, so nothing at the sides */
+/* Its bottom edge alone, always: no left edge to clear, so nothing at the sides */
 .card {
     border-bottom: var(--size-1) solid var(--color-border);
     padding: var(--size-2) 0;

@@ -7,7 +7,7 @@ const { version } = JSON.parse(readFileSync(new URL('../../package.json', import
     version: string;
 };
 
-// The favicon, the faces of the frame, the logo of the sidebar header and the version of the app (ADR-0046)
+// The favicon, the faces of the frame, the logo of the sidebar header and the version of the app
 const MANAGER_HEAD = `
 <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 <script>

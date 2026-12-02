@@ -4,7 +4,7 @@ import type { InlineConfig } from 'vite';
 
 const PUSH_WORKER = 'push-worker.js';
 
-// The script the service worker imports for push notifications (ADR-0025), built on its own as a classic script, since
+// The script the service worker imports for push notifications, built on its own as a classic script, since
 // a service worker that isn't a module can only import one
 const pushWorkerBuild = (outDir: string): InlineConfig => {
     return {

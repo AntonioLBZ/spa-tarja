@@ -4,7 +4,7 @@ import { useGroups } from '@/features/groups/data/use-ledgers';
 
 import type { SharedGroup } from '@core/groups/shared-group';
 
-// The open groups and friends the person pinned to the Expenses screen, in the order they were pinned (ADR-0021)
+// The open groups and friends the person pinned to the Expenses screen, in the order they were pinned
 const pinnedGroups = (groups: readonly SharedGroup[]): SharedGroup[] => {
     return groups
         .filter((group) => group.closed === null && group.pinnedAt !== null)

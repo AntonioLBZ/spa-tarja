@@ -9,7 +9,7 @@ import { usePush } from './use-push';
 
 import './notifications-section.css';
 
-// The switch of push notifications on this device (ADR-0025); turning it on or off needs a connection
+// The switch of push notifications on this device; turning it on or off needs a connection
 const NotificationsSection = () => {
     const t = useTranslations('settings.notifications');
     const online = useOnline();

@@ -12,7 +12,7 @@ type LocaleWithWeekInfo = Intl.Locale & { getWeekInfo?: () => WeekInfo; weekInfo
 const isWeekDay = (value: unknown): value is WeekDay =>
     Number.isInteger(value) && Number(value) >= 1 && Number(value) <= 7;
 
-// The first day of the week of the first language that names a locale, Monday when the browser can't tell (ADR-0039)
+// The first day of the week of the first language that names a locale, Monday when the browser can't tell
 const weekStartOf = (languages: readonly string[]): WeekDay => {
     for (const language of languages) {
         let locale: LocaleWithWeekInfo;

@@ -5,7 +5,7 @@
 }
 
 /* At rest the box is its bottom edge. The left edge is drawn by ::before and grows with what the person does: half the
-   height on hover, the whole height with the focus or while a select is open, the L of ADR-0023 */
+   height on hover, the whole height with the focus or while a select is open, the L */
 .field__box {
     /* Where the text starts: past the room of the left edge, and of the icon when there is one */
     --field-start: calc(var(--size-1) + var(--size-3));

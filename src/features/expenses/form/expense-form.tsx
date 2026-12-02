@@ -174,7 +174,7 @@ const ExpenseForm = (props: ExpenseFormProps) => {
     const [tried, setTried] = useState(false);
     // Asks the first marked field for the focus once the marks are drawn
     const [focusAsk, setFocusAsk] = useState(0);
-    // What a new expense starts with is folded; an edit or a copy that holds something else starts open (ADR-0026)
+    // What a new expense starts with is folded; an edit or a copy that holds something else starts open
     const [optionsOpen, setOptionsOpen] = useState(
         () => start.date !== toDateString(new Date()) || start.payment !== 'direct' || start.installments > 1
     );

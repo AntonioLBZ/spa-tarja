@@ -32,7 +32,6 @@ const slideTo = (index: number, shown: number): TabSlide => {
 const ACTIVE = { exact: true, includeSearch: true } as const;
 
 // The title of the Expenses screen while groups are pinned to it: Expenses, then each pinned group, on one line
-// (ADR-0021)
 const PinnedTabs = (props: PinnedTabsProps) => {
     const { groups } = props;
     const t = useTranslations('expenses.list');

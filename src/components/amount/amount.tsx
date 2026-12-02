@@ -20,7 +20,7 @@ interface AmountProps {
     className?: string;
 }
 
-// Money, with the cues of which way it goes (ADR-0028). The words around it usually say it too, so the sign and the
+// Money, with the cues of which way it goes. The words around it usually say it too, so the sign and the
 // arrow are hidden from assistive technology unless `spokenSign` says otherwise
 const Amount = (props: AmountProps) => {
     const { text, direction, color, sign, arrow, spokenSign, className } = props;

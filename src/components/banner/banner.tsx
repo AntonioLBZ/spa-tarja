@@ -20,7 +20,7 @@ import './banner.css';
 // How long a banner stays, not counting the time the pointer or the focus holds it
 const SHOW_FOR_MS = 8_000;
 
-// Back toward the edge it came from, or to a side (ADR-0037)
+// Back toward the edge it came from, or to a side
 const SWIPED_TO: readonly SwipeSide[] = ['left', 'right', 'up'];
 
 interface BannerOptions {

@@ -2,7 +2,7 @@ import { canonicalMember, type SharedMember } from './shared-member';
 
 import type { LedgerEntry } from './shared-entry';
 
-// A new entry of a group told to one of its members (ADR-0025)
+// A new entry of a group told to one of its members
 type Notice =
     | {
           kind: 'expense';

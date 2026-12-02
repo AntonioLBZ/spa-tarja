@@ -55,7 +55,7 @@ const storybookThemes = (palette: Palette, version = ''): Record<Mode, ThemeVars
     };
 };
 
-// The choices of the Theme toolbar: the theme of the app and, for dark, its tone (ADR-0047). The app's System only
+// The choices of the Theme toolbar: the theme of the app and, for dark, its tone. The app's System only
 // picks one of these, so it has no choice of its own here
 const APPEARANCES = {
     light: { theme: 'light', darkTone: 'standard', title: 'light' },

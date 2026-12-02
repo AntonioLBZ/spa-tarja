@@ -1,5 +1,5 @@
 /* A tab: a word with no box, in secondary ink, the current one in ink with the ink bar under it; the same for the
-   tabs that are links (the pinned groups, ADR-0021) and the ones that are a choice (ADR-0041) */
+   tabs that are links (the pinned groups) and the ones that are a choice */
 .tab {
     align-items: center;
     color: var(--color-content-secondary);

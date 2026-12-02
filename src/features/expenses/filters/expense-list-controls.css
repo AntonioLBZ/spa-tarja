@@ -3,7 +3,7 @@
     gap: var(--size-4);
 }
 
-/* The field takes the row but the button, which sits in the middle of its box: the label is inside it (ADR-0023) */
+/* The field takes the row but the button, which sits in the middle of its box: the label is inside it */
 .expense-list-controls__row {
     align-items: center;
     display: grid;

@@ -51,7 +51,7 @@ const Summary = () => {
     const summary = summarizeMonth(month, expenses, set?.amountCents ?? null);
     const money = useMoney();
     const amount = useAmount();
-    // What is left takes color and sign as the person allows (ADR-0028); without the sign, below zero keeps its minus
+    // What is left takes color and sign as the person allows; without the sign, below zero keeps its minus
     const left = summary.leftCents === null ? null : amount(summary.leftCents, undefined, { cues: true });
 
     const range = useMemo(() => ({ from: `${month}-01`, to: endOfMonth(`${month}-01`) }), [month]);

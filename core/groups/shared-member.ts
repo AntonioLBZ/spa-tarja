@@ -28,7 +28,7 @@ const resolverOf = (members: readonly SharedMember[]): Resolver => {
 };
 
 // The member an id stands for: the end of its chain of merges, or itself when it was never merged. The server merges a
-// placeholder only into a user, who is never merged, so the chain is one step (ADR-0014); a longer one is still followed,
+// placeholder only into a user, who is never merged, so the chain is one step; a longer one is still followed,
 // and a loop, a member merged into itself included, reads as the member of the loop that comes first in the group.
 const canonicalMember = (members: readonly SharedMember[], memberId: string): string => {
     const { mergedInto, resolved } = resolverOf(members);

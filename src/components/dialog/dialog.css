@@ -135,7 +135,7 @@
     }
 }
 
-/* The shadow they cast on what is under them (ADR-0018): full until the sheet is scrolled to its end. Where
+/* The shadow they cast on what is under them: full until the sheet is scrolled to its end. Where
    scroll-driven animations are missing it stays invisible, and so it does while nothing overflows */
 .dialog--sheet .dialog__actions::after {
     box-shadow: 0 calc(-1 * var(--size-1)) var(--size-3) var(--color-shadow);
@@ -165,7 +165,7 @@
 }
 
 /* A page takes the whole screen of a phone and comes up from below. Its title row, with the way back at its start and
-   the main action at its end, stays stuck to the top while the form scrolls under it (ADR-0026) */
+   the main action at its end, stays stuck to the top while the form scrolls under it */
 .dialog--page {
     --dialog-start: max(var(--size-4), env(safe-area-inset-left));
     --dialog-end-inline: max(var(--size-4), env(safe-area-inset-right));
@@ -215,7 +215,7 @@
     justify-content: flex-start;
 }
 
-/* The shadow the title row casts on what is scrolled under it (ADR-0018): nothing at the top, full after a short scroll.
+/* The shadow the title row casts on what is scrolled under it: nothing at the top, full after a short scroll.
    Where scroll-driven animations are missing it stays invisible, and so it does while nothing overflows */
 .dialog--page .dialog__head::after {
     box-shadow: var(--shadow-popup);

@@ -9,7 +9,7 @@
 }
 
 /* On a phone the title row takes the place of the header: Close at its start and the check that sends the form at its
-   end, stuck to the top over the safe area while the form scrolls under it, edge to edge (ADR-0026) */
+   end, stuck to the top over the safe area while the form scrolls under it, edge to edge */
 .add-expense__head {
     align-items: center;
     background: var(--color-bg-primary);
@@ -25,7 +25,7 @@
     z-index: 1;
 }
 
-/* The shadow the title row casts on what is scrolled under it (ADR-0018): nothing at the top, full after a short
+/* The shadow the title row casts on what is scrolled under it: nothing at the top, full after a short
    scroll. Where scroll-driven animations are missing it stays invisible */
 .add-expense__head::after {
     box-shadow: var(--shadow-popup);
@@ -120,7 +120,7 @@
         );
     }
 
-    /* The shadow it casts on what is under it (ADR-0018): full until the page is scrolled to its end. Where
+    /* The shadow it casts on what is under it: full until the page is scrolled to its end. Where
        scroll-driven animations are missing it stays invisible */
     .add-expense__foot::after {
         box-shadow: 0 calc(-1 * var(--size-1)) var(--size-3) var(--color-shadow);

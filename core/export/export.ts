@@ -171,7 +171,7 @@ const backupGroup = ({ group, entries }: BackupLedger): BackupGroup => {
     };
 };
 
-// Everything the person keeps, as it is stored and nothing derived, so that it can be restored from it (ADR-0001)
+// Everything the person keeps, as it is stored and nothing derived, so that it can be restored from it
 const buildBackup = (data: BackupData, now: Date): Backup => {
     return {
         app: BACKUP_APP,

@@ -70,7 +70,7 @@ interface Placing {
     done: (name: string | null) => void;
 }
 
-// Adding people by the search (ADR-0038), at once: a dummy by name, or one of the person's friends as a new member or,
+// Adding people by the search, at once: a dummy by name, or one of the person's friends as a new member or,
 // for the owner, in place of a dummy, who is merged into them. A member id is kept until somebody is added, so one sent
 // again after an answer that never came is the same; another press makes a new one.
 const AddPeople = (props: AddPersonProps) => {

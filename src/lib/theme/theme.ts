@@ -8,7 +8,7 @@ const DEFAULT_THEME: Theme = 'light';
 
 const STORAGE_KEY = 'tarja:theme';
 
-// How dark the dark theme is: a dark gray, or pure black (ADR-0047)
+// How dark the dark theme is: a dark gray, or pure black
 const DARK_TONES = ['standard', 'black'] as const;
 
 type DarkTone = (typeof DARK_TONES)[number];
@@ -59,7 +59,7 @@ const storeDarkTone = (tone: DarkTone): void => {
     }
 };
 
-// The app color was a choice once (ADR-0027); what an older version stored is removed
+// The app color was a choice once; what an older version stored is removed
 const forgetStoredAccent = (): void => {
     try {
         localStorage.removeItem('tarja:accent');
@@ -133,7 +133,7 @@ const revealOrigin = (): { x: number; y: number } => {
 // back to back
 let lastRevealAt = Number.NEGATIVE_INFINITY;
 
-// The new theme drifts in like ink from where the person pressed (ADR-0022). Where the browser can't, or with reduced
+// The new theme drifts in like ink from where the person pressed. Where the browser can't, or with reduced
 // motion, the colors fade instead, and so they do when a change comes before the last ink has had its time: it ends
 // the running one at once.
 const revealTheme = (update: () => void): void => {

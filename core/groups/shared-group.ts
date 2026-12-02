@@ -24,7 +24,7 @@ const MAX_GROUP_MEMBER_ROWS = 50;
 // Per user, the invitations that are still open: a link holds no place for anybody, so a person keeps only a few
 const MAX_OPEN_INVITATIONS = 5;
 
-// Per user, the open groups and friends pinned to the Expenses screen (ADR-0021)
+// Per user, the open groups and friends pinned to the Expenses screen
 const MAX_PINNED_GROUPS = 2;
 
 const SHARED_NAME_MAX_LENGTH = 40;

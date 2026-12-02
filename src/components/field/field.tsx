@@ -37,7 +37,7 @@ interface FieldClear {
     disabled?: boolean;
 }
 
-// The box of a field: at rest its bottom edge alone, the left one growing as it is used (ADR-0023)
+// The box of a field: at rest its bottom edge alone, the left one growing as it is used
 const FieldBox = (props: FieldBoxProps) => {
     const { label, icon, suffix, clear, children } = props;
     const boxClsx = clsx('field__box', {

@@ -45,7 +45,7 @@
 }
 
 /* A settlement is told apart from an expense: smaller and quiet, its amount neutral, and the icon of Settle up where
-   an expense has its category, so every icon lines up in one column (ADR-0030) */
+   an expense has its category, so every icon lines up in one column */
 .ledger-row--settlement .expense-item__body {
     color: var(--color-content-secondary);
     font-size: var(--font-size-s);

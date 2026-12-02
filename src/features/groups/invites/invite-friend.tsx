@@ -28,9 +28,9 @@ interface InviteFriendProps {
 // What takes the focus once a change of the links is done
 type Focus = { on: 'invite' } | { on: 'link'; id: string };
 
-// The section of the friends: a friend who uses the app is invited with a link made at once, with nobody behind it
-// (ADR-0014), from the heading (ADR-0038), and the links of the person that are still open are listed under it, to send
-// or revoke, before the friends
+// The section of the friends: a friend who uses the app is invited with a link made at once, with nobody behind it,
+// from the heading, and the links of the person that are still open are listed under it, to send or revoke, before
+// the friends
 const InviteFriend = (props: InviteFriendProps) => {
     const { title, disabled, children } = props;
     const t = useTranslations('groups');
