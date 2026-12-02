@@ -22,8 +22,8 @@ const sharesWithSomebody = (group: SharedGroup) => {
     return group.members.some((member) => member.id !== group.me && member.claimed && member.leftAt === null);
 };
 
-// Suggests turning notifications on, once per device, on the screen of an open group with somebody else in it, while the
-// browser has never been asked. Either answer, or a refusal of the browser's prompt, puts it away for good.
+// Suggests turning notifications on, once per device, on the screen of an open group with somebody else in it, while
+// the browser has never been asked. Either answer, or a refusal of the browser's prompt, puts it away for good.
 const PushSuggestion = (props: PushSuggestionProps) => {
     const { group } = props;
     const t = useTranslations('groups.pushSuggestion');

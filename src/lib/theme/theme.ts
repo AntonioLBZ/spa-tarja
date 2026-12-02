@@ -133,9 +133,9 @@ const revealOrigin = (): { x: number; y: number } => {
 // back to back
 let lastRevealAt = Number.NEGATIVE_INFINITY;
 
-// The new theme drifts in like ink from where the person pressed. Where the browser can't, or with reduced
-// motion, the colors fade instead, and so they do when a change comes before the last ink has had its time: it ends
-// the running one at once.
+// The new theme drifts in like ink from where the person pressed. Where the browser can't, or with reduced motion, the
+// colors fade instead, and so they do when a change comes before the last ink has had its time: it ends the running one
+// at once.
 const revealTheme = (update: () => void): void => {
     const duration = readDuration('--duration-reveal');
     const tooSoon = Date.now() - lastRevealAt < duration;

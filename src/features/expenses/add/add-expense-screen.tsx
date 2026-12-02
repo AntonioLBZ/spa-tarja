@@ -31,9 +31,9 @@ const isIn = (selector: string) => {
     }
 };
 
-// The form of an expense on a screen of its own. Every "+" starts a new, empty form, so leaving it drops
-// what was typed. Editing or duplicating an expense loads it into the same form, which a new key puts back
-// to adding once that is over. Leaving goes back to the screen it was opened from, else home.
+// The form of an expense on a screen of its own. Every "+" starts a new, empty form, so leaving it drops what was
+// typed. Editing or duplicating an expense loads it into the same form, which a new key puts back to adding once that
+// is over. Leaving goes back to the screen it was opened from, else home.
 const AddExpenseScreen = (props: AddExpenseScreenProps) => {
     const { startGroupId } = props;
     const t = useTranslations('expenses.form');
@@ -131,8 +131,8 @@ const AddExpenseScreen = (props: AddExpenseScreenProps) => {
 
     return (
         <section className="add-expense">
-            {/* The form's button stays in sight: at the end of the title row of a phone, which stays at the
-                top while the form scrolls under it, and stuck to the foot of the view from 40 rem */}
+            {/* The form's button stays in sight: at the end of the title row of a phone, which stays at the top while
+                the form scrolls under it, and stuck to the foot of the view from 40 rem */}
             <div className="add-expense__head">
                 {!wide && close}
                 <ScreenTitle className="add-expense__title">{title}</ScreenTitle>

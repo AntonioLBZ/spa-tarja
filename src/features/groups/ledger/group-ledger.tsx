@@ -307,8 +307,8 @@ const GroupLedger = (props: GroupLedgerProps) => {
 
     return (
         <section className="group-ledger">
-            {/* The order at the end of the row of the title, as tabs, and the button of the search and the
-                filters after it, so the screen grows no taller for them */}
+            {/* The order at the end of the row of the title, as tabs, and the button of the search and the filters
+                after it, so the screen grows no taller for them */}
             <div className="group-ledger__head">
                 <h2 ref={title} tabIndex={-1}>
                     {t('title')}

@@ -41,10 +41,10 @@ interface LedgerRowProps {
     focusRef?: RefCallback<HTMLElement>;
 }
 
-// An entry of the ledger as a line of the ticket, as an expense of the person's list is: its name, what it does to their
-// balance in the group with its cues, and under them who paid the whole, or that it is theirs alone or not theirs, and
-// pressing it opens who paid and each share, who wrote it last when it wasn't the person, and what can be done
-// to it.
+// An entry of the ledger as a line of the ticket, as an expense of the person's list is: its name, what it does to
+// their balance in the group with its cues, and under them who paid the whole, or that it is theirs alone or not
+// theirs, and pressing it opens who paid and each share, who wrote it last when it wasn't the person, and what can be
+// done to it.
 const LedgerRow = (props: LedgerRowProps) => {
     const { group, entry, pending, leaving, date, onEdit, onDuplicate, onDelete, focusRef } = props;
     const t = useTranslations('groups');

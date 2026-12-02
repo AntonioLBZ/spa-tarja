@@ -9,9 +9,9 @@
     margin: 0;
 }
 
-/* Closed it is its bottom edge. The left edge is drawn by ::before and grows as in a Button: half the height
-   on hover, the whole height while pressed and while open. The padding makes up for the edge it no longer has. Brought
-   into view (the add form's heading on Edit, a row taking the focus back), it keeps room for its focus ring */
+/* Closed it is its bottom edge. The left edge is drawn by ::before and grows as in a Button: half the height on hover,
+   the whole height while pressed and while open. The padding makes up for the edge it no longer has. Brought into view
+   (the add form's heading on Edit, a row taking the focus back), it keeps room for its focus ring */
 .disclosure__toggle {
     align-items: center;
     border-inline-start-width: 0;

@@ -11,8 +11,8 @@ import type { Outbox, PendingEntry } from './outbox';
 import type { LedgerEntry } from '@core/groups/shared-entry';
 import type { SharedGroup } from '@core/groups/shared-group';
 
-// What a group says no to for good about an entry: the group is gone or closed, the caller isn't in it, or
-// the entry can't be what it says
+// What a group says no to for good about an entry: the group is gone or closed, the caller isn't in it, or the entry
+// can't be what it says
 const PERMANENT = [400, 403, 404, 409, 422];
 
 // A group that refused a write as closed is read-only from then on. The answer doesn't say whether it was deleted or the
@@ -57,8 +57,8 @@ const pullGroup = async (client: QueryClient, groupId: string): Promise<GroupEnt
     const group = client.getQueryData<SharedGroup[]>(GROUPS_KEY)?.find((item) => item.id === groupId);
     // A closed group no longer changes: a pull that starts once it is known to be closed is the last one it needs
     const closed = Boolean(group?.closed);
-    // A first pull brings the whole history, which is told to nobody. A copy kept from before the mark of a
-    // pull existed counts as pulled once it has a cursor.
+    // A first pull brings the whole history, which is told to nobody. A copy kept from before the mark of a pull
+    // existed counts as pulled once it has a cursor.
     const held = known.pulled || known.cursor > 0 ? known.entries : undefined;
     const pulled: LedgerEntry[] = [];
 

@@ -26,8 +26,8 @@ const sideOf = (axis: 'x' | 'y', distance: number): SwipeSide => {
     return distance < 0 ? 'up' : 'down';
 };
 
-// A box that follows the finger and leaves past a third of its width or half its height. The drag keeps the
-// axis it went along first. `--swipe-x` and `--swipe-y` say where the finger has it.
+// A box that follows the finger and leaves past a third of its width or half its height. The drag keeps the axis it
+// went along first. `--swipe-x` and `--swipe-y` say where the finger has it.
 const useSwipeAway = (options: SwipeAwayOptions) => {
     const { sides, onAway, on = true } = options;
     const [shift, setShift] = useState<{ x: number; y: number } | null>(null);

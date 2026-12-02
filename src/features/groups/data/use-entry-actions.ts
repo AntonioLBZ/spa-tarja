@@ -26,8 +26,8 @@ const useEntryActions = () => {
 
         return {
             save,
-            // Deletes with no question asked; the deleted entry it answers is what Undo takes back. Later than the version
-            // it replaces, so a device whose clock runs behind still wins over it.
+            // Deletes with no question asked; the deleted entry it answers is what Undo takes back. Later than the
+            // version it replaces, so a device whose clock runs behind still wins over it.
             async remove(groupId: string, entry: SharedEntry): Promise<SharedEntry> {
                 const at = Math.max(Date.now(), entry.updatedAt + 1);
                 const deleted = { ...entry, updatedAt: at, deletedAt: at };

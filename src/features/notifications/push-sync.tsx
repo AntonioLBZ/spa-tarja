@@ -19,9 +19,9 @@ const isWorkerMessage = (data: unknown): data is WorkerMessage => {
     return data.type === 'open' && 'path' in data && isAppPath(data.path);
 };
 
-// Keeps the push of this device in step with the page: a push asks the groups again, so the watcher pulls
-// what moved and the banner tells it; a tap on a notification asks them too and opens its group; and the subscription is sent again when
-// the app opens and when the language changes
+// Keeps the push of this device in step with the page: a push asks the groups again, so the watcher pulls what moved
+// and the banner tells it; a tap on a notification asks them too and opens its group; and the subscription is sent
+// again when the app opens and when the language changes
 const PushSync = () => {
     const client = useQueryClient();
     const router = useRouter();

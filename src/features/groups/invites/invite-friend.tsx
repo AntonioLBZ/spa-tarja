@@ -29,8 +29,8 @@ interface InviteFriendProps {
 type Focus = { on: 'invite' } | { on: 'link'; id: string };
 
 // The section of the friends: a friend who uses the app is invited with a link made at once, with nobody behind it,
-// from the heading, and the links of the person that are still open are listed under it, to send or revoke, before
-// the friends
+// from the heading, and the links of the person that are still open are listed under it, to send or revoke, before the
+// friends
 const InviteFriend = (props: InviteFriendProps) => {
     const { title, disabled, children } = props;
     const t = useTranslations('groups');

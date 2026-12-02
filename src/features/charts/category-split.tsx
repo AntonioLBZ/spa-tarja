@@ -25,9 +25,9 @@ interface CategorySplitProps {
 }
 
 // What each category took: a row for each with its icon and name (the color alone says nothing), its amount and its
-// share, and under them a bar in its color as long as that share, which is the row's edge. The biggest comes first, and the ones
-// that took the same go in the order of the names that are read. Pressing a row picks its category, and pressing it again
-// lets go of it. The picked one stays at the end, at zero, when it took nothing.
+// share, and under them a bar in its color as long as that share, which is the row's edge. The biggest comes first, and
+// the ones that took the same go in the order of the names that are read. Pressing a row picks its category, and
+// pressing it again lets go of it. The picked one stays at the end, at zero, when it took nothing.
 const CategorySplit = (props: CategorySplitProps) => {
     const { totals, labelOf, styleOf, picked, onPick, onEmptied } = props;
     const t = useTranslations('charts');

@@ -330,8 +330,8 @@ const useSharedTail = (
             const out = draft.out.filter((id) => id !== memberId);
             setDraft({ ...draft, out: isIn ? out : [...out, memberId], saved: null });
         },
-        // The entry, with the group to write it in, while it can be saved. An edit keeps the id, the day it was made and
-        // the card of a payer who isn't the person, and is later than the version it replaces.
+        // The entry, with the group to write it in, while it can be saved. An edit keeps the id, the day it was made
+        // and the card of a payer who isn't the person, and is later than the version it replaces.
         entryOf: (head: SharedHead): { group: SharedGroup; entry: SharedEntry } | null => {
             if (!group || !valid || payer === null || shares === null) return null;
             const edited = source && !source.copy ? source.entry : null;

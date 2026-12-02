@@ -1,5 +1,5 @@
--- The push subscription of each device where a person turned notifications on: the address of the push
--- service, unique, the keys of the browser and the language the notifications are worded in
+-- The push subscription of each device where a person turned notifications on: the address of the push service, unique,
+-- the keys of the browser and the language the notifications are worded in
 CREATE TABLE push_subscriptions (
     id TEXT NOT NULL PRIMARY KEY,
     user_id TEXT NOT NULL REFERENCES "user" ("id") ON DELETE CASCADE,

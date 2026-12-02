@@ -25,8 +25,8 @@
     z-index: 1;
 }
 
-/* The shadow the title row casts on what is scrolled under it: nothing at the top, full after a short
-   scroll. Where scroll-driven animations are missing it stays invisible */
+/* The shadow the title row casts on what is scrolled under it: nothing at the top, full after a short scroll. Where
+   scroll-driven animations are missing it stays invisible */
 .add-expense__head::after {
     box-shadow: var(--shadow-popup);
     content: '';
@@ -120,8 +120,8 @@
         );
     }
 
-    /* The shadow it casts on what is under it: full until the page is scrolled to its end. Where
-       scroll-driven animations are missing it stays invisible */
+    /* The shadow it casts on what is under it: full until the page is scrolled to its end. Where scroll-driven
+       animations are missing it stays invisible */
     .add-expense__foot::after {
         box-shadow: 0 calc(-1 * var(--size-1)) var(--size-3) var(--color-shadow);
         content: '';

@@ -1,8 +1,8 @@
 import { useLayoutEffect, type RefObject } from 'react';
 
 // Marks a scroller with `data-overflow` while what it holds is taller than it. Kept by its size and the size of what it
-// holds, not by its scroll, so it is right again once a panel folds and nothing is left to scroll. Only while
-// `active`: reading a size makes the browser lay out the page, which a screen holding many closed sheets can't afford.
+// holds, not by its scroll, so it is right again once a panel folds and nothing is left to scroll. Only while `active`:
+// reading a size makes the browser lay out the page, which a screen holding many closed sheets can't afford.
 const useOverflowMark = (ref: RefObject<HTMLElement | null>, active = true) => {
     useLayoutEffect(() => {
         const scroller = ref.current;

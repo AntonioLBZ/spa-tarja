@@ -135,8 +135,8 @@
     }
 }
 
-/* The shadow they cast on what is under them: full until the sheet is scrolled to its end. Where
-   scroll-driven animations are missing it stays invisible, and so it does while nothing overflows */
+/* The shadow they cast on what is under them: full until the sheet is scrolled to its end. Where scroll-driven
+   animations are missing it stays invisible, and so it does while nothing overflows */
 .dialog--sheet .dialog__actions::after {
     box-shadow: 0 calc(-1 * var(--size-1)) var(--size-3) var(--color-shadow);
     content: '';
@@ -215,8 +215,8 @@
     justify-content: flex-start;
 }
 
-/* The shadow the title row casts on what is scrolled under it: nothing at the top, full after a short scroll.
-   Where scroll-driven animations are missing it stays invisible, and so it does while nothing overflows */
+/* The shadow the title row casts on what is scrolled under it: nothing at the top, full after a short scroll. Where
+   scroll-driven animations are missing it stays invisible, and so it does while nothing overflows */
 .dialog--page .dialog__head::after {
     box-shadow: var(--shadow-popup);
     content: '';

@@ -19,8 +19,8 @@ type DefaultCategoryId = (typeof DEFAULT_CATEGORY_IDS)[number];
 
 const FALLBACK_CATEGORY_ID = 'other' satisfies DefaultCategoryId;
 
-// What each default category looks like; fixed, unlike the custom ones. The palette has eight colors, so
-// related categories share one in pairs: the icon and the name tell them apart.
+// What each default category looks like; fixed, unlike the custom ones. The palette has eight colors, so related
+// categories share one in pairs: the icon and the name tell them apart.
 const DEFAULT_CATEGORY_STYLES: Record<DefaultCategoryId, CategoryStyle> = {
     food: { color: 'vermillion', icon: 'restaurant' },
     groceries: { color: 'green', icon: 'shopping_cart' },

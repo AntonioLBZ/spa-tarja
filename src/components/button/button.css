@@ -9,7 +9,7 @@ a.button:not(.button--ghost) {
 }
 
 /* At rest a box is its bottom edge. The left edge is drawn by ::before and grows with what the person does: half the
-   height on hover, the whole height while pressed, which is the L. A toggle that is on keeps it whole. */
+   height on hover, the whole height while pressed (an L with the bottom edge). A toggle that is on keeps it whole. */
 .button:not(.button--ghost) {
     border-inline-start-width: 0;
     position: relative;

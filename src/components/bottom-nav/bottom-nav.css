@@ -13,8 +13,8 @@
     view-transition-name: bottom-nav;
 }
 
-/* The shadow it casts on the content under it: full until the page is scrolled to its end. Where
-   scroll-driven animations are missing it stays invisible and the hairline is the only edge. */
+/* The shadow it casts on the content under it: full until the page is scrolled to its end. Where scroll-driven
+   animations are missing it stays invisible and the hairline is the only edge. */
 .bottom-nav::after {
     box-shadow: 0 calc(-1 * var(--size-1)) var(--size-3) var(--color-shadow);
     content: '';
