@@ -550,12 +550,12 @@
             "sentence": {
                 "with": "With <pick>{name}</pick>",
                 "withNone": "<pick>Choose who it's with</pick>",
-                "paid": "<pick>{name} paid</pick>",
-                "youPaid": "<pick>You paid</pick>",
+                "paid": "<pick>{name}</pick> paid",
+                "youPaid": "<pick>You</pick> paid",
                 "payerNone": "<pick>Choose who paid</pick>",
-                "equal": "{count, plural, =0 {among nobody} other {equally among #}}",
-                "percent": "{count, plural, =0 {among nobody} other {by percent among #}}",
-                "exact": "{count, plural, =0 {among nobody} other {by amounts among #}}",
+                "equal": "{count, plural, =0 {with nobody} other {equally}}",
+                "percent": "{count, plural, =0 {with nobody} other {by percent}}",
+                "exact": "{count, plural, =0 {with nobody} other {by amounts}}",
                 "withLabel": "Who it's with: {value}",
                 "payerLabel": "Who paid: {value}",
                 "splitLabel": "How it's split: {value}"

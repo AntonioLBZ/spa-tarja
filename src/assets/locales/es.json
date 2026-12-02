@@ -550,12 +550,12 @@
             "sentence": {
                 "with": "Con <pick>{name}</pick>",
                 "withNone": "<pick>Elige con quién</pick>",
-                "paid": "<pick>Pagó {name}</pick>",
-                "youPaid": "<pick>Pagaste tú</pick>",
+                "paid": "Pagó <pick>{name}</pick>",
+                "youPaid": "Pagaste <pick>tú</pick>",
                 "payerNone": "<pick>Elige quién pagó</pick>",
-                "equal": "{count, plural, =0 {entre nadie} other {a partes iguales entre #}}",
-                "percent": "{count, plural, =0 {entre nadie} other {por porcentajes entre #}}",
-                "exact": "{count, plural, =0 {entre nadie} other {por importes entre #}}",
+                "equal": "{count, plural, =0 {sin nadie} other {a partes iguales}}",
+                "percent": "{count, plural, =0 {sin nadie} other {por porcentajes}}",
+                "exact": "{count, plural, =0 {sin nadie} other {por importes}}",
                 "withLabel": "Con quién: {value}",
                 "payerLabel": "Quién pagó: {value}",
                 "splitLabel": "Cómo se reparte: {value}"

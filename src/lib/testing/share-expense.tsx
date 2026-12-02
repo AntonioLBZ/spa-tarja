@@ -72,11 +72,15 @@ const balance = () => {
     );
 };
 
-// What the part of the sentence that says who paid reads, whose name is null for the person
+// What the part of the sentence that says who paid reads, the words inside the pick alone, whose name is null for the
+// person
 const paidSaid = (name: string | null) => {
-    return name === null
-        ? t.markup('groups.share.sentence.youPaid', { pick: (chunks) => chunks })
-        : t.markup('groups.share.sentence.paid', { name, pick: (chunks) => chunks });
+    const marked = (chunks: string) => `\u0000${chunks}\u0000`;
+    const said =
+        name === null
+            ? t.markup('groups.share.sentence.youPaid', { pick: marked })
+            : t.markup('groups.share.sentence.paid', { name, pick: marked });
+    return said.split('\u0000')[1]!;
 };
 
 const forChoice = (name: string) => {

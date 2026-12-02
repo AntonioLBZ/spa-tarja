@@ -144,7 +144,7 @@ const Sentence = (props: SentenceProps) => {
 
     return (
         <div className="split-sentence">
-            <p className="split-sentence__line">
+            <p className="split-sentence__line split-sentence__line--with">
                 {t.rich('sentence.with', {
                     name: words.title,
                     pick: (chunks) =>
@@ -163,20 +163,24 @@ const Sentence = (props: SentenceProps) => {
                 })}
             </p>
             <p className="split-sentence__line">
-                {tail.payer === null
-                    ? t.rich('sentence.payerNone', { pick: payerPick })
-                    : tail.payerIsMe
-                      ? t.rich('sentence.youPaid', { pick: payerPick })
-                      : t.rich('sentence.paid', { name: words.nameOf(tail.payer), pick: payerPick })}
-                <span aria-hidden="true"> · </span>
-                <Pick
-                    label={t('sentence.splitLabel', { value: mode })}
-                    invalid={splitBad}
-                    describedBy={splitBad ? ids.split : undefined}
-                    onPick={() => tail.ask('split')}
-                >
-                    {mode}
-                </Pick>
+                <span className="split-sentence__part">
+                    {tail.payer === null
+                        ? t.rich('sentence.payerNone', { pick: payerPick })
+                        : tail.payerIsMe
+                          ? t.rich('sentence.youPaid', { pick: payerPick })
+                          : t.rich('sentence.paid', { name: words.nameOf(tail.payer), pick: payerPick })}
+                    <span aria-hidden="true">·</span>
+                </span>
+                <span className="split-sentence__part">
+                    <Pick
+                        label={t('sentence.splitLabel', { value: mode })}
+                        invalid={splitBad}
+                        describedBy={splitBad ? ids.split : undefined}
+                        onPick={() => tail.ask('split')}
+                    >
+                        {mode}
+                    </Pick>
+                </span>
             </p>
             {tail.payerGone && !tried && (
                 <p className="hint" id={ids.payer}>

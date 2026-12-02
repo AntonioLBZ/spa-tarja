@@ -152,9 +152,7 @@ describe('editing a shared expense', () => {
         expect(sentence?.querySelector('.split-sentence__line')?.textContent).toBe(
             t.markup('groups.share.sentence.with', { name: 'Trip', pick: (chunks) => chunks })
         );
-        expect(sentencePart('payer').textContent).toBe(
-            t.markup('groups.share.sentence.paid', { name: 'Bea', pick: (chunks) => chunks })
-        );
+        expect(sentencePart('payer').textContent).toBe('Bea');
         expect(sentencePart('split').textContent).toBe(t('groups.share.sentence.equal', { count: 3 }));
         expect(querySentencePart('with')).toBeNull();
     });
