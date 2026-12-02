@@ -22,6 +22,15 @@ interface AddExpenseScreenProps {
     startGroupId?: string;
 }
 
+// Whether something that matches the selector is in the page; false where the browser doesn't know the selector
+const isIn = (selector: string) => {
+    try {
+        return document.querySelector(selector) !== null;
+    } catch {
+        return false;
+    }
+};
+
 // The form of an expense on a screen of its own (ADR-0052). Every "+" starts a new, empty form, so leaving it drops
 // what was typed (ADR-0026). Editing or duplicating an expense loads it into the same form, which a new key puts back
 // to adding once that is over. Leaving goes back to the screen it was opened from, else home.
@@ -69,10 +78,12 @@ const AddExpenseScreen = (props: AddExpenseScreenProps) => {
         else void navigate({ to: '/' });
     };
 
-    // A dialog over the form keeps Escape for itself
+    // What is open over the form, or being typed into, keeps Escape for itself: a dialog, the list of a select, a
+    // composition of text
     const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-        if (event.key !== 'Escape' || event.defaultPrevented) return;
-        if (document.querySelector('dialog[open]')) return;
+        if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+        if (event.target instanceof Element && event.target.closest('select')) return;
+        if (isIn('dialog[open]') || isIn('select:open') || isIn(':popover-open')) return;
         leave();
     });
 

@@ -135,6 +135,33 @@ describe('the screen of the add form', () => {
         expect(amountIn(again).value).toBe('');
     });
 
+    it('keeps Escape in a list of the form for the list, which closes it and leaves the form open', async () => {
+        stubApi(createFakeApi().handler);
+        const app = renderApp();
+        const form = await openAddForm();
+        fireEvent.change(amountIn(form), { target: { value: '12' } });
+
+        const category = within(form).getByRole('combobox', { name: en.expenses.form.category });
+        fireEvent.keyDown(category, { key: 'Escape' });
+        fireEvent.keyDown(category.querySelector('option')!, { key: 'Escape' });
+
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(pathname(app)).toBe('/add');
+        expect(amountIn(form).value).toBe('12');
+    });
+
+    it('keeps Escape that cancels a composition of text for the composition', async () => {
+        stubApi(createFakeApi().handler);
+        const app = renderApp();
+        const form = await openAddForm();
+        const text = within(form).getByLabelText(en.expenses.form.text);
+
+        fireEvent.keyDown(text, { key: 'Escape', isComposing: true });
+
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(pathname(app)).toBe('/add');
+    });
+
     it('starts the form over on a second plus, in place', async () => {
         stubApi(createFakeApi().handler);
         const app = renderApp();

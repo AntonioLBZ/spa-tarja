@@ -250,6 +250,18 @@ describe('the sentence of the split', () => {
         expect(sentencePart('payer')).toBeDefined();
     });
 
+    it('Escape in a dialog of the split closes only the dialog, and leaves the form', async () => {
+        const { app } = await openHome([trip()]);
+        fireEvent.click(forChoice(form.forShared));
+        const dialog = openSplitDialog();
+
+        fireEvent.keyDown(within(dialog).getAllByRole('checkbox')[0]!, { key: 'Escape' });
+
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(app.router.state.location.pathname).toBe('/add');
+        expect(theForm()).toBeDefined();
+    });
+
     it('leaving closes an open split dialog', async () => {
         const { app } = await openHome([trip()]);
         fireEvent.click(forChoice(form.forShared));
