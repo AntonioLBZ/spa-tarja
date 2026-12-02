@@ -83,7 +83,7 @@ describe('the tabs of the Expenses screen', () => {
         expect(tab('Trip').getAttribute('aria-current')).toBe('page');
         expect(tab(en.expenses.list.title).getAttribute('aria-current')).toBeNull();
         await openAddForm();
-        expect(choicesOf('with').chosen).toBe('Trip');
+        expect(choicesOf('for').chosen).toBe('Trip');
     });
 
     it('start each group with its own search and filters, none carried over from the tab before', async () => {

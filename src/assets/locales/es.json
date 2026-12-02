@@ -27,9 +27,6 @@
             "moreOptions": "Más opciones",
             "today": "Hoy",
             "optionsSummary": "{date} · {payment}",
-            "for": "Para",
-            "forMe": "Solo yo",
-            "forShared": "Compartido",
             "payment": "Pago",
             "chargeDate": "Se carga el",
             "personal": "Tu parte",
@@ -546,8 +543,8 @@
         },
         "share": {
             "withMissing": "Elige con quién compartirlo.",
-            "none": "Aún no tienes grupos ni amigos. Crea un grupo o invita a un amigo desde la pestaña Grupos.",
             "sentence": {
+                "forMe": "Para <pick>mí</pick>",
                 "with": "Con <pick>{name}</pick>",
                 "withNone": "<pick>Elige con quién</pick>",
                 "paid": "Pagó <pick>{name}</pick>",
@@ -556,12 +553,13 @@
                 "equal": "{count, plural, =0 {sin nadie} other {a partes iguales}}",
                 "percent": "{count, plural, =0 {sin nadie} other {por porcentajes}}",
                 "exact": "{count, plural, =0 {sin nadie} other {por importes}}",
-                "withLabel": "Con quién: {value}",
+                "forLabel": "Para quién: {value}",
                 "payerLabel": "Quién pagó: {value}",
                 "splitLabel": "Cómo se reparte: {value}"
             },
             "dialogs": {
-                "with": "¿Con quién?",
+                "for": "¿Para quién?",
+                "justMe": "Solo yo",
                 "payer": "¿Quién pagó?",
                 "split": "Reparto",
                 "done": "Hecho",

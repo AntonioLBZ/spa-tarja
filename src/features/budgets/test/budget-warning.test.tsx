@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '@/assets/locales/en.json';
 import es from '@/assets/locales/es.json';
 import { BUDGETS_KEY, EXPENSES_KEY, GROUPS_KEY, INCOME_KEY, groupEntriesKey } from '@/lib/api';
-import { leaveAddForm, ensureAddForm, openAddForm } from '@/lib/testing/add-form';
+import { leaveAddForm, ensureAddForm, openAddForm, pickFor } from '@/lib/testing/add-form';
 import { createFakeApi } from '@/lib/testing/fake-api';
 import { person, sampleEntry, sampleGroup } from '@/lib/testing/groups';
 import { renderApp, stubApi } from '@/lib/testing/render-app';
@@ -222,7 +222,7 @@ describe('the warning after sharing an expense', () => {
     }
 
     function share(amount: string) {
-        fireEvent.click(screen.getByRole('radio', { name: en.expenses.form.forShared }));
+        pickFor('Trip');
         add(amount);
     }
 

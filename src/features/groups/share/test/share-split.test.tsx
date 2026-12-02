@@ -6,7 +6,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import es from '@/assets/locales/es.json';
 import { GROUPS_KEY } from '@/lib/api';
 import { randomSeed } from '@/lib/random';
-import { choicesOf, openAddForm, openSplitDialog, pickPayer, sentencePart } from '@/lib/testing/add-form';
+import {
+    choicesOf,
+    openAddForm,
+    openSplitDialog,
+    pickFor,
+    pickOf,
+    pickPayer,
+    sentencePart,
+} from '@/lib/testing/add-form';
 import { createFakeApi } from '@/lib/testing/fake-api';
 import { TEST_USER } from '@/lib/testing/fake-auth';
 import { seedFavouring } from '@/lib/testing/favouring-seed';
@@ -23,7 +31,6 @@ import {
     euros,
     field,
     fill,
-    forChoice,
     form,
     openHome,
     paidSaid,
@@ -57,7 +64,7 @@ afterEach(() => {
 describe('splitting equally', () => {
     it('gives each person who is in the amount divided, the cent left to the one the seed picks', async () => {
         await openHome([trip()]);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
 
         fill({ amount: '10' });
 
@@ -67,7 +74,7 @@ describe('splitting equally', () => {
 
     it('shows no amount for somebody who is in but whose part comes to nothing', async () => {
         await openHome([trip()]);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
 
         fill({ amount: '0.01' });
 
@@ -79,7 +86,7 @@ describe('splitting equally', () => {
         const group = trip();
         const { app } = await openHome([group]);
         onlineManager.setOnline(false);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
 
         fill({ amount: '10', text: 'Dinner' });
         fireEvent.click(addButton());
@@ -113,7 +120,7 @@ describe('splitting equally', () => {
         await openAddForm();
         expect(field(form.amount).value).toBe('');
         expect(field(form.text).value).toBe('');
-        expect(forChoice(form.forMe).checked).toBe(true);
+        expect(sentencePart('for').textContent).toBe(pickOf(share.sentence.forMe));
         expect(localStorage.getItem(`tarja:shared-with:${TEST_USER.id}`)).toBe(group.id);
     });
 
@@ -121,7 +128,7 @@ describe('splitting equally', () => {
         const group = trip();
         const { app } = await openHome([group]);
         onlineManager.setOnline(false);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fill({ amount: '10' });
 
         fireEvent.click(checkbox('Cris'));
@@ -139,7 +146,7 @@ describe('splitting equally', () => {
         const group = trip();
         const { app } = await openHome([group]);
         onlineManager.setOnline(false);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fill({ amount: '10' });
 
         pickPayer('Bea');
@@ -158,7 +165,7 @@ describe('splitting equally', () => {
 
     it('saves nothing and says so while nobody is in', async () => {
         await openHome([trip()]);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fill({ amount: '10' });
 
         for (const name of [you, 'Bea', 'Cris']) fireEvent.click(checkbox(name));
@@ -169,7 +176,7 @@ describe('splitting equally', () => {
 
     it('saves nothing and marks the amount while it is not one', async () => {
         await openHome([trip()]);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
 
         fill({ amount: 'ten' });
 
@@ -183,7 +190,7 @@ describe('splitting equally', () => {
         const dummy = person('Bruno', { claimed: false, leftAt: 1, mergedInto: bea.id });
         await openHome([trip({ members: [ana, bea, gone, dummy, cris] })]);
 
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
 
         expect(rows()).toEqual([you, 'Bea', 'Cris']);
         expect(choicesOf('payer').names).toEqual([you, 'Bea', 'Cris']);
@@ -198,7 +205,7 @@ describe('the cents left of an equal split', () => {
     ])('go to %s when the seed of the form picks them', async (_name, index) => {
         vi.mocked(randomSeed).mockReturnValue(seedFavouring(index));
         await openHome([trip()]);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
 
         fill({ amount: '10' });
 
@@ -208,7 +215,7 @@ describe('the cents left of an equal split', () => {
     it('stay on the same person as the form renders again and the amount and the description are typed', async () => {
         vi.mocked(randomSeed).mockReturnValue(seedFavouring(1));
         await openHome([trip()]);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
 
         fill({ amount: '10' });
         const first = rows();
@@ -231,7 +238,7 @@ describe('the cents left of an equal split', () => {
         for (const index of [0, 1, 2]) {
             vi.mocked(randomSeed).mockReturnValue(seedFavouring(index));
             await openHome([trip()]);
-            fireEvent.click(forChoice(form.forShared));
+            pickFor('Trip');
             fill({ amount: '10' });
             lucky.add(amountsShown().indexOf(334));
             cleanup();
@@ -247,7 +254,7 @@ describe('the cents left of an equal split', () => {
             .mockReturnValueOnce(seedFavouring(1));
         const { app } = await openHome([trip()]);
         onlineManager.setOnline(false);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fill({ amount: '10' });
         expect(amountsShown()).toEqual([333, 333, 334]);
 
@@ -261,7 +268,7 @@ describe('the cents left of an equal split', () => {
         ]);
         await waitFor(() => expect(document.querySelector('.add-expense')).toBeNull());
         await openAddForm();
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fill({ amount: '10' });
         expect(amountsShown()).toEqual([333, 334, 333]);
     });
@@ -269,7 +276,7 @@ describe('the cents left of an equal split', () => {
     it('stay on the same person when the mode changes from Equally to Percent and to Amounts', async () => {
         vi.mocked(randomSeed).mockReturnValue(seedFavouring(2));
         await openHome([trip()]);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fill({ amount: '10' });
 
         pickMode('percent');
@@ -286,7 +293,7 @@ describe('splitting by percent', () => {
         const group = trip();
         const { app } = await openHome([group]);
         onlineManager.setOnline(false);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fill({ amount: '10' });
 
         pickMode('percent');
@@ -308,7 +315,7 @@ describe('splitting by percent', () => {
     it('rounds each part down and gives the cents left to the biggest fractions', async () => {
         const { app } = await openHome([trip()]);
         onlineManager.setOnline(false);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fill({ amount: '0.10' });
         pickMode('percent');
 
@@ -327,7 +334,7 @@ describe('splitting by percent', () => {
 
     it('says what is left or over, and saves nothing until it adds up to 100', async () => {
         await openHome([trip()]);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fill({ amount: '10' });
         pickMode('percent');
 
@@ -350,7 +357,7 @@ describe('splitting by percent', () => {
 
     it('says so when a percentage is not one from 0 to 100', async () => {
         await openHome([trip()]);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fill({ amount: '10' });
         pickMode('percent');
 
@@ -370,8 +377,8 @@ describe('splitting by percent', () => {
         await screen.findByRole('button', { name: es.nav.add });
         await waitFor(() => expect(spanish.queryClient.getQueryState(GROUPS_KEY)?.status).toBe('success'));
         fireEvent.click(screen.getByRole('button', { name: es.nav.add }));
-        await screen.findByRole('radio', { name: es.expenses.form.forShared });
-        fireEvent.click(screen.getByRole('radio', { name: es.expenses.form.forShared }));
+        await screen.findByRole('form', { name: es.expenses.form.title });
+        pickFor('Trip');
         fireEvent.change(screen.getByLabelText(es.expenses.form.amount), { target: { value: '10' } });
         const dialog = openSplitDialog();
         fireEvent.click(within(dialog).getByRole('button', { name: es.groups.share.modes.percent }));
@@ -388,7 +395,7 @@ describe('splitting by percent', () => {
 
     it('keeps who is in, and starts again among them when somebody is left out', async () => {
         await openHome([trip()]);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fill({ amount: '10' });
         fireEvent.click(checkbox('Cris'));
 
@@ -405,7 +412,7 @@ describe('splitting by amount', () => {
     it('starts from the equal split and saves the amounts typed', async () => {
         const { app } = await openHome([trip()]);
         onlineManager.setOnline(false);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fill({ amount: '10' });
 
         pickMode('exact');
@@ -427,7 +434,7 @@ describe('splitting by amount', () => {
 
     it('says what is unassigned or over, marks it once Add is pressed, and saves nothing until it adds up', async () => {
         await openHome([trip()]);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fill({ amount: '10' });
         pickMode('exact');
 
@@ -454,7 +461,7 @@ describe('splitting by amount', () => {
 
     it('keeps who is in when the mode changes back to equal', async () => {
         await openHome([trip()]);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fill({ amount: '10' });
         fireEvent.click(checkbox('Bea'));
         pickMode('exact');
@@ -468,7 +475,7 @@ describe('splitting by amount', () => {
 describe('the split dialog', () => {
     it('is said in the sentence as it changes: who paid, and how it is split among how many', async () => {
         await openHome([trip()]);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
 
         expect(sentencePart('split').textContent).toBe(t('groups.share.sentence.equal', { count: 3 }));
         expect(screen.queryByRole('group', { name: share.people })).toBeNull();
@@ -483,7 +490,7 @@ describe('the split dialog', () => {
 
     it('stays closed on Add when what is to fix is in it, and marks the shares once opened', async () => {
         await openHome([trip()]);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fill({ amount: '10' });
         pickMode('exact');
         fireEvent.change(shareField('Cris', 'amountOf'), { target: { value: '1' } });
@@ -497,7 +504,7 @@ describe('the split dialog', () => {
 
     it("chooses how it is split by the sign of each mode, beside Who's in, the one in use pressed", async () => {
         await openHome([trip()]);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
 
         const modes = within(openSplitDialog()).getByRole('group', { name: share.mode });
         const buttons = within(modes).getAllByRole('button');
@@ -518,7 +525,7 @@ describe('the split dialog', () => {
 
     it('ends each percentage with its sign', async () => {
         await openHome([trip()]);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fill({ amount: '10' });
 
         pickMode('percent');

@@ -12,8 +12,8 @@
     overflow-wrap: break-word;
 }
 
-/* With and a long name stay on one row: the name breaks inside its grey */
-.split-sentence__line--with {
+/* For or With and a long name stay on one row: the name breaks inside its grey */
+.split-sentence__line--for {
     flex-wrap: nowrap;
 }
 

@@ -36,15 +36,15 @@ const openMoreOptions = (): void => {
 
 const DIALOGS = [en.groups.share.dialogs, es.groups.share.dialogs];
 
-type Part = 'with' | 'payer' | 'split';
+type Part = 'for' | 'payer' | 'split';
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const either = (texts: string[]) => new RegExp(`^(${texts.map(escape).join('|')})$`);
 
-// The open dialog of a choice of the split, With, Paid by or Split, if any; of the one given when there is one
+// The open dialog of a part of the sentence of the split, For, Paid by or Split, if any; of the one given when there is one
 const openChoiceDialog = (part?: Part): HTMLElement | null => {
-    const parts: Part[] = part ? [part] : ['with', 'payer', 'split'];
+    const parts: Part[] = part ? [part] : ['for', 'payer', 'split'];
     return screen.queryByRole('dialog', { name: either(DIALOGS.flatMap((words) => parts.map((key) => words[key]))) });
 };
 
@@ -62,6 +62,9 @@ const partName = (part: Part) => {
     const starts = [en, es].map((words) => escape(words.groups.share.sentence[key].split('{value}')[0]!));
     return new RegExp(`^(${starts.join('|')})`);
 };
+
+// The words a part of the sentence shows, as a message of the copy marks them
+const pickOf = (message: string): string => /<pick>(.*?)<\/pick>/.exec(message)?.[1] ?? '';
 
 // The part of the sentence of the split that opens a dialog, by the start of its name
 const sentencePart = (part: Part): HTMLElement => screen.getByRole('button', { name: partName(part) });
@@ -86,9 +89,14 @@ const tapChoice = (dialog: HTMLElement, name: string): void => {
     fireEvent.click(within(dialog).getByRole('radio', { name }).closest('label')!, { detail: 1 });
 };
 
-// Chooses who the shared expense is with, in its dialog
-const pickWith = (name: string): void => {
-    tapChoice(openPart('with'), name);
+// Chooses who the expense is for, in its dialog: Just me, or the name of a group or friend to share it in
+const pickFor = (name: string): void => {
+    tapChoice(openPart('for'), name);
+};
+
+// Makes the expense Just me, in the dialog of who it is for
+const pickMe = (): void => {
+    pickFor(en.groups.share.dialogs.justMe);
 };
 
 // Chooses who paid the shared expense, in its dialog
@@ -96,8 +104,8 @@ const pickPayer = (name: string): void => {
     tapChoice(openPart('payer'), name);
 };
 
-// The choices of the With or the Paid by dialog, in order, and the one chosen; the dialog is closed again after
-const choicesOf = (which: 'with' | 'payer'): { names: string[]; chosen: string } => {
+// The choices of the For or the Paid by dialog, in order, and the one chosen; the dialog is closed again after
+const choicesOf = (which: 'for' | 'payer'): { names: string[]; chosen: string } => {
     const dialog = openPart(which);
     const radios = within(dialog).getAllByRole<HTMLInputElement>('radio');
     const nameOf = (radio: HTMLInputElement) => radio.closest('label')?.textContent ?? '';
@@ -123,8 +131,10 @@ export {
     openChoiceDialog,
     openMoreOptions,
     openSplitDialog,
+    pickFor,
+    pickMe,
+    pickOf,
     pickPayer,
-    pickWith,
     querySentencePart,
     sentencePart,
     tapChoice,

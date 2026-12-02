@@ -1,7 +1,6 @@
-import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react';
+import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { useTranslations } from 'use-intl';
 
-import { ChoiceGroup } from '@/components/choice-group/choice-group';
 import { Disclosure } from '@/components/disclosure/disclosure';
 import { Field } from '@/components/field/field';
 import { Notice } from '@/components/notice/notice';
@@ -36,9 +35,6 @@ import type { SharedExpenseEntry } from '@core/groups/shared-expense';
 import type { SharedGroup } from '@core/groups/shared-group';
 
 import './expense-form.css';
-
-// Who the expense is for: the person alone, or shared in a group or with a friend
-type ForWhom = 'me' | 'shared';
 
 interface ExpenseFormProps {
     /** The id of the form, which the button that sends it names from the screen around it */
@@ -131,8 +127,8 @@ const entryFields = (group: SharedGroup, entry: SharedExpenseEntry, locale: stri
     };
 };
 
-// For comes first and chooses the tail; the head (amount, description, category, day) is common. Each tail keeps what was
-// typed in it while the form is open, so switching back and forth loses nothing.
+// The sentence comes first and says who it is for, which chooses the tail; the head (amount, description, category,
+// day) is common. Each tail keeps what was typed in it while the form is open, so switching back and forth loses nothing.
 const ExpenseForm = (props: ExpenseFormProps) => {
     const {
         id: formId,
@@ -157,7 +153,6 @@ const ExpenseForm = (props: ExpenseFormProps) => {
     const warn = useBudgetWarning();
     const failureWords = useFailureWords();
     const { options } = useCategoryOptions();
-    const id = useId();
 
     // A form edits or copies one expense for its whole life: a new one is mounted for another (AddExpenseScreen)
     const source = editing ?? copying;
@@ -168,13 +163,11 @@ const ExpenseForm = (props: ExpenseFormProps) => {
             ? entryFields(group, entry, locale, copyingEntry !== null)
             : startingFields(source && draftOf(source), locale, copying !== null)
     );
-    const startFor: ForWhom = group || startGroup ? 'shared' : 'me';
     const suggest = useSuggestCategory(source === null && entry === null);
     const [amount, setAmount] = useState(start.amount);
     const [text, setText] = useState(start.text);
     const [picked, setPicked] = useState<string | null>(null);
     const [date, setDate] = useState(start.date);
-    const [forWhom, setForWhom] = useState<ForWhom>(startFor);
     const [amountInvalid, setAmountInvalid] = useState(false);
     const [dateInvalid, setDateInvalid] = useState(false);
     // Add was pressed with something to fix: what was a quiet line while typing is said as an error until it is saved
@@ -193,8 +186,9 @@ const ExpenseForm = (props: ExpenseFormProps) => {
     const payment = usePayment(start, date);
     const personal = usePersonalTail(start, totalCents, date, payment.payment);
     const shared = useSharedTail(group, totalCents, payment, entrySource, startGroup?.id);
-    const isShared = forWhom === 'shared';
-    const showFor = !group && !editing;
+    const isShared = shared.isShared;
+    // An edit keeps an expense of one person as it is, and a person with no group or friend has nothing to choose
+    const showSentence = group !== undefined || (!editing && (shared.choices.length > 0 || isShared));
 
     // A new expense's category follows the description until the user picks one (the keywords, else the person's own
     // history); an edited one keeps what was saved, even an id with no category behind it any more, which shows as the
@@ -237,12 +231,6 @@ const ExpenseForm = (props: ExpenseFormProps) => {
         .filter(Boolean)
         .join(' · ');
 
-    // Shared with no group chosen yet asks who it is with (ADR-0034, ADR-0052)
-    const pickFor = (value: ForWhom) => {
-        setForWhom(value);
-        if (value === 'shared' && !shared.group && shared.choices.length > 0) shared.ask('with');
-    };
-
     const resetForm = () => {
         setAmount('');
         setText('');
@@ -250,7 +238,6 @@ const ExpenseForm = (props: ExpenseFormProps) => {
         payment.reset();
         personal.reset();
         shared.reset();
-        setForWhom(startFor);
         setTried(false);
         setOptionsOpen(false);
     };
@@ -350,21 +337,7 @@ const ExpenseForm = (props: ExpenseFormProps) => {
                 noValidate
                 onSubmit={(event) => void handleSubmit(event)}
             >
-                {/* An edit keeps an expense of one person as it is */}
-                {showFor && (
-                    <ChoiceGroup
-                        tabs
-                        legend={t('for')}
-                        name={`${id}-for`}
-                        options={[
-                            { value: 'me', label: t('forMe') },
-                            { value: 'shared', label: t('forShared') },
-                        ]}
-                        value={forWhom}
-                        onChange={pickFor}
-                    />
-                )}
-                {isShared && <SplitSentence tail={shared} fixed={group !== undefined} tried={tried} />}
+                {showSentence && <SplitSentence tail={shared} fixed={group !== undefined} tried={tried} />}
 
                 <Field
                     label={t('amount')}
@@ -446,7 +419,7 @@ const ExpenseForm = (props: ExpenseFormProps) => {
                     </Notice>
                 )}
             </form>
-            {isShared && <SplitDialogs tail={shared} tried={tried} />}
+            {showSentence && <SplitDialogs tail={shared} tried={tried} />}
         </>
     );
 };

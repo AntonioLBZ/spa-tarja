@@ -40,7 +40,7 @@ import './shared-tail.css';
 // The shared tail as the form holds it while it is open. The group and who is out are ids, which may stop naming
 // somebody who can take part: then they read as where the form starts. A payer who stops being there is not replaced.
 interface SharedDraft {
-    // Picked in With; null is the one used last
+    // Picked in For; null is none
     groupId: string | null;
     // Null is the person
     paidBy: string | null;
@@ -93,8 +93,8 @@ interface SharedPaymentProps {
 
 type SharedTailState = ReturnType<typeof useSharedTail>;
 
-// A part of the sentence of the split, each with a dialog of its own (ADR-0052)
-type SplitPart = 'with' | 'payer' | 'split';
+// A part of the sentence of the split, each with a dialog of its own (ADR-0052, ADR-0053)
+type SplitPart = 'for' | 'payer' | 'split';
 
 // Why the shares can't be saved yet. `left` is what is left to assign, or over it when negative: hundredths of a percent
 // by percent, cents by amount.
@@ -186,9 +186,9 @@ const openChoices = (groups: readonly SharedGroup[]): SharedGroup[] => {
     return groupsFirst(groups.filter((group) => group.closed === null));
 };
 
-// The tail of a shared expense: the group or friend, who paid and how it is split, in cents. Given a group, it is
-// shared there; otherwise in one of the person's open groups and friends. Given an entry of that group too, it starts
-// from it.
+// The tail of a shared expense: whether the expense is shared at all, the group or friend, who paid and how it is split,
+// in cents. Given a group, it is shared there; otherwise in one of the person's open groups and friends, from the one
+// it starts in, if any, else Just me. Given an entry of that group too, it starts from it.
 const useSharedTail = (
     fixed: SharedGroup | undefined,
     totalCents: number | null,
@@ -201,11 +201,12 @@ const useSharedTail = (
     const [initial] = useState<SharedDraft>(() =>
         fixed && source
             ? draftOfEntry(fixed, source.entry, source.copy, locale)
-            : startGroupId
-              ? { ...START, groupId: startGroupId }
-              : START
+            : { ...START, groupId: fixed?.id ?? startGroupId ?? null }
     );
     const [draft, setDraft] = useState<SharedDraft>(initial);
+    const startsShared = initial.groupId !== null;
+    // Shared, or Just me, as the first part of the sentence says
+    const [isShared, setShared] = useState(startsShared);
     // The part of the sentence of the split whose dialog is open, if any
     const [asking, setAsking] = useState<SplitPart | null>(null);
     // Picks who gets the cents left of an equal split: drawn once per expense, so the amounts don't move as it is typed
@@ -214,11 +215,8 @@ const useSharedTail = (
     const [remembered] = useState(() => readSharedWith(user.id));
     const choices = useMemo(() => (fixed ? [fixed] : openChoices(groups)), [fixed, groups]);
 
-    // The one picked, else the one used last, else the only one; with more and none of those, none is guessed (ADR-0034)
-    const group =
-        choices.find((item) => item.id === draft.groupId) ??
-        choices.find((item) => item.id === remembered) ??
-        (choices.length === 1 ? choices[0] : undefined);
+    // The one picked, never guessed: none when it closed while the form is open (ADR-0053)
+    const group = choices.find((item) => item.id === draft.groupId);
     // Those who can take part: a member who left, or was merged, can't
     const present = group?.members.filter((member) => member.leftAt === null) ?? [];
     const me = group?.me ?? null;
@@ -287,8 +285,11 @@ const useSharedTail = (
     });
 
     return {
+        isShared,
         choices,
         group,
+        // The group or friend used last on the device, while it is still one to choose
+        lastUsed: choices.some((item) => item.id === remembered) ? remembered : null,
         people,
         payer,
         payerGone,
@@ -303,8 +304,15 @@ const useSharedTail = (
         ask: setAsking,
         // The day the payer's card charges it; only the payer says how they paid
         chargeDate: payerIsMe ? payment.chargeDate : null,
+        // Shared in a group: the one it was in keeps what was typed for it
         pickGroup: (groupId: string) => {
-            setDraft({ ...START, mode: draft.mode, groupId });
+            if (groupId !== group?.id) setDraft({ ...START, mode: draft.mode, groupId });
+            setShared(true);
+            setAsking(null);
+        },
+        // Just me: the shared tail is kept, out of sight, for a way back
+        pickMe: () => {
+            setShared(false);
             setAsking(null);
         },
         // Somebody else pays now: only the payer says how they paid
@@ -350,6 +358,7 @@ const useSharedTail = (
         // Back to where it starts, in the same group, for a new expense with a seed of its own
         reset: () => {
             setDraft({ ...START, groupId: group?.id ?? null });
+            setShared(startsShared);
             setSeed(randomSeed());
             setAsking(null);
         },

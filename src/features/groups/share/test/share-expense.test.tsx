@@ -7,7 +7,17 @@ import es from '@/assets/locales/es.json';
 import { GROUPS_KEY, groupEntriesKey } from '@/lib/api';
 import { rememberSharedWith } from '@/lib/offline';
 import { randomSeed } from '@/lib/random';
-import { choicesOf, openAddForm, pickPayer, pickWith, querySentencePart, sentencePart } from '@/lib/testing/add-form';
+import {
+    choicesOf,
+    openAddForm,
+    openChoiceDialog,
+    pickFor,
+    pickMe,
+    pickOf,
+    pickPayer,
+    querySentencePart,
+    sentencePart,
+} from '@/lib/testing/add-form';
 import { createFakeApi } from '@/lib/testing/fake-api';
 import { TEST_USER, createFakeAuth } from '@/lib/testing/fake-auth';
 import { seedFavouring } from '@/lib/testing/favouring-seed';
@@ -25,7 +35,6 @@ import {
     euros,
     field,
     fill,
-    forChoice,
     form,
     friend,
     openGroup,
@@ -56,23 +65,43 @@ afterEach(() => {
     vi.mocked(randomSeed).mockReset();
 });
 
-describe('the choice For', () => {
-    it('starts on Just me, and Shared asks who with, who paid and who is in', async () => {
-        const group = trip();
-        await openHome([group]);
+describe('who it is for', () => {
+    const me = pickOf(share.sentence.forMe);
+    const justMe = share.dialogs.justMe;
 
-        expect(forChoice(form.forMe).checked).toBe(true);
+    it('starts personal with "For me" and no tabs', async () => {
+        await openHome([trip()]);
+
+        expect(within(theForm()).queryAllByRole('radio')).toEqual([]);
+        expect(sentencePart('for').textContent).toBe(me);
+        expect(sentencePart('for').getAttribute('aria-label')).toBe(t('groups.share.sentence.forLabel', { value: me }));
+        expect(querySentencePart('payer')).toBeNull();
         expect(screen.queryByRole('group', { name: share.people })).toBeNull();
-        fireEvent.click(forChoice(form.forShared));
+        expect(choicesOf('for')).toEqual({ names: [justMe, 'Trip'], chosen: justMe });
+    });
 
-        expect(choicesOf('with').chosen).toBe('Trip');
+    it('picking a group in "Who is it for?" shares it', async () => {
+        const group = trip();
+        const { app } = await openHome([group]);
+        onlineManager.setOnline(false);
+
+        pickFor('Trip');
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(sentencePart('for').textContent).toBe('Trip');
+        expect(choicesOf('for').chosen).toBe('Trip');
         expect(choicesOf('payer').chosen).toBe(you);
         expect(choicesOf('payer').names).toEqual([you, 'Bea', 'Cris']);
         expect(rows()).toEqual([you, 'Bea', 'Cris']);
         expect([you, 'Bea', 'Cris'].map((name) => checkbox(name).checked)).toEqual([true, true, true]);
+        fill({ amount: '30', text: 'Dinner' });
+        fireEvent.click(addButton());
+        await waitFor(() => expect(app.groupOutbox.getState().pending).toHaveLength(1));
+        expect(app.groupOutbox.getState().pending[0]).toMatchObject({ groupId: group.id, amountCents: 3000 });
+        expect(app.outbox.getState().pending).toEqual([]);
     });
 
-    it('offers the open groups first and then the friends, and none that is closed', async () => {
+    it('offers Just me, then the open groups and then the friends, and none that is closed', async () => {
         await openHome([
             friend('Dani'),
             trip(),
@@ -80,12 +109,47 @@ describe('the choice For', () => {
             friend('Eva', { closed: 'left' }),
         ]);
 
-        fireEvent.click(forChoice(form.forShared));
-
-        expect(choicesOf('with').names).toEqual(['Trip', 'Dani']);
+        expect(choicesOf('for').names).toEqual([justMe, 'Trip', 'Dani']);
     });
 
-    it('chooses no group for another user of the device, who never shared with the last one, and asks who with', async () => {
+    it('picking Just me from shared goes back to the personal form, keeping what was typed in each', async () => {
+        await openHome([trip()]);
+        fill({ amount: '30', text: 'Dinner' });
+        pickOption(form.installments, t('expenses.form.installmentsOption', { count: 3 }));
+
+        pickFor('Trip');
+        fireEvent.click(checkbox('Bea'));
+        pickMe();
+
+        expect(sentencePart('for').textContent).toBe(me);
+        expect(querySentencePart('payer')).toBeNull();
+        expect(field(form.amount).value).toBe('30');
+        expect(field(form.text).value).toBe('Dinner');
+        expect(chosenOption(form.installments)).toBe(t('expenses.form.installmentsOption', { count: 3 }));
+        pickFor('Trip');
+        expect(checkbox('Bea').checked).toBe(false);
+    });
+
+    it('the dialog starts on the group used last while it is Just me, and Enter shares it there', async () => {
+        const dani = friend('Dani');
+        rememberSharedWith(TEST_USER.id, dani.id);
+        await openHome([trip(), dani]);
+
+        fireEvent.click(sentencePart('for'));
+        const dialog = openChoiceDialog('for')!;
+
+        expect(document.activeElement).toBe(within(dialog).getByRole('radio', { name: 'Dani' }));
+        expect((within(dialog).getByRole('radio', { name: justMe }) as HTMLInputElement).checked).toBe(true);
+        fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
+        expect(openChoiceDialog()).toBeNull();
+        expect(sentencePart('for').textContent).toBe('Dani');
+        expect(rows()).toEqual([you, 'Dani']);
+        pickFor('Trip');
+        fireEvent.click(sentencePart('for'));
+        expect(document.activeElement).toBe(within(openChoiceDialog('for')!).getByRole('radio', { name: 'Trip' }));
+    });
+
+    it('starts on Just me for another user of the device, who never shared with the last one', async () => {
         const dani = friend('Dani');
         rememberSharedWith(TEST_USER.id, dani.id);
         stubApi(createFakeApi({ groups: [trip(), dani] }).handler);
@@ -95,112 +159,77 @@ describe('the choice For', () => {
         await waitFor(() => expect(app.queryClient.getQueryState(GROUPS_KEY)?.status).toBe('success'));
         await openAddForm();
 
-        fireEvent.click(forChoice(form.forShared));
+        fireEvent.click(sentencePart('for'));
 
-        expect(screen.getByRole('dialog', { name: share.dialogs.with })).toBeDefined();
-        expect(choicesOf('with').chosen).toBe('');
-        expect(sentencePart('with').textContent).toBe(
-            t.markup('groups.share.sentence.withNone', { pick: (chunks) => chunks })
-        );
-        expect(sentencePart('with').getAttribute('aria-label')).toContain(sentencePart('with').textContent);
-        expect(querySentencePart('payer')).toBeNull();
-        expect(screen.queryByRole('group', { name: share.people })).toBeNull();
+        expect(document.activeElement).toBe(within(openChoiceDialog('for')!).getByRole('radio', { name: justMe }));
         expect(localStorage.getItem(`tarja:shared-with:${other.id}`)).toBeNull();
     });
 
-    it('marks With on Add while no group is chosen, without opening its dialog', async () => {
-        await openHome([trip(), friend('Dani')]);
-        fireEvent.click(forChoice(form.forShared));
+    it('marks the part on Add when the group it was shared in closes, without opening its dialog', async () => {
+        const dani = friend('Dani');
+        const { app } = await openHome([trip(), dani]);
+        pickFor('Dani');
         fill({ amount: '10' });
 
+        act(() => app.queryClient.setQueryData(GROUPS_KEY, [trip(), { ...dani, closed: 'deleted' }]));
+        await waitFor(() => expect(sentencePart('for').textContent).toBe(pickOf(share.sentence.withNone)));
+        expect(sentencePart('for').getAttribute('aria-label')).toContain(sentencePart('for').textContent);
+        expect(querySentencePart('payer')).toBeNull();
         await addIsRefused();
 
         expect(screen.queryByRole('dialog')).toBeNull();
-        expect(sentencePart('with').getAttribute('aria-invalid')).toBe('true');
+        expect(sentencePart('for').getAttribute('aria-invalid')).toBe('true');
         expect(screen.getByText(share.withMissing)).toBeDefined();
-        expect(document.activeElement).toBe(sentencePart('with'));
+        expect(document.activeElement).toBe(sentencePart('for'));
 
-        pickWith('Dani');
+        pickFor('Trip');
 
-        expect(sentencePart('with').getAttribute('aria-invalid')).toBe('false');
+        expect(sentencePart('for').getAttribute('aria-invalid')).toBe('false');
         expect(screen.queryByText(share.withMissing)).toBeNull();
-        expect(choicesOf('with').names).toEqual(['Trip', 'Dani']);
-        expect(rows()).toEqual([`${you}${euros(500)}`, `Dani${euros(500)}`]);
+        expect(choicesOf('for').names).toEqual([justMe, 'Trip']);
     });
 
-    it('puts For first, as tabs above the amount, and the sentence of the split under them, With first', async () => {
+    it('puts the sentence first, above the amount, For before who paid', async () => {
         await openHome([trip(), friend('Dani')]);
-        const dialog = screen.getByRole('form', { name: form.title });
         const follows = (first: Element, second: Element) =>
             (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
-        const tabs = within(dialog).getByRole('group', { name: form.for });
-        expect(
-            within(tabs)
-                .getAllByRole('radio')
-                .map((radio) => radio.closest('label')?.textContent)
-        ).toEqual([form.forMe, form.forShared]);
-        expect(follows(tabs, field(form.amount))).toBe(true);
-        fireEvent.click(forChoice(form.forShared));
-        pickWith('Trip');
+        expect(follows(sentencePart('for'), field(form.amount))).toBe(true);
+        pickFor('Trip');
 
-        expect(follows(tabs, sentencePart('with'))).toBe(true);
-        expect(follows(sentencePart('with'), sentencePart('payer'))).toBe(true);
+        expect(follows(sentencePart('for'), sentencePart('payer'))).toBe(true);
         expect(follows(sentencePart('split'), field(form.amount))).toBe(true);
     });
 
     it('lists the person first in Paid by and in Who is in, the others in the order of the group', async () => {
         await openHome([trip({ members: [bea, ana, cris] })]);
 
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
 
         expect(choicesOf('payer').names).toEqual([you, 'Bea', 'Cris']);
         expect(rows()).toEqual([you, 'Bea', 'Cris']);
     });
 
-    it('starts With on the group used last on this device', async () => {
-        const dani = friend('Dani');
-        localStorage.setItem(`tarja:shared-with:${TEST_USER.id}`, dani.id);
-        await openHome([trip(), dani]);
+    it.each([
+        ['no group or friend', []],
+        ['only closed ones', [sampleGroup({ closed: 'deleted' })]],
+    ] as const)('shows no sentence with %s, and adds a personal expense', async (_, groups) => {
+        const { app } = await openHome([...groups]);
+        onlineManager.setOnline(false);
 
-        fireEvent.click(forChoice(form.forShared));
-
-        expect(choicesOf('with').chosen).toBe('Dani');
-        expect(rows()).toEqual([you, 'Dani']);
-    });
-
-    it('keeps the head and what was typed in the other tail when it switches', async () => {
-        await openHome([trip()]);
-        fill({ amount: '30', text: 'Dinner' });
-        pickOption(form.installments, t('expenses.form.installmentsOption', { count: 3 }));
-
-        fireEvent.click(forChoice(form.forShared));
-        fireEvent.click(checkbox('Bea'));
-        fireEvent.click(forChoice(form.forMe));
-
-        expect(field(form.amount).value).toBe('30');
-        expect(field(form.text).value).toBe('Dinner');
-        expect(chosenOption(form.installments)).toBe(t('expenses.form.installmentsOption', { count: 3 }));
-        fireEvent.click(forChoice(form.forShared));
-        expect(checkbox('Bea').checked).toBe(false);
-    });
-
-    it('says how to share when there is no open group or friend', async () => {
-        await openHome([sampleGroup({ closed: 'deleted' })]);
-
-        fireEvent.click(forChoice(form.forShared));
-
-        expect(screen.getByText(share.none)).toBeDefined();
-        expect(querySentencePart('with')).toBeNull();
+        expect(querySentencePart('for')).toBeNull();
         fill({ amount: '10' });
-        await addIsRefused();
+        fireEvent.click(addButton());
+
+        await waitFor(() => expect(app.outbox.getState().pending).toHaveLength(1));
+        expect(app.groupOutbox.getState().pending).toEqual([]);
     });
 });
 
 describe("naming the person in Paid by and Who's in", () => {
     it('lists them as their name and (You), with the label of their share the same', async () => {
         await openHome([trip()]);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fill({ amount: '10' });
 
         expect(you).toBe('Ana (You)');
@@ -216,7 +245,7 @@ describe("naming the person in Paid by and Who's in", () => {
         const first = person('Ana', { role: 'owner' });
         const second = person('Ana');
         await openHome([trip({ members: [first, second, cris], me: second.id })]);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
 
         expect(choicesOf('payer').names).toEqual(['Ana (2) (You)', 'Ana', 'Cris']);
         expect(choicesOf('payer').chosen).toBe('Ana (2) (You)');
@@ -231,8 +260,8 @@ describe("naming the person in Paid by and Who's in", () => {
         await screen.findByRole('button', { name: es.nav.add });
         await waitFor(() => expect(spanish.queryClient.getQueryState(GROUPS_KEY)?.status).toBe('success'));
         fireEvent.click(screen.getByRole('button', { name: es.nav.add }));
-        await screen.findByRole('radio', { name: es.expenses.form.forShared });
-        fireEvent.click(screen.getByRole('radio', { name: es.expenses.form.forShared }));
+        await screen.findByRole('form', { name: es.expenses.form.title });
+        pickFor('Trip');
 
         expect(choicesOf('payer').chosen).toBe('Ana (Tú)');
         expect(choicesOf('payer').names).toEqual(['Ana (Tú)', 'Bea', 'Cris']);
@@ -243,7 +272,7 @@ describe('saving', () => {
     it('saves once on a double tap', async () => {
         const { app } = await openHome([trip()]);
         onlineManager.setOnline(false);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fill({ amount: '10' });
 
         fireEvent.click(addButton());
@@ -256,14 +285,14 @@ describe('saving', () => {
     it('keeps the form and says so when the device cannot keep the expense', async () => {
         const { app } = await openHome([trip()]);
         vi.spyOn(app.groupOutbox, 'put').mockRejectedValueOnce(new Error('Storage is full'));
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fill({ amount: '10', text: 'Dinner' });
 
         fireEvent.click(addButton());
 
         expect((await screen.findByRole('alert')).textContent).toBe(form.saveFailed);
         expect(field(form.amount).value).toBe('10');
-        expect(forChoice(form.forShared).checked).toBe(true);
+        expect(sentencePart('for').textContent).toBe('Trip');
         expect(addButton().disabled).toBe(false);
     });
 });
@@ -274,7 +303,7 @@ describe('how you paid', () => {
     it('is asked while you pay, and a card saves the day it is charged', async () => {
         const { app } = await openHome([trip()]);
         onlineManager.setOnline(false);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fill({ amount: '10' });
 
         expect(chosenOption(share.howYouPaid)).toBe(en.expenses.payment.direct);
@@ -293,7 +322,7 @@ describe('how you paid', () => {
 
     it('is left out when somebody else pays, and is back to Now when you do again', async () => {
         await openHome([trip()]);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         pickOption(share.howYouPaid, en.expenses.payment.voucher);
 
         pickPayer('Bea');
@@ -308,11 +337,11 @@ describe('how you paid', () => {
         const { app } = await openHome([trip()]);
         onlineManager.setOnline(false);
         fill({ amount: '10' });
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         pickPayer('Bea');
-        fireEvent.click(forChoice(form.forMe));
+        pickMe();
         pickOption(form.payment, en.expenses.payment.credit);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
 
         fireEvent.click(addButton());
 
@@ -329,7 +358,7 @@ describe('how you paid', () => {
         ['a restaurant card', 'voucher'],
     ] as const)('needs you in the split to pay with %s', async (_, payment) => {
         await openHome([trip()]);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fill({ amount: '10' });
         pickOption(share.howYouPaid, en.expenses.payment[payment]);
 
@@ -341,7 +370,7 @@ describe('how you paid', () => {
 
     it('refuses a charge before the day of the expense, as for an expense of one person', async () => {
         const { app } = await openHome([trip()]);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fill({ amount: '10' });
         pickOption(share.howYouPaid, en.expenses.payment.credit);
 
@@ -361,7 +390,7 @@ describe('the category of a shared expense', () => {
 
         const { other, ...rest } = en.categories;
         expect(optionNames(form.category)).toEqual([other, ...Object.values(rest), 'Kids']);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         expect(optionNames(form.category)).toEqual([other, ...Object.values(rest)]);
     });
 
@@ -371,13 +400,13 @@ describe('the category of a shared expense', () => {
         fill({ amount: '10', text: 'Dinner' });
         pickOption(form.category, 'Kids');
 
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
 
         expect(chosenOption(form.category)).toBe(en.categories.food);
         expect(screen.getByText(form.customShared)).toBeDefined();
-        fireEvent.click(forChoice(form.forMe));
+        pickMe();
         expect(chosenOption(form.category)).toBe('Kids');
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fireEvent.click(addButton());
         await waitFor(() => expect(app.groupOutbox.getState().pending).toHaveLength(1));
         expect(app.groupOutbox.getState().pending[0]!.categoryId).toBe('food');
@@ -387,14 +416,14 @@ describe('the category of a shared expense', () => {
         await openHome([trip()], { categories: [kids] });
         pickOption(form.category, 'Kids');
 
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
 
         expect(chosenOption(form.category)).toBe(en.categories.other);
     });
 
     it('is still suggested from the description', async () => {
         await openHome([trip()]);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
 
         fill({ amount: '10', text: 'Dinner' });
 
@@ -409,8 +438,8 @@ describe('on the screen of a group', () => {
 
         await openAddForm();
 
-        expect(forChoice(form.forShared).checked).toBe(true);
-        expect(choicesOf('with').chosen).toBe('Trip');
+        expect(sentencePart('for').textContent).toBe('Trip');
+        expect(choicesOf('for').chosen).toBe('Trip');
         expect(choicesOf('payer').chosen).toBe(you);
         expect(rows()).toEqual([you, 'Bea', 'Cris']);
     });
@@ -465,7 +494,7 @@ describe('a group that closes while the form is open', () => {
     it('keeps the expense off the device and says why', async () => {
         const group = trip();
         const { app } = await openHome([group]);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fill({ amount: '10' });
 
         app.queryClient.setQueryData(GROUPS_KEY, [{ ...group, closed: 'deleted' }]);
@@ -473,31 +502,25 @@ describe('a group that closes while the form is open', () => {
 
         expect((await screen.findByRole('alert')).textContent).toBe(en.groups.failure.readOnly);
         expect(app.groupOutbox.getState().pending).toEqual([]);
-        await waitFor(() => expect(screen.getByText(share.none)).toBeDefined());
+        await waitFor(() => expect(sentencePart('for').textContent).toBe(pickOf(share.sentence.withNone)));
     });
 });
 
 describe('making a friend from the form', () => {
-    it('is not offered: With lists only the groups and friends there are', async () => {
+    it('is not offered: For lists only the groups and friends there are', async () => {
         await openHome([trip(), friend('Dani')]);
-        fireEvent.click(forChoice(form.forShared));
 
-        expect(choicesOf('with').names).toEqual(['Trip', 'Dani']);
+        expect(choicesOf('for').names).toEqual([share.dialogs.justMe, 'Trip', 'Dani']);
         expect(screen.queryByLabelText(/their name/i)).toBeNull();
         expect(screen.queryByRole('button', { name: /add the friend/i })).toBeNull();
     });
 
-    it('is not offered either with no group or friend yet, where the hint says where to make one', async () => {
+    it('is not offered either with no group or friend yet', async () => {
         await openHome([]);
-        fireEvent.click(forChoice(form.forShared));
 
-        expect(screen.getByText(share.none)).toBeDefined();
-        expect(share.none).toContain(en.groups.title);
-        expect(querySentencePart('with')).toBeNull();
+        expect(querySentencePart('for')).toBeNull();
         expect(screen.queryByLabelText(/their name/i)).toBeNull();
         expect(screen.queryByRole('button', { name: /add the friend/i })).toBeNull();
-        fill({ amount: '10' });
-        await addIsRefused();
     });
 });
 
@@ -509,7 +532,7 @@ describe('the sync of a shared expense added at home', () => {
         const group = trip();
         const { api, app } = await openHome([group]);
         onlineManager.setOnline(false);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fill({ amount: '30', text: 'Dinner' });
         fireEvent.click(addButton());
         await waitFor(() => expect(app.groupOutbox.getState().pending).toHaveLength(1));
@@ -526,8 +549,7 @@ describe('the sync of a shared expense added at home', () => {
         const { api, app } = await openHome([hidden, shown]);
         await waitFor(() => expect(entryRequests(api, shown)).toEqual([`GET /api/groups/${shown.id}/entries?after=0`]));
         expect(entryRequests(api, hidden)).toEqual([]);
-        fireEvent.click(forChoice(form.forShared));
-        pickWith('Trip');
+        pickFor('Trip');
 
         fill({ amount: '30', text: 'Dinner' });
         fireEvent.click(addButton());
@@ -541,7 +563,7 @@ describe('the sync of a shared expense added at home', () => {
         const { api, app } = await openHome([trip()]);
         api.state.offline = true;
         vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fill({ amount: '30', text: 'Dinner' });
         fireEvent.click(addButton());
         await waitFor(() => expect(app.groupOutbox.getState().pending).toHaveLength(1));

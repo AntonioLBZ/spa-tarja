@@ -2,9 +2,9 @@ import { onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { groupEntriesKey } from '@/lib/api';
+import { GROUPS_KEY, groupEntriesKey } from '@/lib/api';
 import { randomSeed } from '@/lib/random';
-import { openSplitDialog, pickPayer, pickWith, sentencePart, tapChoice } from '@/lib/testing/add-form';
+import { openSplitDialog, pickFor, pickOf, pickPayer, sentencePart, tapChoice } from '@/lib/testing/add-form';
 import { createFakeApi } from '@/lib/testing/fake-api';
 import { seedFavouring } from '@/lib/testing/favouring-seed';
 import { sampleEntry } from '@/lib/testing/groups';
@@ -16,7 +16,6 @@ import {
     checkbox,
     euros,
     fill,
-    forChoice,
     form,
     friend,
     openHome,
@@ -52,13 +51,13 @@ afterEach(() => {
 });
 
 describe('the sentence of the split', () => {
-    it('with and paid by are different words', async () => {
+    it('for and paid by are different words', async () => {
         await openHome([trip()]);
 
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
 
         expect(
-            screen.getByRole('button', { name: t('groups.share.sentence.withLabel', { value: 'Trip' }) })
+            screen.getByRole('button', { name: t('groups.share.sentence.forLabel', { value: 'Trip' }) })
         ).toBeDefined();
         expect(
             screen.getByRole('button', { name: t('groups.share.sentence.payerLabel', { value: paidSaid(null) }) })
@@ -69,7 +68,7 @@ describe('the sentence of the split', () => {
             })
         ).toBeDefined();
         expect(within(theForm()).queryByRole('combobox', { name: /with|paid/i })).toBeNull();
-        const parts = (['with', 'payer', 'split'] as const).map(sentencePart);
+        const parts = (['for', 'payer', 'split'] as const).map(sentencePart);
         const follows = (first: Element, second: Element) =>
             (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
         expect(follows(parts[0]!, parts[1]!) && follows(parts[1]!, parts[2]!)).toBe(true);
@@ -78,23 +77,16 @@ describe('the sentence of the split', () => {
 
     it('says who paid in the part with the verb, and names every part by the words it shows', async () => {
         await openHome([trip(), friend('Dani')]);
-        fireEvent.click(forChoice(form.forShared));
-        fireEvent.click(
-            within(screen.getByRole('dialog', { name: dialogs.with })).getByRole('button', { name: dialogs.close })
-        );
-        const unchosen = sentencePart('with');
-        expect(unchosen.getAttribute('aria-label')).toBe(
-            t('groups.share.sentence.withLabel', {
-                value: t.markup('groups.share.sentence.withNone', { pick: (chunks) => chunks }),
-            })
+        expect(sentencePart('for').getAttribute('aria-label')).toBe(
+            t('groups.share.sentence.forLabel', { value: pickOf(sentence.forMe) })
         );
 
-        pickWith('Trip');
+        pickFor('Trip');
 
         expect(sentencePart('payer').textContent).toBe(paidSaid(null));
         pickPayer('Bea');
         expect(sentencePart('payer').textContent).toBe(paidSaid('Bea'));
-        for (const part of (['with', 'payer', 'split'] as const).map(sentencePart)) {
+        for (const part of (['for', 'payer', 'split'] as const).map(sentencePart)) {
             expect(part.getAttribute('aria-label')).toContain(part.textContent);
         }
     });
@@ -103,7 +95,7 @@ describe('the sentence of the split', () => {
         const group = trip();
         const { app } = await openHome([group]);
         onlineManager.setOnline(false);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fill({ amount: '10' });
 
         fireEvent.click(sentencePart('payer'));
@@ -119,27 +111,26 @@ describe('the sentence of the split', () => {
         expect(app.groupOutbox.getState().pending[0]!.paidBy).toBe(bea.id);
     });
 
-    it('pick who it is with', async () => {
+    it('pick who it is for', async () => {
         await openHome([trip(), friend('Dani')]);
-        fireEvent.click(forChoice(form.forShared));
-        pickWith('Trip');
+        pickFor('Trip');
 
-        fireEvent.click(sentencePart('with'));
-        const dialog = screen.getByRole('dialog', { name: dialogs.with });
+        fireEvent.click(sentencePart('for'));
+        const dialog = screen.getByRole('dialog', { name: dialogs.for });
         expect(
             within(dialog)
                 .getAllByRole('radio')
                 .map((radio) => radio.closest('label')?.textContent)
-        ).toEqual(['Trip', 'Dani']);
+        ).toEqual([dialogs.justMe, 'Trip', 'Dani']);
         tapChoice(dialog, 'Dani');
 
         expect(screen.queryByRole('dialog')).toBeNull();
-        expect(sentencePart('with').textContent).toBe('Dani');
+        expect(sentencePart('for').textContent).toBe('Dani');
     });
 
     it('arrow keys move among who paid without closing, and Enter picks and closes', async () => {
         await openHome([trip()]);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
 
         fireEvent.click(sentencePart('payer'));
         const dialog = screen.getByRole('dialog', { name: dialogs.payer });
@@ -158,7 +149,7 @@ describe('the sentence of the split', () => {
 
     it('Space picks when it is let go, so its release does not reach the part the focus goes back to', async () => {
         await openHome([trip()]);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fireEvent.click(sentencePart('payer'));
         const dialog = screen.getByRole('dialog', { name: dialogs.payer });
         const bea = within(dialog).getByRole<HTMLInputElement>('radio', { name: 'Bea' });
@@ -177,7 +168,7 @@ describe('the sentence of the split', () => {
 
     it('a Space let go over an option, with no press of it, picks nothing', async () => {
         await openHome([trip()]);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fireEvent.click(sentencePart('payer'));
         const dialog = screen.getByRole('dialog', { name: dialogs.payer });
 
@@ -189,7 +180,7 @@ describe('the sentence of the split', () => {
 
     it('tapping the chosen one closes, and Close keeps it after the arrow keys moved', async () => {
         await openHome([trip()]);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
 
         fireEvent.click(sentencePart('payer'));
         tapChoice(screen.getByRole('dialog', { name: dialogs.payer }), you);
@@ -209,27 +200,25 @@ describe('the sentence of the split', () => {
         ).toBe(true);
     });
 
-    it('gives the focus to the with part once the first group is picked', async () => {
+    it('keeps the focus on the for part as a choice redraws it', async () => {
         await openHome([trip(), friend('Dani')]);
-        fireEvent.click(forChoice(form.forShared));
-        fireEvent.click(
-            within(screen.getByRole('dialog', { name: dialogs.with })).getByRole('button', { name: dialogs.close })
-        );
 
-        const part = sentencePart('with');
-        part.focus();
-        fireEvent.click(part);
-        tapChoice(screen.getByRole('dialog', { name: dialogs.with }), 'Dani');
+        for (const name of ['Dani', dialogs.justMe]) {
+            const part = sentencePart('for');
+            part.focus();
+            fireEvent.click(part);
+            tapChoice(screen.getByRole('dialog', { name: dialogs.for }), name);
 
-        expect(screen.queryByRole('dialog')).toBeNull();
-        await waitFor(() => expect(document.activeElement).toBe(sentencePart('with')));
-        expect(sentencePart('with').textContent).toBe('Dani');
+            expect(screen.queryByRole('dialog')).toBeNull();
+            await waitFor(() => expect(document.activeElement).toBe(sentencePart('for')));
+        }
+        expect(sentencePart('for').textContent).toBe(pickOf(sentence.forMe));
     });
 
     it('split dialog keeps the shares', async () => {
         const { app } = await openHome([trip()]);
         onlineManager.setOnline(false);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fill({ amount: '10' });
 
         const dialog = openSplitDialog();
@@ -243,25 +232,29 @@ describe('the sentence of the split', () => {
         expect(app.groupOutbox.getState().pending[0]!.shares).toHaveLength(2);
     });
 
-    it('shared with nothing chosen asks with', async () => {
+    it('Close in who it is for keeps Just me, with no group guessed', async () => {
         await openHome([trip(), friend('Dani')]);
 
-        fireEvent.click(forChoice(form.forShared));
+        fireEvent.click(sentencePart('for'));
+        fireEvent.click(
+            within(screen.getByRole('dialog', { name: dialogs.for })).getByRole('button', { name: dialogs.close })
+        );
 
-        expect(screen.getByRole('dialog', { name: dialogs.with })).toBeDefined();
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(sentencePart('for').textContent).toBe(pickOf(sentence.forMe));
     });
 
-    it('add with no group marks the with part', async () => {
-        await openHome([trip(), friend('Dani')]);
-        fireEvent.click(forChoice(form.forShared));
-        fireEvent.click(
-            within(screen.getByRole('dialog', { name: dialogs.with })).getByRole('button', { name: dialogs.close })
-        );
+    it('add with the group gone marks the for part', async () => {
+        const dani = friend('Dani');
+        const { app } = await openHome([trip(), dani]);
+        pickFor('Dani');
         fill({ amount: '10' });
+        act(() => app.queryClient.setQueryData(GROUPS_KEY, [trip()]));
+        await waitFor(() => expect(sentencePart('for').textContent).toBe(pickOf(sentence.withNone)));
 
         await addIsRefused();
 
-        const part = sentencePart('with');
+        const part = sentencePart('for');
         expect(part.getAttribute('aria-invalid')).toBe('true');
         expect(document.activeElement).toBe(part);
         expect(described(part)).toBe(share.withMissing);
@@ -270,7 +263,7 @@ describe('the sentence of the split', () => {
 
     it("split that doesn't add up marks the split part", async () => {
         await openHome([trip()]);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         fill({ amount: '10' });
         pickMode('exact');
         fireEvent.change(shareField('Cris', 'amountOf'), { target: { value: '2.33' } });
@@ -297,7 +290,7 @@ describe('the sentence of the split', () => {
         const edit = await screen.findByRole('form', { name: form.editTitle });
 
         expect(
-            within(edit).queryByRole('button', { name: new RegExp(`^${sentence.withLabel.split('{value}')[0]}`) })
+            within(edit).queryByRole('button', { name: new RegExp(`^${sentence.forLabel.split('{value}')[0]}`) })
         ).toBeNull();
         expect(edit.querySelector('.split-sentence__line')?.textContent).toBe(
             t.markup('groups.share.sentence.with', { name: 'Trip', pick: (chunks) => chunks })
@@ -307,7 +300,7 @@ describe('the sentence of the split', () => {
 
     it('Escape in a dialog of the split closes only the dialog, and leaves the form', async () => {
         const { app } = await openHome([trip()]);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         const dialog = openSplitDialog();
 
         fireEvent.keyDown(within(dialog).getAllByRole('checkbox')[0]!, { key: 'Escape' });
@@ -319,7 +312,7 @@ describe('the sentence of the split', () => {
 
     it('leaving closes an open split dialog', async () => {
         const { app } = await openHome([trip()]);
-        fireEvent.click(forChoice(form.forShared));
+        pickFor('Trip');
         openSplitDialog();
 
         await act(async () => app.router.history.back());

@@ -30,16 +30,16 @@ export const Basic = () => {
 };
 
 export const Tabs = () => {
-    const [value, setValue] = useState('mine');
+    const [value, setValue] = useState('added');
 
     return (
         <ChoiceGroup
             tabs
-            legend="For"
-            name="for"
+            legend="Order"
+            name="order"
             options={[
-                { value: 'mine', label: 'Just me' },
-                { value: 'shared', label: 'Shared' },
+                { value: 'added', label: 'Recent' },
+                { value: 'date', label: 'By date' },
             ]}
             value={value}
             onChange={setValue}

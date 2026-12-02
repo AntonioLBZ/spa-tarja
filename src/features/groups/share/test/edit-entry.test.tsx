@@ -147,14 +147,14 @@ describe('editing a shared expense', () => {
 
         const formOf = screen.getByRole('form', { name: form.editTitle });
         const sentence = formOf.querySelector('.split-sentence');
-        expect(within(formOf).queryByRole('group', { name: form.for })).toBeNull();
+        expect(within(formOf).queryAllByRole('radio')).toEqual([]);
         expect(formOf.firstElementChild).toBe(sentence);
         expect(sentence?.querySelector('.split-sentence__line')?.textContent).toBe(
             t.markup('groups.share.sentence.with', { name: 'Trip', pick: (chunks) => chunks })
         );
         expect(sentencePart('payer').textContent).toBe('Bea');
         expect(sentencePart('split').textContent).toBe(t('groups.share.sentence.equal', { count: 3 }));
-        expect(querySentencePart('with')).toBeNull();
+        expect(querySentencePart('for')).toBeNull();
     });
 
     it('opens the amounts as saved and leaves out who was not in', async () => {
@@ -645,8 +645,7 @@ describe('the group screen without a form of its own', () => {
 
         const dialog = await screen.findByRole('form', { name: form.editTitle });
         expect((within(dialog).getByLabelText(form.amount) as HTMLInputElement).value).toBe('10.00');
-        expect(within(dialog).queryByRole('radio', { name: form.forShared })).toBeNull();
-        expect(querySentencePart('with')).toBeNull();
+        expect(querySentencePart('for')).toBeNull();
         expect(within(dialog).getByRole('button', { name: sentencePart('split').getAttribute('aria-label')! })).toBe(
             sentencePart('split')
         );
@@ -660,7 +659,7 @@ describe('the group screen without a form of its own', () => {
 
         const dialog = await screen.findByRole('form', { name: form.copyTitle });
         expect((within(dialog).getByLabelText(form.text) as HTMLInputElement).value).toBe('Dinner');
-        expect(querySentencePart('with')).toBeNull();
+        expect(querySentencePart('for')).toBeNull();
     });
 });
 

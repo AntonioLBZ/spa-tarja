@@ -83,11 +83,6 @@ const paidSaid = (name: string | null) => {
     return said.split('\u0000')[1]!;
 };
 
-const forChoice = (name: string) => {
-    closeChoiceDialog();
-    return screen.getByRole('radio', { name }) as HTMLInputElement;
-};
-
 // A field of the form, under a dialog of the split that is closed first
 const field = (label: string) => {
     closeChoiceDialog();
@@ -169,7 +164,6 @@ export {
     euros,
     field,
     fill,
-    forChoice,
     form,
     friend,
     openGroup,

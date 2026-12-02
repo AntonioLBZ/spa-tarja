@@ -28,11 +28,13 @@ interface ChoiceDialogProps {
     options: readonly ChoiceOption<string>[];
     /** The one chosen, '' for none */
     value: string;
+    /** Where the focus starts when it is not the one chosen */
+    startOn?: string;
     onPick: (value: string) => void;
     onClose: () => void;
 }
 
-interface WithDialogProps {
+interface ForDialogProps {
     tail: SharedTailState;
 }
 
@@ -52,15 +54,15 @@ const useVariant = () => (useWide() ? 'dialog' : 'sheet');
 
 // One choice among a few, in a dialog of its own. The arrow keys only move among the options; a tap on one, the chosen
 // one too, or Enter on it, or Space let go over it, picks it and closes the dialog, and Escape or Close keep what was
-// chosen. Space picks on its release because the focus goes back to the part that opened the dialog, which a release of
+// chosen. Each opening starts on the one chosen, or on the one it is told to. Space picks on its release because the focus goes back to the part that opened the dialog, which a release of
 // the key that finds it there would press again.
 const ChoiceDialog = (props: ChoiceDialogProps) => {
-    const { open, title, closeLabel, options, value, onPick, onClose } = props;
+    const { open, title, closeLabel, options, value, startOn, onPick, onClose } = props;
     const variant = useVariant();
     const name = useId();
     const optionsRef = useRef<HTMLDivElement>(null);
     const spacePressed = useRef<HTMLInputElement | null>(null);
-    // Where the arrow keys are, until something is picked or the dialog closes; each opening starts on the one chosen
+    // Where the arrow keys are, until something is picked or the dialog closes
     const [moved, setMoved] = useState<string | null>(null);
     const [wasOpen, setWasOpen] = useState(open);
     if (wasOpen !== open) {
@@ -104,11 +106,15 @@ const ChoiceDialog = (props: ChoiceDialogProps) => {
             variant={variant}
             title={title}
             closeLabel={closeLabel}
-            initialFocus={() =>
-                optionsRef.current?.querySelector<HTMLElement>('input:checked') ??
-                optionsRef.current?.querySelector<HTMLElement>('input') ??
-                null
-            }
+            initialFocus={() => {
+                const inputs = [...(optionsRef.current?.querySelectorAll<HTMLInputElement>('input') ?? [])];
+                return (
+                    inputs.find((input) => startOn !== undefined && input.value === startOn) ??
+                    inputs.find((input) => input.checked) ??
+                    inputs[0] ??
+                    null
+                );
+            }}
             onClose={() => {
                 setMoved(null);
                 onClose();
@@ -128,21 +134,27 @@ const ChoiceDialog = (props: ChoiceDialogProps) => {
     );
 };
 
-// The groups and friends the expense can be shared with
-const WithDialog = (props: WithDialogProps) => {
+// The value of Just me among the ids of the groups
+const ME = 'me';
+
+// Who the expense is for: Just me, then the groups and friends it can be shared with. While it is Just me, it starts on
+// the one used last, a tap away (ADR-0053).
+const ForDialog = (props: ForDialogProps) => {
     const { tail } = props;
     const t = useTranslations('groups.share.dialogs');
-    const options = useGroupOptions(tail.choices).map((option) => ({ value: option.value, label: option.label }));
-    const value = tail.group?.id ?? '';
+    const groups = useGroupOptions(tail.choices).map((option) => ({ value: option.value, label: option.label }));
+    const options = [{ value: ME, label: t('justMe') }, ...groups];
+    const value = tail.isShared ? (tail.group?.id ?? '') : ME;
 
     return (
         <ChoiceDialog
-            open={tail.asking === 'with'}
-            title={t('with')}
+            open={tail.asking === 'for'}
+            title={t('for')}
             closeLabel={t('close')}
             options={options}
             value={value}
-            onPick={(groupId) => (groupId === value ? tail.ask(null) : tail.pickGroup(groupId))}
+            startOn={tail.isShared ? undefined : (tail.lastUsed ?? undefined)}
+            onPick={(picked) => (picked === ME ? tail.pickMe() : tail.pickGroup(picked))}
             onClose={() => tail.ask(null)}
         />
     );
@@ -202,13 +214,11 @@ const SplitDialog = (props: SplitDialogProps) => {
 // The dialogs the parts of the sentence of the split open, one at a time (ADR-0052)
 const SplitDialogs = (props: SplitDialogsProps) => {
     const { tail, tried } = props;
-    const { group } = tail;
-
-    if (tail.choices.length === 0) return null;
+    const group = tail.isShared ? tail.group : undefined;
 
     return (
         <>
-            <WithDialog tail={tail} />
+            <ForDialog tail={tail} />
             {group && <PayerDialog group={group} tail={tail} />}
             {group && <SplitDialog group={group} tail={tail} tried={tried} />}
         </>
@@ -217,13 +227,13 @@ const SplitDialogs = (props: SplitDialogsProps) => {
 
 export {
     ChoiceDialog,
+    ForDialog,
     PayerDialog,
     SplitDialog,
     SplitDialogs,
-    WithDialog,
     type ChoiceDialogProps,
+    type ForDialogProps,
     type PayerDialogProps,
     type SplitDialogProps,
     type SplitDialogsProps,
-    type WithDialogProps,
 };

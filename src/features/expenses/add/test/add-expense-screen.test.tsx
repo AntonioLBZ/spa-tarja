@@ -4,7 +4,7 @@ import { createTranslator } from 'use-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import en from '@/assets/locales/en.json';
-import { leaveAddForm, openAddForm } from '@/lib/testing/add-form';
+import { leaveAddForm, openAddForm, pickOf, querySentencePart, sentencePart } from '@/lib/testing/add-form';
 import { list, open as openList, rowNames, search, searchBox } from '@/lib/testing/expense-list';
 import { createFakeApi } from '@/lib/testing/fake-api';
 import { dinner, open as openLedger, rowNames as ledgerRowNames, theLedger, trip } from '@/lib/testing/group-ledger';
@@ -113,12 +113,24 @@ describe('the screen of the add form', () => {
     });
 
     it('starts as Just me when the group in the address is unknown', async () => {
-        stubApi(createFakeApi().handler);
+        stubApi(createFakeApi({ groups: [trip()] }).handler);
         renderApp({ path: '/add?group=nope' });
 
         await screen.findByRole('form', { name: en.expenses.form.title });
 
-        expect((screen.getByRole('radio', { name: en.expenses.form.forMe }) as HTMLInputElement).checked).toBe(true);
+        await waitFor(() => expect(sentencePart('for').textContent).toBe(pickOf(en.groups.share.sentence.forMe)));
+        expect(querySentencePart('payer')).toBeNull();
+    });
+
+    it('starts shared in the group its address names', async () => {
+        const group = trip();
+        stubApi(createFakeApi({ groups: [group] }).handler);
+        renderApp({ path: `/add?group=${group.id}` });
+
+        await screen.findByRole('form', { name: en.expenses.form.title });
+
+        await waitFor(() => expect(sentencePart('for').textContent).toBe('Trip'));
+        expect(sentencePart('payer')).toBeDefined();
     });
 
     it('leaves on Escape, and drops what was typed', async () => {
