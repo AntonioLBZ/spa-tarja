@@ -4,7 +4,7 @@ import { expect } from 'vitest';
 
 import en from '@/assets/locales/en.json';
 import { CATEGORIES_KEY, GROUPS_KEY, groupEntriesKey } from '@/lib/api';
-import { closeChoiceDialog, openAddForm, openSplitDialog } from '@/lib/testing/add-form';
+import { closeChoiceDialog, openAddForm, openChoiceDialog, openSplitDialog } from '@/lib/testing/add-form';
 import { createFakeApi } from '@/lib/testing/fake-api';
 import { person, sampleGroup } from '@/lib/testing/groups';
 import { renderApp, stubApi } from '@/lib/testing/render-app';
@@ -98,8 +98,9 @@ const addIsRefused = async () => {
     expect(addButton().disabled).toBe(false);
     fireEvent.click(addButton());
     await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(openChoiceDialog()).toBeNull();
     expect(screen.getByRole('form', { name: form.title })).toBeDefined();
-    expect(field(form.amount).value).toBe(amount);
+    expect((within(theForm()).getByLabelText(form.amount) as HTMLInputElement).value).toBe(amount);
 };
 
 const people = () => {

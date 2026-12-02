@@ -489,6 +489,7 @@ describe('duplicating a shared expense', () => {
         fireEvent.click(submit);
         await new Promise((resolve) => setTimeout(resolve, 20));
         expect(api.entryWrites).toHaveLength(0);
+        expect(screen.queryByRole('dialog')).toBeNull();
         const paidBy = sentencePart('payer');
         expect(screen.getByRole('alert').textContent).toBe(share.payerLeft);
         expect(paidBy.getAttribute('aria-invalid')).toBe('true');
