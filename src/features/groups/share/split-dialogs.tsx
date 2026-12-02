@@ -1,8 +1,8 @@
-import { useId } from 'react';
+import { useId, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { useTranslations } from 'use-intl';
 
 import { Button } from '@/components/button/button';
-import { ChoiceGroup } from '@/components/choice-group/choice-group';
+import { ChoiceGroup, type ChoiceOption } from '@/components/choice-group/choice-group';
 import { Dialog } from '@/components/dialog/dialog';
 import { useGroupWords } from '@/features/groups/words/use-group-words';
 import { useWide } from '@/lib/viewport';
@@ -16,6 +16,17 @@ interface SplitDialogsProps {
     tail: SharedTailState;
     /** Add was pressed: what is left to assign is said as an error */
     tried: boolean;
+}
+
+interface ChoiceDialogProps {
+    open: boolean;
+    title: string;
+    closeLabel: string;
+    options: readonly ChoiceOption<string>[];
+    /** The one chosen, '' for none */
+    value: string;
+    onPick: (value: string) => void;
+    onClose: () => void;
 }
 
 interface WithDialogProps {
@@ -36,60 +47,108 @@ interface SplitDialogProps {
 // A sheet on a phone, the dialog itself from 40 rem
 const useVariant = () => (useWide() ? 'dialog' : 'sheet');
 
-// The groups and friends the expense can be shared with; picking one closes it
-const WithDialog = (props: WithDialogProps) => {
-    const { tail } = props;
-    const t = useTranslations('groups.share.dialogs');
+// One choice among a few, in a dialog of its own. The arrow keys only move among the options; a tap on one, the chosen
+// one too, or Enter or Space on it picks it and closes the dialog, and Escape or Close keep what was chosen.
+const ChoiceDialog = (props: ChoiceDialogProps) => {
+    const { open, title, closeLabel, options, value, onPick, onClose } = props;
     const variant = useVariant();
     const name = useId();
-    const options = useGroupOptions(tail.choices).map((option) => ({ value: option.value, label: option.label }));
+    const optionsRef = useRef<HTMLDivElement>(null);
+    // Where the arrow keys are, until something is picked or the dialog closes; each opening starts on the one chosen
+    const [moved, setMoved] = useState<string | null>(null);
+    const [wasOpen, setWasOpen] = useState(open);
+    if (wasOpen !== open) {
+        setWasOpen(open);
+        setMoved(null);
+    }
+
+    const pick = (picked: string) => {
+        setMoved(null);
+        onPick(picked);
+    };
+
+    // A press of the pointer, not the click a browser sends as the arrow keys move among the options
+    const onClick = (event: MouseEvent<HTMLDivElement>) => {
+        if (event.detail === 0 || !(event.target instanceof Element)) return;
+        const input = event.target.closest('label')?.querySelector<HTMLInputElement>('input[type="radio"]');
+        if (input) pick(input.value);
+    };
+
+    const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        if (!(event.target instanceof HTMLInputElement) || event.target.type !== 'radio') return;
+        event.preventDefault();
+        pick(event.target.value);
+    };
 
     return (
         <Dialog
-            open={tail.asking === 'with'}
+            open={open}
             variant={variant}
-            title={t('with')}
-            closeLabel={t('close')}
-            onClose={() => tail.ask(null)}
+            title={title}
+            closeLabel={closeLabel}
+            initialFocus={() =>
+                optionsRef.current?.querySelector<HTMLElement>('input:checked') ??
+                optionsRef.current?.querySelector<HTMLElement>('input') ??
+                null
+            }
+            onClose={() => {
+                setMoved(null);
+                onClose();
+            }}
         >
-            <ChoiceGroup
-                legendHidden
-                legend={t('with')}
-                name={name}
-                options={options}
-                value={tail.group?.id ?? ''}
-                onChange={tail.pickGroup}
-            />
+            <div ref={optionsRef} onClick={onClick} onKeyDown={onKeyDown}>
+                <ChoiceGroup
+                    legendHidden
+                    legend={title}
+                    name={name}
+                    options={options}
+                    value={moved ?? value}
+                    onChange={setMoved}
+                />
+            </div>
         </Dialog>
     );
 };
 
-// Who paid, among those who can take part, the person first; picking one closes it
+// The groups and friends the expense can be shared with
+const WithDialog = (props: WithDialogProps) => {
+    const { tail } = props;
+    const t = useTranslations('groups.share.dialogs');
+    const options = useGroupOptions(tail.choices).map((option) => ({ value: option.value, label: option.label }));
+    const value = tail.group?.id ?? '';
+
+    return (
+        <ChoiceDialog
+            open={tail.asking === 'with'}
+            title={t('with')}
+            closeLabel={t('close')}
+            options={options}
+            value={value}
+            onPick={(groupId) => (groupId === value ? tail.ask(null) : tail.pickGroup(groupId))}
+            onClose={() => tail.ask(null)}
+        />
+    );
+};
+
+// Who paid, among those who can take part, the person first
 const PayerDialog = (props: PayerDialogProps) => {
     const { group, tail } = props;
     const t = useTranslations('groups.share.dialogs');
     const words = useGroupWords(group);
-    const variant = useVariant();
-    const name = useId();
     const options = tail.people.map((member) => ({ value: member.id, label: words.nameInList(member.id) }));
+    const value = tail.payer ?? '';
 
     return (
-        <Dialog
+        <ChoiceDialog
             open={tail.asking === 'payer'}
-            variant={variant}
             title={t('payer')}
             closeLabel={t('close')}
+            options={options}
+            value={value}
+            onPick={(memberId) => (memberId === value ? tail.ask(null) : tail.pickPayer(memberId))}
             onClose={() => tail.ask(null)}
-        >
-            <ChoiceGroup
-                legendHidden
-                legend={t('payer')}
-                name={name}
-                options={options}
-                value={tail.payer ?? ''}
-                onChange={tail.pickPayer}
-            />
-        </Dialog>
+        />
     );
 };
 
@@ -134,10 +193,12 @@ const SplitDialogs = (props: SplitDialogsProps) => {
 };
 
 export {
+    ChoiceDialog,
     PayerDialog,
     SplitDialog,
     SplitDialogs,
     WithDialog,
+    type ChoiceDialogProps,
     type PayerDialogProps,
     type SplitDialogProps,
     type SplitDialogsProps,

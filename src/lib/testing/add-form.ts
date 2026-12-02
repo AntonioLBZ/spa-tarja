@@ -78,14 +78,20 @@ const openPart = (part: Part): HTMLElement => {
 // Opens the dialog of how a shared expense is split, with who is in, for a test about them
 const openSplitDialog = (): HTMLElement => openPart('split');
 
+// Taps an option of a dialog of the split as a pointer does, which picks it; a click with no press of the pointer is
+// what a browser sends as the arrow keys move
+const tapChoice = (dialog: HTMLElement, name: string): void => {
+    fireEvent.click(within(dialog).getByRole('radio', { name }).closest('label')!, { detail: 1 });
+};
+
 // Chooses who the shared expense is with, in its dialog
 const pickWith = (name: string): void => {
-    fireEvent.click(within(openPart('with')).getByRole('radio', { name }));
+    tapChoice(openPart('with'), name);
 };
 
 // Chooses who paid the shared expense, in its dialog
 const pickPayer = (name: string): void => {
-    fireEvent.click(within(openPart('payer')).getByRole('radio', { name }));
+    tapChoice(openPart('payer'), name);
 };
 
 // The choices of the With or the Paid by dialog, in order, and the one chosen; the dialog is closed again after
@@ -119,4 +125,5 @@ export {
     pickWith,
     querySentencePart,
     sentencePart,
+    tapChoice,
 };

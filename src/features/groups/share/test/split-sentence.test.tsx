@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { groupEntriesKey } from '@/lib/api';
 import { randomSeed } from '@/lib/random';
-import { openSplitDialog, pickWith, sentencePart } from '@/lib/testing/add-form';
+import { openSplitDialog, pickWith, sentencePart, tapChoice } from '@/lib/testing/add-form';
 import { createFakeApi } from '@/lib/testing/fake-api';
 import { seedFavouring } from '@/lib/testing/favouring-seed';
 import { sampleEntry } from '@/lib/testing/groups';
@@ -26,6 +26,7 @@ import {
     t,
     theForm,
     trip,
+    you,
 } from '@/lib/testing/share-expense';
 
 vi.mock('@/lib/random', () => ({ randomSeed: vi.fn() }));
@@ -83,7 +84,7 @@ describe('the sentence of the split', () => {
 
         fireEvent.click(sentencePart('payer'));
         const dialog = screen.getByRole('dialog', { name: dialogs.payer });
-        fireEvent.click(within(dialog).getByRole('radio', { name: 'Bea' }));
+        tapChoice(dialog, 'Bea');
 
         expect(screen.queryByRole('dialog')).toBeNull();
         expect(sentencePart('payer').getAttribute('aria-label')).toBe(
@@ -106,9 +107,67 @@ describe('the sentence of the split', () => {
                 .getAllByRole('radio')
                 .map((radio) => radio.closest('label')?.textContent)
         ).toEqual(['Trip', 'Dani']);
-        fireEvent.click(within(dialog).getByRole('radio', { name: 'Dani' }));
+        tapChoice(dialog, 'Dani');
 
         expect(screen.queryByRole('dialog')).toBeNull();
+        expect(sentencePart('with').textContent).toBe('Dani');
+    });
+
+    it('arrow keys move among who paid without closing, and Enter picks and closes', async () => {
+        await openHome([trip()]);
+        fireEvent.click(forChoice(form.forShared));
+
+        fireEvent.click(sentencePart('payer'));
+        const dialog = screen.getByRole('dialog', { name: dialogs.payer });
+        const radio = (name: string) => within(dialog).getByRole<HTMLInputElement>('radio', { name });
+        expect(document.activeElement).toBe(radio(you));
+        fireEvent.click(radio('Bea'));
+
+        expect(screen.getByRole('dialog', { name: dialogs.payer })).toBe(dialog);
+        expect(radio('Bea').checked).toBe(true);
+        expect(sentencePart('payer').textContent).toBe('You');
+        fireEvent.keyDown(radio('Bea'), { key: 'Enter' });
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(sentencePart('payer').textContent).toBe('Bea');
+    });
+
+    it('tapping the chosen one closes, and Close keeps it after the arrow keys moved', async () => {
+        await openHome([trip()]);
+        fireEvent.click(forChoice(form.forShared));
+
+        fireEvent.click(sentencePart('payer'));
+        tapChoice(screen.getByRole('dialog', { name: dialogs.payer }), you);
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+        fireEvent.click(sentencePart('payer'));
+        const dialog = screen.getByRole('dialog', { name: dialogs.payer });
+        fireEvent.click(within(dialog).getByRole('radio', { name: 'Cris' }));
+        fireEvent.click(within(dialog).getByRole('button', { name: dialogs.close }));
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(sentencePart('payer').textContent).toBe('You');
+        fireEvent.click(sentencePart('payer'));
+        expect(
+            within(screen.getByRole('dialog', { name: dialogs.payer })).getByRole<HTMLInputElement>('radio', {
+                name: you,
+            }).checked
+        ).toBe(true);
+    });
+
+    it('gives the focus to the with part once the first group is picked', async () => {
+        await openHome([trip(), friend('Dani')]);
+        fireEvent.click(forChoice(form.forShared));
+        fireEvent.click(
+            within(screen.getByRole('dialog', { name: dialogs.with })).getByRole('button', { name: dialogs.close })
+        );
+
+        const part = sentencePart('with');
+        part.focus();
+        fireEvent.click(part);
+        tapChoice(screen.getByRole('dialog', { name: dialogs.with }), 'Dani');
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+        await waitFor(() => expect(document.activeElement).toBe(sentencePart('with')));
         expect(sentencePart('with').textContent).toBe('Dani');
     });
 
