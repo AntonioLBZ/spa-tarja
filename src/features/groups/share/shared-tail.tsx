@@ -38,7 +38,8 @@ import type { SharedGroup } from '@core/groups/shared-group';
 import './shared-tail.css';
 
 // The shared tail as the form holds it while it is open. The group and who is out are ids, which may stop naming
-// somebody who can take part: then they read as where the form starts. A payer who stops being there is not replaced.
+// somebody who can take part: a group that closes is none until another is picked, and a member who left is no longer
+// counted as out. A payer who stops being there is not replaced.
 interface SharedDraft {
     // Picked in For; null is none
     groupId: string | null;
@@ -212,7 +213,7 @@ const useSharedTail = (
     // Picks who gets the cents left of an equal split: drawn once per expense, so the amounts don't move as it is typed
     const [seed, setSeed] = useState(randomSeed);
     const user = useUser();
-    const [remembered] = useState(() => readSharedWith(user.id));
+    const [remembered, setRemembered] = useState(() => readSharedWith(user.id));
     const choices = useMemo(() => (fixed ? [fixed] : openChoices(groups)), [fixed, groups]);
 
     // The one picked, never guessed: none when it closed while the form is open (ADR-0053)
@@ -359,6 +360,7 @@ const useSharedTail = (
         reset: () => {
             setDraft({ ...START, groupId: group?.id ?? null });
             setShared(startsShared);
+            setRemembered(readSharedWith(user.id));
             setSeed(randomSeed());
             setAsking(null);
         },

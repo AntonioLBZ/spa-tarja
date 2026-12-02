@@ -144,9 +144,31 @@ describe('who it is for', () => {
         expect(openChoiceDialog()).toBeNull();
         expect(sentencePart('for').textContent).toBe('Dani');
         expect(rows()).toEqual([you, 'Dani']);
+    });
+
+    it('the dialog starts on the group chosen while it is shared, not on the one used last', async () => {
+        const dani = friend('Dani');
+        rememberSharedWith(TEST_USER.id, dani.id);
+        await openHome([trip(), dani]);
         pickFor('Trip');
+
         fireEvent.click(sentencePart('for'));
-        expect(document.activeElement).toBe(within(openChoiceDialog('for')!).getByRole('radio', { name: 'Trip' }));
+
+        const dialog = openChoiceDialog('for')!;
+        expect(document.activeElement).toBe(within(dialog).getByRole('radio', { name: 'Trip' }));
+        expect((within(dialog).getByRole('radio', { name: 'Trip' }) as HTMLInputElement).checked).toBe(true);
+    });
+
+    it('the dialog starts on Just me when the group used last has closed since', async () => {
+        const dani = friend('Dani');
+        rememberSharedWith(TEST_USER.id, dani.id);
+        await openHome([trip(), { ...dani, closed: 'deleted' }]);
+
+        fireEvent.click(sentencePart('for'));
+
+        const dialog = openChoiceDialog('for')!;
+        expect(within(dialog).getAllByRole('radio').length).toBe(2);
+        expect(document.activeElement).toBe(within(dialog).getByRole('radio', { name: justMe }));
     });
 
     it('starts on Just me for another user of the device, who never shared with the last one', async () => {
