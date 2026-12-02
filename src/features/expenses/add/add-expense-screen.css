@@ -4,6 +4,10 @@
     grid-template-columns: minmax(0, 1fr);
 }
 
+:root {
+    --add-expense-head-height: calc(var(--size-touch) + 2 * var(--size-2) + env(safe-area-inset-top));
+}
+
 /* On a phone the title row takes the place of the header: Close at its start and the check that sends the form at its
    end, stuck to the top over the safe area while the form scrolls under it, edge to edge (ADR-0026) */
 .add-expense__head {
@@ -14,7 +18,7 @@
     inset-block-start: 0;
     margin-inline: calc(-1 * max(var(--size-4), env(safe-area-inset-left)))
         calc(-1 * max(var(--size-4), env(safe-area-inset-right)));
-    min-block-size: calc(var(--size-touch) + 2 * var(--size-2) + env(safe-area-inset-top));
+    min-block-size: var(--add-expense-head-height);
     padding-block: calc(var(--size-2) + env(safe-area-inset-top)) var(--size-2);
     padding-inline: max(var(--size-4), env(safe-area-inset-left)) max(var(--size-4), env(safe-area-inset-right));
     position: sticky;
@@ -44,6 +48,12 @@
         animation-range: 0 var(--size-6);
         animation-timeline: scroll(root block);
     }
+}
+
+/* What is brought into view (Tab) stops under the title row, which takes the place of the header on a phone, not behind
+   it */
+:root:has(.root--form) {
+    scroll-padding-block-start: var(--add-expense-head-height);
 }
 
 .add-expense__title {
@@ -100,6 +110,14 @@
         margin-block-end: calc(-1 * (var(--size-6) + env(safe-area-inset-bottom)));
         padding-block: var(--size-4) calc(var(--size-6) + env(safe-area-inset-bottom));
         position: sticky;
+    }
+
+    /* What is brought into view stops above the foot, the room of which is its padding and a button, not behind it */
+    :root:has(.add-expense__foot) {
+        scroll-padding-bottom: calc(
+            var(--size-4) + var(--size-touch) + var(--size-6) + env(safe-area-inset-bottom) + var(--toast-height, 0px) +
+                var(--size-2)
+        );
     }
 
     /* The shadow it casts on what is under it (ADR-0018): full until the page is scrolled to its end. Where
