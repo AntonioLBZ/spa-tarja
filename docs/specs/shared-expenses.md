@@ -1,6 +1,20 @@
 ---
 tags: [groups, ledger, expenses]
-adrs: [ADR-0004, ADR-0006, ADR-0010, ADR-0012, ADR-0013, ADR-0026, ADR-0030, ADR-0041, ADR-0042, ADR-0052, ADR-0053]
+adrs:
+    [
+        ADR-0004,
+        ADR-0006,
+        ADR-0010,
+        ADR-0012,
+        ADR-0013,
+        ADR-0026,
+        ADR-0030,
+        ADR-0034,
+        ADR-0041,
+        ADR-0042,
+        ADR-0052,
+        ADR-0053,
+    ]
 code: [core/groups/split.ts, core/groups/shared-expense.ts, src/features/groups/share/, src/features/groups/ledger/]
 summary: 'The entries of a group: the split in cents, the shared form, the ledger and your part in your own lists.'
 ---
@@ -48,7 +62,7 @@ The add form is the one of its own screen ([expenses](expenses.md)), which the "
 
     Each part in brackets is a button (`split-sentence__pick`) holding the value alone, not the verb: its words in bold ink on the grey of the paper, with room at its sides, at least `--size-touch` tall and wide; a long name breaks inside its grey, beside its words. How it is split says the mode alone, not how many are in ("equally", "by percent", "by amounts"; "with nobody" while nobody is). Its name for assistive technology is what it chooses and the words it shows, so a person who speaks what they see is understood ("Who it's for: me", "Who it's for: Trip", "Who paid: You", "How it's split: equally", "Who paid: Choose who paid" while nobody is chosen). Each opens a dialog of its own, a bottom sheet on a phone and a centered dialog from 40 rem, with its own title and a Close (×), so who it is for and who paid are never two controls that look alike. The copy places each part as its language needs: "Para [mí]", "Con [Amiguiños]", "Pagaste [tú]", "Pagó [Bea]", "[a partes iguales]". The middle dot is not read out, and it stays at the end of who paid when how it is split goes to the next line. In For and Paid by the focus starts on the option chosen (in For, while it is Just me, on the group or friend used last, below); the arrow keys only move among the options, and a tap on one (the chosen one too) or Enter on it, or Space let go over it, picks it and closes the dialog (Space on its release, so the key doesn't press the part the focus goes back to), while Escape and Close keep what was chosen. When a choice redraws the first part, the focus goes to the part that now says it. When the group it is shared in goes away while the form is open (it is closed, or the person leaves it), the first part reads "[Choose who it's with]" alone and no other group is taken in its place, and while nobody pays, "[Choose who paid]", with a quiet line under the sentence saying the one who paid left the group.
     - **For** ("Who is it for?") holds a `ChoiceGroup` of **Just me**, then the open groups and friends, the groups first, as on the Groups tab; picking one closes it. Just me gives the personal tail; a group or friend gives the shared one in it, with the second line. While it is Just me the focus starts on the group or friend used last, remembered on the device for the signed-in user (`tarja:shared-with:<id>`), so going shared there is a tap on the part and Enter; with none remembered, or one that is no longer open, it starts on Just me. Where the group is fixed (an edit or a copy of an entry) the part is plain text, not a button.
-    - **Paid by** ("Who paid?") holds a `ChoiceGroup` of the members who haven't left, starting on you, yours first and the others in the order of the group; picking one closes it. In this list, in the rows of the people and in the pickers of Settle up and Merge, the person's own member reads "Ana (You)" (`names.you`), Ana being the name the group gives that member, so a name that two members share is numbered as everywhere ("Ana (2) (You)"); a sentence keeps the plain "You" ("You paid", "You owe Bruno").
+    - **Paid by** ("Who paid?") holds a `ChoiceGroup` of the members who haven't left, starting on you, yours first and the others in the order of the group ([ADR-0034](../adr/0034-the-add-form-chooses-who-it-is-for-in-tabs.md)); picking one closes it. In this list, in the rows of the people and in the pickers of Settle up and Merge, the person's own member reads "Ana (You)" (`names.you`), Ana being the name the group gives that member, so a name that two members share is numbered as everywhere ("Ana (2) (You)"); a sentence keeps the plain "You" ("You paid", "You owe Bruno").
     - **Split** ("Split") holds the people and how it's split, below, and what keeps the shares from adding up. Its title row ends with a check (a `glyph` ghost `Button`, named Done) in place of the close button: what is changed counts at once, so it only closes it, as Escape does.
     - The second line is there only while it is shared in a group. The dialogs are outside the form, so Enter in a share sends nothing, and leaving `/add` drops them closed with the form.
     - **The people**, under "Who's in", whose row ends with **how it's split**: three ghost `Button`s that toggle (`aria-pressed`), "[=]" for Equally, "[%]" for Percent and the sign of the group's currency in brackets for Amounts, the one in use underlined in ink and the others in secondary text with no underline, each named by its mode for assistive technology, in a group named "How it's split". Then a row for each member who hasn't left, yours first and the others in the order of the group, with a `Checkbox` and the name (yours as "Ana (You)"), and at the end the share: in Equally the amount, in plain text, and nothing for a member whose part comes to nothing; in Percent a percentage field, which ends with "%" in its box; in Amounts an amount field. A member who is out shows nothing at the end. Under the rows, a line that says what is missing: "€4.00 unassigned", "€1.50 over", "2.5% left", or nothing when it adds up. What is typed in the percentages or the amounts holds for the members who are in when it was typed (and, for the amounts, the total): changing either starts them again from the even split, as the payments of a plan do.

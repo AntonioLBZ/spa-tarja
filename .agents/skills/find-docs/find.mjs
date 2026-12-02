@@ -13,10 +13,20 @@ if (!existsSync(`${root}/docs/adr`)) {
     process.exit(1);
 }
 
+// A value Prettier wrapped over several lines, a flow list for one, is one line again
+const unwrap = (block) => {
+    const lines = [];
+    for (const line of block.split('\n')) {
+        if (/^\s/.test(line) && lines.length > 0) lines[lines.length - 1] += ` ${line.trim()}`;
+        else lines.push(line);
+    }
+    return lines;
+};
+
 const parse = (text) => {
     const match = /^---\n([\s\S]*?)\n---\n/.exec(text);
     const fields = {};
-    for (const line of match ? match[1].split('\n') : []) {
+    for (const line of match ? unwrap(match[1]) : []) {
         const pair = /^([a-z_]+): (.+)$/.exec(line);
         if (!pair) continue;
         let value = pair[2];
