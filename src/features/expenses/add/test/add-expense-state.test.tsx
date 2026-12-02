@@ -52,8 +52,9 @@ const setup = async (path = '/') => {
     });
     const home = createRoute({ getParentRoute: () => root, path: '/', component: () => <p>Home</p> });
     const form = createRoute({ getParentRoute: () => root, path: '/add', component: () => <p>Form</p> });
+    const other = createRoute({ getParentRoute: () => root, path: '/other', component: () => <p>Other</p> });
     const router = createRouter({
-        routeTree: root.addChildren([home, form]),
+        routeTree: root.addChildren([home, form, other]),
         history: createMemoryHistory({ initialEntries: [path] }),
     });
     render(<RouterProvider router={router} />);
@@ -132,6 +133,18 @@ describe('AddExpenseProvider', () => {
 
         await waitFor(() => expect(result.current.editing).toBeNull());
         expect(result.current.refocus).toBe('a');
+    });
+
+    it('gives no row the focus when the form is left for another screen than the one it came from', async () => {
+        const { result, router, shown } = await setup();
+        act(() => result.current.startEdit([expense('a')]));
+        await waitFor(() => expect(shown()).toBe('/add'));
+
+        act(() => router.history.push('/other'));
+
+        await screen.findByText('Other');
+        await waitFor(() => expect(result.current.editing).toBeNull());
+        expect(result.current.refocus).toBeNull();
     });
 
     it('ends a copy when the form is left, with the row it was copied from to take the focus', async () => {

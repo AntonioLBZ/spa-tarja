@@ -90,16 +90,16 @@ const AddExpenseProvider = (props: AddExpenseProviderProps) => {
     const [added, setAdded] = useState<{ day: string } | null>(null);
 
     // The screen shown, not the one being opened: the form ends once the screen it returns to is in the page
-    const onForm = useRouterState({
-        select: (state) => (state.resolvedLocation ?? state.location).pathname === ADD_PATH,
-    });
+    const shown = useRouterState({ select: (state) => (state.resolvedLocation ?? state.location).pathname });
+    const onForm = shown === ADD_PATH;
     const [wasOnForm, setWasOnForm] = useState(onForm);
     if (onForm !== wasOnForm) {
         setWasOnForm(onForm);
         if (!onForm) {
             const id = editing?.[0]?.id ?? editingEntry?.entry.id ?? copying?.parts[0]?.id ?? copyingEntry?.entry.id;
-            if (id !== undefined) setRefocus(id);
-            else setReturns((count) => count + 1);
+            // Only the screen the row is on gives the focus back to it, not any other the form was left for
+            if (id === undefined) setReturns((count) => count + 1);
+            else if (shown === origin) setRefocus(id);
             setEditing(null);
             setEditingEntry(null);
             setCopying(null);
