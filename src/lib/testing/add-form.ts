@@ -52,7 +52,9 @@ const openChoiceDialog = (part?: Part): HTMLElement | null => {
 const closeChoiceDialog = (): void => {
     const dialog = openChoiceDialog();
     if (!dialog) return;
-    fireEvent.click(within(dialog).getByRole('button', { name: either(DIALOGS.map((words) => words.close)) }));
+    fireEvent.click(
+        within(dialog).getByRole('button', { name: either(DIALOGS.flatMap((words) => [words.close, words.done])) })
+    );
 };
 
 const partName = (part: Part) => {

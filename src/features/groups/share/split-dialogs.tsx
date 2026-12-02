@@ -4,6 +4,7 @@ import { useTranslations } from 'use-intl';
 import { Button } from '@/components/button/button';
 import { ChoiceGroup, type ChoiceOption } from '@/components/choice-group/choice-group';
 import { Dialog } from '@/components/dialog/dialog';
+import { Icon } from '@/components/icon/icon';
 import { useGroupWords } from '@/features/groups/words/use-group-words';
 import { useWide } from '@/lib/viewport';
 
@@ -11,6 +12,8 @@ import { SharedPeople, type SharedTailState } from './shared-tail';
 import { useGroupOptions } from './use-group-options';
 
 import type { SharedGroup } from '@core/groups/shared-group';
+
+import './split-dialogs.css';
 
 interface SplitDialogsProps {
     tail: SharedTailState;
@@ -96,6 +99,7 @@ const ChoiceDialog = (props: ChoiceDialogProps) => {
 
     return (
         <Dialog
+            half
             open={open}
             variant={variant}
             title={title}
@@ -165,7 +169,7 @@ const PayerDialog = (props: PayerDialogProps) => {
     );
 };
 
-// How it is split and who is in, with Done under them
+// How it is split and who is in. What is changed counts at once, so the check that ends its title row only closes it.
 const SplitDialog = (props: SplitDialogProps) => {
     const { group, tail, tried } = props;
     const t = useTranslations('groups.share.dialogs');
@@ -173,13 +177,19 @@ const SplitDialog = (props: SplitDialogProps) => {
 
     return (
         <Dialog
+            half
             open={tail.asking === 'split'}
             variant={variant}
             title={t('split')}
-            closeLabel={t('close')}
-            actions={
-                <Button ghost onClick={() => tail.ask(null)}>
-                    {t('done')}
+            headAction={
+                <Button
+                    ghost
+                    glyph
+                    className="split-dialog__done"
+                    aria-label={t('done')}
+                    onClick={() => tail.ask(null)}
+                >
+                    <Icon name="check" />
                 </Button>
             }
             onClose={() => tail.ask(null)}
