@@ -72,6 +72,13 @@ const balance = () => {
     );
 };
 
+// What the part of the sentence that says who paid reads, whose name is null for the person
+const paidSaid = (name: string | null) => {
+    return name === null
+        ? t.markup('groups.share.sentence.youPaid', { pick: (chunks) => chunks })
+        : t.markup('groups.share.sentence.paid', { name, pick: (chunks) => chunks });
+};
+
 const forChoice = (name: string) => {
     closeChoiceDialog();
     return screen.getByRole('radio', { name }) as HTMLInputElement;
@@ -163,6 +170,7 @@ export {
     friend,
     openGroup,
     openHome,
+    paidSaid,
     people,
     percent,
     pickMode,

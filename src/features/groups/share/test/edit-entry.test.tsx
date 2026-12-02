@@ -152,7 +152,9 @@ describe('editing a shared expense', () => {
         expect(sentence?.querySelector('.split-sentence__line')?.textContent).toBe(
             t.markup('groups.share.sentence.with', { name: 'Trip', pick: (chunks) => chunks })
         );
-        expect(sentencePart('payer').textContent).toBe('Bea');
+        expect(sentencePart('payer').textContent).toBe(
+            t.markup('groups.share.sentence.paid', { name: 'Bea', pick: (chunks) => chunks })
+        );
         expect(sentencePart('split').textContent).toBe(t('groups.share.sentence.equal', { count: 3 }));
         expect(querySentencePart('with')).toBeNull();
     });
@@ -493,6 +495,7 @@ describe('duplicating a shared expense', () => {
         const paidBy = sentencePart('payer');
         expect(screen.getByRole('alert').textContent).toBe(share.payerLeft);
         expect(paidBy.getAttribute('aria-invalid')).toBe('true');
+        expect(paidBy.getAttribute('aria-label')).toContain(paidBy.textContent);
         expect(document.activeElement).toBe(paidBy);
 
         pickPayer('Bea');

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { groupEntriesKey } from '@/lib/api';
 import { randomSeed } from '@/lib/random';
-import { openSplitDialog, pickWith, sentencePart, tapChoice } from '@/lib/testing/add-form';
+import { openSplitDialog, pickPayer, pickWith, sentencePart, tapChoice } from '@/lib/testing/add-form';
 import { createFakeApi } from '@/lib/testing/fake-api';
 import { seedFavouring } from '@/lib/testing/favouring-seed';
 import { sampleEntry } from '@/lib/testing/groups';
@@ -20,6 +20,7 @@ import {
     form,
     friend,
     openHome,
+    paidSaid,
     pickMode,
     share,
     shareField,
@@ -60,7 +61,7 @@ describe('the sentence of the split', () => {
             screen.getByRole('button', { name: t('groups.share.sentence.withLabel', { value: 'Trip' }) })
         ).toBeDefined();
         expect(
-            screen.getByRole('button', { name: t('groups.share.sentence.payerLabel', { value: 'You' }) })
+            screen.getByRole('button', { name: t('groups.share.sentence.payerLabel', { value: paidSaid(null) }) })
         ).toBeDefined();
         expect(
             screen.getByRole('button', {
@@ -73,6 +74,29 @@ describe('the sentence of the split', () => {
             (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
         expect(follows(parts[0]!, parts[1]!) && follows(parts[1]!, parts[2]!)).toBe(true);
         expect(follows(parts[2]!, within(theForm()).getByLabelText(form.amount))).toBe(true);
+    });
+
+    it('says who paid in the part with the verb, and names every part by the words it shows', async () => {
+        await openHome([trip(), friend('Dani')]);
+        fireEvent.click(forChoice(form.forShared));
+        fireEvent.click(
+            within(screen.getByRole('dialog', { name: dialogs.with })).getByRole('button', { name: dialogs.close })
+        );
+        const unchosen = sentencePart('with');
+        expect(unchosen.getAttribute('aria-label')).toBe(
+            t('groups.share.sentence.withLabel', {
+                value: t.markup('groups.share.sentence.withNone', { pick: (chunks) => chunks }),
+            })
+        );
+
+        pickWith('Trip');
+
+        expect(sentencePart('payer').textContent).toBe(paidSaid(null));
+        pickPayer('Bea');
+        expect(sentencePart('payer').textContent).toBe(paidSaid('Bea'));
+        for (const part of (['with', 'payer', 'split'] as const).map(sentencePart)) {
+            expect(part.getAttribute('aria-label')).toContain(part.textContent);
+        }
     });
 
     it('pick who paid', async () => {
@@ -88,7 +112,7 @@ describe('the sentence of the split', () => {
 
         expect(screen.queryByRole('dialog')).toBeNull();
         expect(sentencePart('payer').getAttribute('aria-label')).toBe(
-            t('groups.share.sentence.payerLabel', { value: 'Bea' })
+            t('groups.share.sentence.payerLabel', { value: paidSaid('Bea') })
         );
         fireEvent.click(addButton());
         await waitFor(() => expect(app.groupOutbox.getState().pending).toHaveLength(1));
@@ -125,11 +149,11 @@ describe('the sentence of the split', () => {
 
         expect(screen.getByRole('dialog', { name: dialogs.payer })).toBe(dialog);
         expect(radio('Bea').checked).toBe(true);
-        expect(sentencePart('payer').textContent).toBe('You');
+        expect(sentencePart('payer').textContent).toBe(paidSaid(null));
         fireEvent.keyDown(radio('Bea'), { key: 'Enter' });
 
         expect(screen.queryByRole('dialog')).toBeNull();
-        expect(sentencePart('payer').textContent).toBe('Bea');
+        expect(sentencePart('payer').textContent).toBe(paidSaid('Bea'));
     });
 
     it('tapping the chosen one closes, and Close keeps it after the arrow keys moved', async () => {
@@ -145,7 +169,7 @@ describe('the sentence of the split', () => {
         fireEvent.click(within(dialog).getByRole('radio', { name: 'Cris' }));
         fireEvent.click(within(dialog).getByRole('button', { name: dialogs.close }));
         expect(screen.queryByRole('dialog')).toBeNull();
-        expect(sentencePart('payer').textContent).toBe('You');
+        expect(sentencePart('payer').textContent).toBe(paidSaid(null));
         fireEvent.click(sentencePart('payer'));
         expect(
             within(screen.getByRole('dialog', { name: dialogs.payer })).getByRole<HTMLInputElement>('radio', {

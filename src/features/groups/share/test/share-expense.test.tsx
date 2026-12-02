@@ -102,6 +102,7 @@ describe('the choice For', () => {
         expect(sentencePart('with').textContent).toBe(
             t.markup('groups.share.sentence.withNone', { pick: (chunks) => chunks })
         );
+        expect(sentencePart('with').getAttribute('aria-label')).toContain(sentencePart('with').textContent);
         expect(querySentencePart('payer')).toBeNull();
         expect(screen.queryByRole('group', { name: share.people })).toBeNull();
         expect(localStorage.getItem(`tarja:shared-with:${other.id}`)).toBeNull();

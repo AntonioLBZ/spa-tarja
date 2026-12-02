@@ -20,7 +20,7 @@ interface SplitSentenceProps {
 }
 
 interface PickProps {
-    /** What the part chooses and its value, as assistive technology names it */
+    /** What the part chooses and the words it shows, as assistive technology names it */
     label: string;
     invalid: boolean;
     /** The id of what is said under the sentence about this part */
@@ -37,7 +37,7 @@ interface SentenceProps extends SplitSentenceProps {
     chosenNow: boolean;
 }
 
-// The text of a part as the copy gives it, for its name
+// The text of a part as the copy gives it: its name has the words it shows, also while nothing is chosen
 const textOf = (chunks: ReactNode): string =>
     typeof chunks === 'string' ? chunks : Array.isArray(chunks) ? chunks.map(textOf).join('') : '';
 
@@ -96,7 +96,7 @@ const SplitSentence = (props: SplitSentenceProps) => {
                 {t.rich('sentence.withNone', {
                     pick: (chunks) => (
                         <Pick
-                            label={t('sentence.withLabel', { value: t('sentence.notChosen') })}
+                            label={t('sentence.withLabel', { value: textOf(chunks) })}
                             invalid={withBad}
                             describedBy={withBad ? ids.with : undefined}
                             onPick={() => tail.ask('with')}
@@ -133,7 +133,7 @@ const Sentence = (props: SentenceProps) => {
 
     const payerPick = (chunks: ReactNode) => (
         <Pick
-            label={t('sentence.payerLabel', { value: tail.payer === null ? t('sentence.notChosen') : textOf(chunks) })}
+            label={t('sentence.payerLabel', { value: textOf(chunks) })}
             invalid={payerBad}
             describedBy={tail.payerGone ? ids.payer : undefined}
             onPick={() => tail.ask('payer')}

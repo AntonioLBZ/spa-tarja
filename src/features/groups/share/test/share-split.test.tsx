@@ -26,6 +26,7 @@ import {
     forChoice,
     form,
     openHome,
+    paidSaid,
     percent,
     pickMode,
     rows,
@@ -477,7 +478,7 @@ describe('the split dialog', () => {
         pickMode('percent');
 
         expect(sentencePart('split').textContent).toBe(t('groups.share.sentence.percent', { count: 2 }));
-        expect(sentencePart('payer').textContent).toBe('Bea');
+        expect(sentencePart('payer').textContent).toBe(paidSaid('Bea'));
     });
 
     it('stays closed on Add when what is to fix is in it, and marks the shares once opened', async () => {

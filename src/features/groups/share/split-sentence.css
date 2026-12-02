@@ -8,8 +8,8 @@
     overflow-wrap: anywhere;
 }
 
-/* A choice said in the sentence: its value in bold ink, underlined with a dashed accent line that says it opens a
-   choice, as tall as a touch target */
+/* A choice said in the sentence: its words in bold ink, underlined with a dashed accent line that says it opens a
+   choice, as big as a touch target at least */
 .split-sentence__pick {
     background: none;
     border: 0;
@@ -17,6 +17,7 @@
     cursor: pointer;
     font-weight: 700;
     min-block-size: var(--size-touch);
+    min-inline-size: var(--size-touch);
     padding: 0;
     text-align: start;
     text-decoration: underline dashed var(--color-accent);
