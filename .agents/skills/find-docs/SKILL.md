@@ -16,7 +16,7 @@ node .agents/skills/find-docs/find.mjs swipe toast        # tags, titles and sum
 
 ## How to use what it finds
 
-1. **Start from what you touch.** A file of code: search its path, then the words of what it does. A behaviour: search one or two words of it, in English, the words the docs use (`settle`, `pinned`, `outbox`, `dummy`, `restaurant card`), or a tag (`groups`, `ledger`, `sync`, `design`).
+1. **Start from what you touch.** A file of code: search its path, then the words of what it does. A behaviour: search one or two words of it, in English, the words the docs use (`settle`, `pinned`, `outbox`, `dummies`, `notch`), or a tag (`groups`, `ledger`, `sync`, `design`).
 2. **Read the spec first**: it says how things behave now, all decisions included. Read an ADR for the why, or when the task would change what it decided.
 3. **One ADR per topic.** It says what holds today, so there is no chain to follow; a `Rejected` one is an option the owner turned down, kept so it isn't proposed again.
 4. **A miss isn't proof.** When the front matter finds nothing, search the bodies (`grep -ril "<word>" docs/ design-system/DESIGN.md`) before saying nothing was decided.

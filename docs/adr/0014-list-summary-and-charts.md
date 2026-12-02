@@ -26,7 +26,7 @@ The Summary is three tabs over one month:
 - The month goes in the address (`?month=`), so a tab opens on the month the other showed. The screen holds it while shown, so the arrows answer at once, and the address follows it, replaced rather than added to the history.
 - **Month** answers "how is this month going" on one screen: the numbers, the income, the day by day, the split by category and its expenses. It shows no limit.
 - **Budgets** only reads: the bars, and a link to a page one level deeper where the limits are set.
-- **Trends** is a year in charts, with no list of expenses. The charts by week or by range of dates are gone.
+- **Trends** is a year in charts, with no list of expenses and no chart by week or by range of dates.
 
 The charts:
 

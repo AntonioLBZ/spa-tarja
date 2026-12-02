@@ -22,7 +22,7 @@ Where it lives:
 Flat color, one accent:
 
 - Solid fills only, no gradients, no blur; borders and two surface tones separate things. Every color is a semantic `--color-*` token defined once with `light-dark()`.
-- The accent is gray, always. The "App color" setting is gone: amounts have colors of their own ([ADR-0010](0010-balances-and-the-ledger.md)), and an accent of the same family beside them would read as one more meaning. A `tarja:accent` stored by an older version is ignored and removed at start.
+- The accent is gray, always, with no "App color" setting: amounts have colors of their own ([ADR-0010](0010-balances-and-the-ledger.md)), and an accent of the same family beside them would read as one more meaning. A `tarja:accent` stored by an older version is ignored and removed at start.
 - The one exception to "no shadows" is a soft one, `--shadow-popup`. It is cast by what opens over the page (the list of a `Select`, the `Banner`) and by an edge with content scrolled under it (the sticky header, the bottom bar, the foot of a sheet, the title row of a full-screen page), only while something is under it. The ink hairline stays as the edge where scroll-driven animations are missing.
 
 The notch is drawn as it is used:
@@ -48,7 +48,7 @@ Motion:
 
 - Where a device can't hover, a button at rest is its bottom line alone and the L shows only while pressed.
 - A tap during an ink ends it at once; its cost on a low-end phone is to check.
-- Theme and typeface are preferences of the device, named in the privacy notice ([ADR-0004](0004-login-people-and-privacy.md)); the accent no longer is.
+- Theme and typeface are preferences of the device, named in the privacy notice ([ADR-0004](0004-login-people-and-privacy.md)); the accent is not one.
 
 ## Alternatives considered
 
