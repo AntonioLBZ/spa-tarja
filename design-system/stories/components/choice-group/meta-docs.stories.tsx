@@ -30,16 +30,35 @@ export const Basic = () => {
 };
 
 export const Tabs = () => {
-    const [value, setValue] = useState('mine');
+    const [value, setValue] = useState('added');
 
     return (
         <ChoiceGroup
             tabs
-            legend="For"
-            name="for"
+            legend="Order"
+            name="order"
             options={[
-                { value: 'mine', label: 'Just me' },
-                { value: 'shared', label: 'Shared' },
+                { value: 'added', label: 'Recent' },
+                { value: 'date', label: 'By date' },
+            ]}
+            value={value}
+            onChange={setValue}
+        />
+    );
+};
+
+export const LegendHidden = () => {
+    const [value, setValue] = useState('you');
+
+    return (
+        <ChoiceGroup
+            legendHidden
+            legend="Who paid?"
+            name="payer"
+            options={[
+                { value: 'you', label: 'Marta (You)' },
+                { value: 'bruno', label: 'Bruno' },
+                { value: 'carla', label: 'Carla' },
             ]}
             value={value}
             onChange={setValue}

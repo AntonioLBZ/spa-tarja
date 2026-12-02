@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import en from '@/assets/locales/en.json';
 import { GROUPS_KEY } from '@/lib/api';
+import { leaveAddForm, openAddForm } from '@/lib/testing/add-form';
 import {
     cafe,
     clear,
@@ -28,7 +29,6 @@ import { createFakeApi } from '@/lib/testing/fake-api';
 import { person, sampleGroup } from '@/lib/testing/groups';
 import { renderApp, stubApi } from '@/lib/testing/render-app';
 import { optionNames, chosenOption, pickOption } from '@/lib/testing/select';
-import { closeSheet, ensureAddSheet } from '@/lib/testing/sheet';
 
 beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -226,10 +226,10 @@ describe('the controls', () => {
 
     it('do not clash with the add form, which keeps its own category field and date', async () => {
         await open(list);
-        ensureAddSheet();
+        await openAddForm();
         const addCategory = screen.getByRole('combobox', { name: en.expenses.form.category });
         const addDate = field(en.expenses.form.date);
-        await closeSheet();
+        await leaveAddForm();
         openFilters();
 
         expect(screen.getByRole('combobox', { name: f.category })).not.toBe(addCategory);

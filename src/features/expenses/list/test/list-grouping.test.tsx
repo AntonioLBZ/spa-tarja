@@ -290,6 +290,7 @@ describe('deleting and editing', () => {
 
         fireEvent.click(rowToggle('Sofa'));
         fireEvent.click(screen.getByRole('button', { name: t('expenses.list.editItem', { name: 'Sofa' }) }));
+        await screen.findByRole('form', { name: en.expenses.form.editTitle });
 
         expect(chosenInstallments()).toBe(installmentsLabel(3));
         expect(field(t('expenses.form.part', { part: 3, parts: 3, date: shown(addMonths(TODAY, 2)) })).value).toBe(
@@ -302,10 +303,11 @@ describe('deleting and editing', () => {
         search('shop');
         fireEvent.click(rowToggle('Weekly shop'));
         fireEvent.click(screen.getByRole('button', { name: t('expenses.list.editItem', { name: 'Weekly shop' }) }));
+        await screen.findByRole('form', { name: en.expenses.form.editTitle });
 
         fireEvent.click(screen.getByRole('button', { name: en.expenses.form.cancel }));
 
-        expect(document.activeElement).toBe(rowToggle('Weekly shop'));
+        await waitFor(() => expect(document.activeElement).toBe(rowToggle('Weekly shop')));
     });
 });
 
@@ -320,12 +322,13 @@ describe('the cap and the focus', () => {
         await open(many(150), 'Item 149');
         fireEvent.click(rowToggle('Item 149'));
         fireEvent.click(screen.getByRole('button', { name: t('expenses.list.editItem', { name: 'Item 149' }) }));
+        await screen.findByRole('form', { name: en.expenses.form.editTitle });
         fireEvent.change(field(en.expenses.form.date), { target: { value: '2026-01-01' } });
 
         fireEvent.click(screen.getByRole('button', { name: en.expenses.form.save }));
 
-        await waitFor(() => expect(screen.queryByText('Item 149')).toBeNull());
-        expect(rowNames()).toHaveLength(100);
+        await waitFor(() => expect(rowNames()).toHaveLength(100));
+        expect(screen.queryByText('Item 149')).toBeNull();
         await waitFor(() =>
             expect(document.activeElement).toBe(screen.getByRole('heading', { name: en.expenses.list.title }))
         );

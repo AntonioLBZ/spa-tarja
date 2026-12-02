@@ -1,3 +1,5 @@
+import { ADD_PATH } from './use-detour-state';
+
 import type { ParsedLocation } from '@tanstack/react-router';
 
 // How deep a screen sits in the app: moving to a deeper one slides forward, to a shallower one slides back
@@ -84,11 +86,14 @@ type SummaryTab = (typeof SUMMARY_TABS)[number];
 const summaryTabIndex = (pathname: string) => SUMMARY_TABS.findIndex((tab) => tab === pathname);
 
 // The view transition types of a navigation, which the styles turn into a slide: `next` and `previous` between two
-// sections, in the order of the bar; `forward` and `back` to a deeper or shallower screen of the same section; `level`,
-// a fade, between two screens of one section at the same depth. False for no transition.
+// sections, in the order of the bar; `forward` and `back` to a deeper or shallower screen of the same section, and to
+// and from the form of an expense; `level`, a fade, between two screens of one section at the same depth. False for no
+// transition.
 const slideTypes = (change: LocationChange): string[] | false => {
     const { fromLocation, toLocation, pathChanged } = change;
     if (!fromLocation || !pathChanged) return false;
+    if (toLocation.pathname === ADD_PATH) return ['forward'];
+    if (fromLocation.pathname === ADD_PATH) return ['back'];
     const fromSection = SECTION_ORDER.indexOf(navSection(fromLocation.pathname));
     const toSection = SECTION_ORDER.indexOf(navSection(toLocation.pathname));
     if (fromSection !== toSection) return [toSection > fromSection ? 'next' : 'previous'];

@@ -1,4 +1,15 @@
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import {
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readFileSync,
+    readdirSync,
+    rmSync,
+    statSync,
+    writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
@@ -17,11 +28,24 @@ const read = (path: string) => readFileSync(repoPath(path), 'utf8');
 const parseValue = (raw: string): string | string[] => {
     if (raw.startsWith('[') && raw.endsWith(']')) {
         const inside = raw.slice(1, -1).trim();
-        return inside === '' ? [] : inside.split(',').map((item) => item.trim());
+        return inside
+            .split(',')
+            .map((item) => item.trim())
+            .filter(Boolean);
     }
     if (raw.startsWith("'") && raw.endsWith("'")) return raw.slice(1, -1).replaceAll("''", "'");
     if (raw.startsWith('"') && raw.endsWith('"')) return raw.slice(1, -1).replace(/\\(.)/g, '$1');
     return raw;
+};
+
+// A value Prettier wrapped over several lines, a flow list for one, is one line again
+const unwrap = (block: string) => {
+    const lines: string[] = [];
+    for (const line of block.split('\n')) {
+        if (/^\s/.test(line) && lines.length > 0) lines[lines.length - 1] += ` ${line.trim()}`;
+        else lines.push(line);
+    }
+    return lines;
 };
 
 const splitFrontMatter = (text: string) => {
@@ -29,7 +53,7 @@ const splitFrontMatter = (text: string) => {
     if (!match) return { frontMatter: null, raw: {} as Record<string, string>, body: text };
     const frontMatter: FrontMatter = {};
     const raw: Record<string, string> = {};
-    for (const line of match[1].split('\n')) {
+    for (const line of unwrap(match[1])) {
         const pair = /^([a-z_]+): (.+)$/.exec(line);
         if (!pair) throw new Error(`Not a line of front matter: ${line}`);
         raw[pair[1]] = pair[2];
@@ -60,6 +84,57 @@ const tags = [
 
 const adrFiles = adrs.map((name) => ({ name, ...splitFrontMatter(read(`docs/adr/${name}`)) }));
 const specFiles = specs.map((name) => ({ name, ...splitFrontMatter(read(`docs/specs/${name}`)) }));
+
+describe('the front matter', () => {
+    const wrapped = [
+        '---',
+        'tags: [a, b]',
+        'adrs:',
+        '    [',
+        '        ADR-0001,',
+        '        ADR-0002,',
+        '    ]',
+        "summary: 'One.'",
+        '---',
+        '',
+        '# Title',
+        '',
+    ].join('\n');
+
+    it('reads a list that Prettier wrapped over several lines', () => {
+        const { frontMatter, body } = splitFrontMatter(wrapped);
+
+        expect(frontMatter).toEqual({ tags: ['a', 'b'], adrs: ['ADR-0001', 'ADR-0002'], summary: 'One.' });
+        expect(body).toBe('# Title\n');
+    });
+
+    it('is read the same by the search of the docs', () => {
+        const root = mkdtempSync(`${tmpdir()}/find-docs-`);
+        try {
+            mkdirSync(`${root}/docs/adr`, { recursive: true });
+            mkdirSync(`${root}/docs/specs`, { recursive: true });
+            for (const id of ['0001', '0002']) {
+                writeFileSync(
+                    `${root}/docs/adr/${id}-adr.md`,
+                    `---\nstatus: Accepted\ntags: [a]\nsummary: 'ADR.'\n---\n\n# ADR-${id}: Adr\n`
+                );
+            }
+            writeFileSync(
+                `${root}/docs/specs/spec.md`,
+                wrapped.replace("summary: 'One.'", "code: [src/a.ts]\nsummary: 'One.'")
+            );
+
+            const found = execFileSync('node', [repoPath('.agents/skills/find-docs/find.mjs'), 'src/a.ts'], {
+                cwd: root,
+                encoding: 'utf8',
+            });
+
+            expect(found).toContain('adrs: ADR-0001, ADR-0002');
+        } finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+});
 
 describe('the ADRs', () => {
     it('are numbered one after another from 1', () => {

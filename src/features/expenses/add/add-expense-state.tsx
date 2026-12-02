@@ -1,4 +1,8 @@
-import { createContext, use, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useNavigate, useRouter, useRouterState } from '@tanstack/react-router';
+import { createContext, use, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+
+import { focusHeading } from '@/lib/a11y';
+import { ADD_PATH } from '@/lib/navigation';
 
 import type { Expense } from '@core/expenses/expense';
 import type { SharedExpenseEntry } from '@core/groups/shared-expense';
@@ -21,29 +25,24 @@ interface EntryCopy extends EntrySource {
     serial: number;
 }
 
-interface ExpenseSheetState {
-    open: boolean;
-    // Closes the sheet, dropping what was typed (ADR-0026); an edit or a copy ends, as Cancel does.
-    close: () => void;
-    // Opens the sheet on a new expense. `group` is where a shared one starts, the open group of the screen.
+interface AddExpenseState {
+    // Opens the form on a new expense. `group` is where a shared one starts, the open group of the screen.
     openAdd: (options?: { group?: SharedGroup | null }) => void;
-    // The group the form being added starts in; null for none
-    startGroup: SharedGroup | null;
-    // A new expense was saved: the sheet closes. The form has emptied itself, so the next "+" starts a new one.
-    endAdd: () => void;
     // Changes on every add, which starts a new, empty form
     addKey: number;
+    // The path of the screen the form was opened from, which leaving it goes back to; null when it was not opened here
+    origin: string | null;
     // The expense, or every part of its plan, that the form is editing; null while it adds a new one
     editing: readonly Expense[] | null;
-    // Loads the expense into the form and opens the sheet
+    // Loads the expense into the form and opens it
     startEdit: (parts: readonly Expense[]) => void;
-    // Back to adding, and the sheet closed. After Save or Cancel, `refocus` hands the focus back to the row.
+    // Back to adding. `refocus` hands the focus back to the row.
     endEdit: (options?: { refocus?: boolean }) => void;
     // What the form is copying into a new expense; null otherwise. Never together with `editing`.
     copying: Copy | null;
-    // Loads the expense into the form as a new one and opens the sheet
+    // Loads the expense into the form as a new one and opens it
     startCopy: (parts: readonly Expense[]) => void;
-    // Back to adding, and the sheet closed. After Add or Cancel, `refocus` hands the focus back to the row copied.
+    // Back to adding. `refocus` hands the focus back to the row copied.
     endCopy: (options?: { refocus?: boolean }) => void;
     // The shared expense of a row, with its group, that the form is editing or copying, never together with anything
     // else; `endEdit` and `endCopy` end them too
@@ -55,7 +54,7 @@ interface ExpenseSheetState {
     forget: (id: string) => void;
     // The expense whose row should take the focus, until the list has given it
     refocus: string | null;
-    // Asks for the focus on the row of an expense or entry, after something other than the sheet ended
+    // Asks for the focus on the row of an expense or entry, after something other than the form ended
     requestRefocus: (id: string) => void;
     clearRefocus: () => void;
     // The last expense the form has added, a new object each time; the list watches it to drop the filters that would
@@ -64,35 +63,67 @@ interface ExpenseSheetState {
     noteAdded: (day: string) => void;
 }
 
-const ExpenseSheetContext = createContext<ExpenseSheetState | null>(null);
+const AddExpenseContext = createContext<AddExpenseState | null>(null);
 
-interface ExpenseSheetProviderProps {
+interface AddExpenseProviderProps {
     children: ReactNode;
 }
 
-// Whether the sheet of the expense form is open, and what it is editing or copying. In memory only. It lives above the
-// routes because the "+" opens it from any screen.
-const ExpenseSheetProvider = (props: ExpenseSheetProviderProps) => {
+// What the form of an expense is editing or copying, in memory only: a reload of the form shows a new, empty expense.
+// It lives above the routes because the "+" opens the form from any screen. Leaving the form, however it is left,
+// ends an edit or a copy and hands the focus back to its row.
+const AddExpenseProvider = (props: AddExpenseProviderProps) => {
     const { children } = props;
-    const [open, setOpen] = useState(false);
+    const router = useRouter();
+    const navigate = useNavigate();
     const [addKey, setAddKey] = useState(0);
-    const [startGroup, setStartGroup] = useState<SharedGroup | null>(null);
     const [editing, setEditing] = useState<readonly Expense[] | null>(null);
     const [copying, setCopying] = useState<Copy | null>(null);
     const [editingEntry, setEditingEntry] = useState<EntrySource | null>(null);
     const [copyingEntry, setCopyingEntry] = useState<EntryCopy | null>(null);
     const copies = useRef(0);
+    const [origin, setOrigin] = useState<string | null>(null);
+    // What had the focus when the form was opened, which takes it back when the form is left with no row to give it to
+    const opener = useRef<Element | null>(null);
+    const [returns, setReturns] = useState(0);
     const [refocus, setRefocus] = useState<string | null>(null);
     const [added, setAdded] = useState<{ day: string } | null>(null);
 
-    const value = useMemo<ExpenseSheetState>(() => {
+    // The screen shown, not the one being opened: the form ends once the screen it returns to is in the page
+    const shown = useRouterState({ select: (state) => (state.resolvedLocation ?? state.location).pathname });
+    const onForm = shown === ADD_PATH;
+    const [wasOnForm, setWasOnForm] = useState(onForm);
+    if (onForm !== wasOnForm) {
+        setWasOnForm(onForm);
+        if (!onForm) {
+            const id = editing?.[0]?.id ?? editingEntry?.entry.id ?? copying?.parts[0]?.id ?? copyingEntry?.entry.id;
+            // Only the screen the row is on gives the focus back to it, not any other the form was left for
+            if (id === undefined) setReturns((count) => count + 1);
+            else if (shown === origin) setRefocus(id);
+            setEditing(null);
+            setEditingEntry(null);
+            setCopying(null);
+            setCopyingEntry(null);
+        }
+    }
+
+    // The "+" of a phone's bar left the page with its bar, and a tap may focus nothing: the heading of the screen takes
+    // the focus instead
+    useEffect(() => {
+        if (returns === 0) return;
+        const element = opener.current;
+        opener.current = null;
+        if (element instanceof HTMLElement && element !== document.body && element.isConnected) element.focus();
+        else focusHeading();
+    }, [returns]);
+
+    const value = useMemo<AddExpenseState>(() => {
         const endEdit = (options: { refocus?: boolean } = {}) => {
             if (editing === null && editingEntry === null) return;
             const id = editing?.[0]!.id ?? editingEntry?.entry.id;
             if (options.refocus && id !== undefined) setRefocus(id);
             setEditing(null);
             setEditingEntry(null);
-            setOpen(false);
         };
 
         const endCopy = (options: { refocus?: boolean } = {}) => {
@@ -101,7 +132,6 @@ const ExpenseSheetProvider = (props: ExpenseSheetProviderProps) => {
             if (options.refocus && id !== undefined) setRefocus(id);
             setCopying(null);
             setCopyingEntry(null);
-            setOpen(false);
         };
 
         // Whatever the form was editing or copying gives way to what it starts now
@@ -112,50 +142,50 @@ const ExpenseSheetProvider = (props: ExpenseSheetProviderProps) => {
             setCopyingEntry(null);
         };
 
+        // A second "+" on the form starts it over in place, with no second step back to the same form
+        const goToForm = (group?: string) => {
+            const { pathname } = router.state.location;
+            const onTheForm = pathname === ADD_PATH;
+            if (!onTheForm) {
+                setOrigin(pathname);
+                opener.current = document.activeElement;
+            }
+            void navigate({ to: ADD_PATH, search: group === undefined ? {} : { group }, replace: onTheForm });
+        };
+
         return {
-            open,
-            close: () => {
-                if (editing || editingEntry || copying || copyingEntry) {
-                    endEdit({ refocus: true });
-                    endCopy({ refocus: true });
-                    return;
-                }
-                setOpen(false);
-            },
             openAdd: (options) => {
                 clear();
-                setStartGroup(options?.group ?? null);
                 setAddKey((key) => key + 1);
-                setOpen(true);
+                goToForm(options?.group?.id);
             },
-            startGroup,
-            endAdd: () => setOpen(false),
             addKey,
+            origin,
             editing,
             startEdit: (parts: readonly Expense[]) => {
                 clear();
                 setEditing(parts);
-                setOpen(true);
+                goToForm();
             },
             endEdit,
             copying,
             startCopy: (parts: readonly Expense[]) => {
                 clear();
                 setCopying({ parts, serial: ++copies.current });
-                setOpen(true);
+                goToForm();
             },
             endCopy,
             editingEntry,
             startEditEntry: (source: EntrySource) => {
                 clear();
                 setEditingEntry(source);
-                setOpen(true);
+                goToForm();
             },
             copyingEntry,
             startCopyEntry: (source: EntrySource) => {
                 clear();
                 setCopyingEntry({ ...source, serial: ++copies.current });
-                setOpen(true);
+                goToForm();
             },
             forget: (id: string) => {
                 if (editing?.[0]?.id === id || editingEntry?.entry.id === id) endEdit();
@@ -167,15 +197,15 @@ const ExpenseSheetProvider = (props: ExpenseSheetProviderProps) => {
             added,
             noteAdded: (day: string) => setAdded({ day }),
         };
-    }, [open, addKey, startGroup, editing, copying, editingEntry, copyingEntry, refocus, added]);
+    }, [router, navigate, addKey, origin, editing, copying, editingEntry, copyingEntry, refocus, added]);
 
-    return <ExpenseSheetContext value={value}>{children}</ExpenseSheetContext>;
+    return <AddExpenseContext value={value}>{children}</AddExpenseContext>;
 };
 
-const useExpenseSheet = (): ExpenseSheetState => {
-    const value = use(ExpenseSheetContext);
-    if (value === null) throw new Error('useExpenseSheet needs an ExpenseSheetProvider');
+const useAddExpense = (): AddExpenseState => {
+    const value = use(AddExpenseContext);
+    if (value === null) throw new Error('useAddExpense needs an AddExpenseProvider');
     return value;
 };
 
-export { ExpenseSheetProvider, useExpenseSheet, type ExpenseSheetProviderProps, type ExpenseSheetState };
+export { AddExpenseProvider, useAddExpense, type AddExpenseProviderProps, type AddExpenseState };

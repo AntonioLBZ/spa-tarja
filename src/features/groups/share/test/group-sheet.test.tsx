@@ -3,16 +3,23 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import en from '@/assets/locales/en.json';
 import { GROUPS_KEY } from '@/lib/api';
+import {
+    choicesOf,
+    leaveAddForm,
+    openAddForm,
+    pickFor,
+    pickMe,
+    pickOf,
+    querySentencePart,
+    sentencePart,
+} from '@/lib/testing/add-form';
 import { createFakeApi } from '@/lib/testing/fake-api';
 import { person, sampleGroup } from '@/lib/testing/groups';
 import { renderApp, stubApi } from '@/lib/testing/render-app';
-import { chosenOption, pickOption } from '@/lib/testing/select';
-import { openAddSheet } from '@/lib/testing/sheet';
 
 import type { SharedGroup } from '@core/groups/shared-group';
 
 const form = en.expenses.form;
-const share = en.groups.share;
 
 const ana = person('Ana', { role: 'owner' });
 const bea = person('Bea');
@@ -31,11 +38,9 @@ const open = async (path: string, groups: SharedGroup[]) => {
     return app;
 };
 
-const forChoice = (name: string) => screen.getByRole('radio', { name }) as HTMLInputElement;
+const said = () => sentencePart('for').textContent;
 
-const closeSheet = (dialog: HTMLElement) => {
-    act(() => (dialog as HTMLDialogElement).close());
-};
+const me = pickOf(en.groups.share.sentence.forMe);
 
 const goToGroup = async (name: string) => {
     fireEvent.click(screen.getByRole('link', { name: en.nav.groups }));
@@ -48,90 +53,90 @@ afterEach(() => {
 });
 
 describe('the plus inside a group', () => {
-    it('starts a shared expense in the group of the screen, with For and With shown', async () => {
+    it('starts a shared expense in the group of the screen, which For can still change', async () => {
         const group = trip();
         await open(`/groups/${group.id}`, [group]);
 
-        await openAddSheet();
+        await openAddForm();
 
-        expect(forChoice(form.forShared).checked).toBe(true);
-        expect(forChoice(form.forMe).checked).toBe(false);
-        expect(chosenOption(share.with)).toBe('Trip');
+        expect(said()).toBe('Trip');
+        expect(choicesOf('for')).toEqual({ names: [en.groups.share.dialogs.justMe, 'Trip'], chosen: 'Trip' });
     });
 
     it('does the same from the settings of the group', async () => {
         const group = trip();
         await open(`/groups/${group.id}/edit`, [group, flat()]);
 
-        await openAddSheet();
+        await openAddForm();
 
-        expect(forChoice(form.forShared).checked).toBe(true);
-        expect(chosenOption(share.with)).toBe('Trip');
+        expect(said()).toBe('Trip');
     });
 
     it('lets the person switch to another group or to Just me', async () => {
         const group = trip();
         await open(`/groups/${group.id}`, [group, flat()]);
-        await openAddSheet();
+        await openAddForm();
 
-        pickOption(share.with, 'Flat');
-        expect(chosenOption(share.with)).toBe('Flat');
+        pickFor('Flat');
+        expect(said()).toBe('Flat');
 
-        fireEvent.click(forChoice(form.forMe));
-        expect(screen.queryByRole('combobox', { name: share.with })).toBeNull();
+        pickMe();
+        expect(said()).toBe(me);
+        expect(querySentencePart('payer')).toBeNull();
     });
 
     it('starts as before in a closed group', async () => {
         const group = trip({ closed: 'deleted' });
         await open(`/groups/${group.id}`, [group, flat()]);
 
-        await openAddSheet();
+        await openAddForm();
 
-        expect(forChoice(form.forMe).checked).toBe(true);
+        expect(said()).toBe(me);
     });
 
     it('starts as before on a screen that is not a group', async () => {
         await open('/settings', [trip()]);
 
-        await openAddSheet();
+        await openAddForm();
 
-        expect(forChoice(form.forMe).checked).toBe(true);
+        expect(said()).toBe(me);
     });
 
     it('drops a draft typed elsewhere once closed, and starts in the group of the screen', async () => {
         const group = trip();
         await open('/', [group]);
-        const dialog = await openAddSheet();
+        const dialog = await openAddForm();
         fireEvent.change(within(dialog).getByLabelText(form.amount), { target: { value: '12' } });
-        closeSheet(dialog);
+        await leaveAddForm();
 
         await goToGroup('Trip');
-        const again = await openAddSheet();
+        const again = await openAddForm();
 
         expect((within(again).getByLabelText(form.amount) as HTMLInputElement).value).toBe('');
-        expect(forChoice(form.forShared).checked).toBe(true);
-        expect(chosenOption(share.with)).toBe('Trip');
+        expect(said()).toBe('Trip');
     });
 
     it('takes the group of the screen it is opened from while nothing is typed', async () => {
         const group = trip();
         await open(`/groups/${group.id}`, [group, flat()]);
-        closeSheet(await openAddSheet());
+        await openAddForm();
+        await leaveAddForm();
 
         await goToGroup('Flat');
-        await openAddSheet();
+        await openAddForm();
 
-        expect(chosenOption(share.with)).toBe('Flat');
+        expect(said()).toBe('Flat');
     });
 
-    it('falls back to another open choice when the start group is closed meanwhile', async () => {
+    it('guesses no other group when the start group is closed meanwhile', async () => {
         const group = trip();
         const other = flat();
         const app = await open(`/groups/${group.id}`, [group, other]);
-        await openAddSheet();
+        await openAddForm();
 
         act(() => app.queryClient.setQueryData(GROUPS_KEY, [{ ...group, closed: 'deleted' }, other]));
 
-        await waitFor(() => expect(chosenOption(share.with)).toBe('Flat'));
+        await waitFor(() => expect(said()).not.toBe('Trip'));
+        expect(said()).toBe(me);
     });
 });

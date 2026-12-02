@@ -9,14 +9,15 @@ import { Notice } from '@/components/notice/notice';
 import { Sheet } from '@/components/sheet/sheet';
 import { useToast } from '@/components/toast/toast';
 import { useCategoryOptions } from '@/features/categories/use-category-options';
+import { useAddExpense } from '@/features/expenses/add/add-expense-state';
 import { FilterStatus } from '@/features/expenses/filters/filter-status';
-import { useExpenseSheet } from '@/features/expenses/sheet/expense-sheet-state';
 import { failureOf, useFailureWords, type GroupFailure } from '@/features/groups/data/group-failure';
 import { useEntryActions } from '@/features/groups/data/use-entry-actions';
 import { useEntryWords } from '@/features/groups/words/use-entry-words';
 import { useAmount } from '@/lib/amounts';
 import { useLocale } from '@/lib/i18n';
 import { useFadeOut } from '@/lib/motion';
+import { useDetourState } from '@/lib/navigation';
 import { useGroupOutbox } from '@/lib/offline';
 import { fromDateString } from '@core/basics/date';
 import { normalizeText } from '@core/basics/text';
@@ -125,13 +126,13 @@ const GroupLedger = (props: GroupLedgerProps) => {
     const { pending } = useSyncExternalStore(outbox.subscribe, outbox.getState);
     const pendingIds = useMemo(() => new Set(pending.map((write) => write.id)), [pending]);
     const { leaving, fadeOut } = useFadeOut<LedgerEntry>();
-    const [limit, setLimit] = useState(PAGE_SIZE);
-    const [order, setOrder] = useState<LedgerOrder>('added');
+    const [limit, setLimit] = useDetourState(`ledger:${group.id}:limit`, PAGE_SIZE);
+    const [order, setOrder] = useDetourState<LedgerOrder>(`ledger:${group.id}:order`, 'added');
     const [failure, setFailure] = useState<GroupFailure | null>(null);
     const open = group.closed === null;
     const { labelOf } = useCategoryOptions();
-    const { added } = useExpenseSheet();
-    const [filters, setFilters] = useState<Filters>(NO_LEDGER_FILTERS);
+    const { added } = useAddExpense();
+    const [filters, setFilters] = useDetourState<Filters>(`ledger:${group.id}:filters`, NO_LEDGER_FILTERS);
     const query = useDeferredValue(filters.query);
     const filterCount = ledgerFilterCount(filters);
     const toggle = useRef<HTMLButtonElement>(null);
@@ -197,8 +198,9 @@ const GroupLedger = (props: GroupLedgerProps) => {
     const all = useMemo(() => rows.filter((entry) => entry.deletedAt === null).length, [rows]);
     const filtering = ledgerFilterCount(applied) > 0;
 
-    // A filter must never hide a new expense, nor stay on once the ledger is empty
-    const [seenAdded, setSeenAdded] = useState(added);
+    // A filter must never hide a new expense, nor stay on once the ledger is empty. The ledger is not in the page while
+    // the form adds it, so what it had seen is kept across the trip like the filters.
+    const [seenAdded, setSeenAdded] = useDetourState(`ledger:${group.id}:seen-added`, added);
     if (added !== seenAdded) {
         setSeenAdded(added);
         if (added && filters !== NO_LEDGER_FILTERS) setFilters(NO_LEDGER_FILTERS);

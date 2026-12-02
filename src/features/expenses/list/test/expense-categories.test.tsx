@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import en from '@/assets/locales/en.json';
 import { CATEGORIES_KEY, GROUPS_KEY } from '@/lib/api';
+import { openAddForm } from '@/lib/testing/add-form';
 import {
     categoriesLoaded,
     categoryLabels,
@@ -18,7 +19,6 @@ import { createFakeApi } from '@/lib/testing/fake-api';
 import { sampleEntry, sampleGroup } from '@/lib/testing/groups';
 import { renderApp, stubApi } from '@/lib/testing/render-app';
 import { chosenOption, pickOption } from '@/lib/testing/select';
-import { ensureAddSheet } from '@/lib/testing/sheet';
 import { type Expense } from '@core/expenses/expense';
 
 beforeEach(() => {
@@ -41,6 +41,8 @@ describe('custom categories', () => {
         const app = renderApp();
 
         await categoriesLoaded(app);
+
+        await openAddForm();
         const { other, ...rest } = en.categories;
         expect(categoryLabels()).toEqual([other, ...Object.values(rest), 'Gym']);
     });
@@ -50,9 +52,10 @@ describe('custom categories', () => {
         stubApi(api.handler);
         const app = renderApp();
         await categoriesLoaded(app);
+        await openAddForm();
 
         pickOption(en.expenses.form.category, 'Gym');
-        fillAndSubmit({ amount: '30', text: 'Monthly fee' });
+        await fillAndSubmit({ amount: '30', text: 'Monthly fee' });
 
         await waitFor(() => expect(api.writes).toHaveLength(1));
         expect(api.writes[0]?.categoryId).toBe(gym.id);
@@ -63,6 +66,7 @@ describe('custom categories', () => {
         stubApi(api.handler);
         const app = renderApp();
         await categoriesLoaded(app);
+        await openAddForm();
         pickOption(en.expenses.form.category, 'Gym');
 
         app.queryClient.setQueryData(['categories'], []);
@@ -120,7 +124,7 @@ describe('category looks', () => {
         stubApi(createFakeApi({ categories: [gym] }).handler);
         const app = renderApp();
         await categoriesLoaded(app);
-        ensureAddSheet();
+        await openAddForm();
         const picker = () =>
             screen.getByRole('combobox', { name: en.expenses.form.category }).closest('.field') as HTMLElement;
         expect(lookOf(picker())).toEqual({ icon: 'more_horiz', color: 'gray' });
@@ -149,6 +153,7 @@ describe('suggesting a category from your own expenses', () => {
 
     it('suggests the category of an earlier expense with the same word when the keywords find nothing', async () => {
         await open([expense({ text: 'Padel con Ana', categoryId: 'leisure' })]);
+        await openAddForm();
 
         typeText('Padel');
 
@@ -158,6 +163,7 @@ describe('suggesting a category from your own expenses', () => {
 
     it('keeps the suggestion of the keywords when they find something', async () => {
         await open([expense({ text: 'Padel', categoryId: 'health' })]);
+        await openAddForm();
 
         typeText('Padel Mercadona');
 
@@ -166,6 +172,7 @@ describe('suggesting a category from your own expenses', () => {
 
     it('can suggest a category of your own, which the keywords never do', async () => {
         await open([expense({ text: 'Crossfit', categoryId: GYM.id })], [GYM]);
+        await openAddForm();
 
         typeText('crossfit monday');
 
@@ -183,6 +190,7 @@ describe('suggesting a category from your own expenses', () => {
         );
         renderApp();
         await screen.findByText('Padel con Bea');
+        await openAddForm();
 
         typeText('Padel');
 
@@ -201,6 +209,7 @@ describe('suggesting a category from your own expenses', () => {
         const app = renderApp();
         await screen.findByText('Lunch');
         await waitFor(() => expect(app.queryClient.getQueryState(GROUPS_KEY)?.status).toBe('success'));
+        await openAddForm();
 
         typeText('Padel');
 
@@ -210,6 +219,7 @@ describe('suggesting a category from your own expenses', () => {
 
     it('never replaces a category that was picked by hand', async () => {
         await open([expense({ text: 'Padel', categoryId: 'leisure' })]);
+        await openAddForm();
 
         pickOption(label, en.categories.health);
         typeText('Padel');
@@ -222,12 +232,14 @@ describe('suggesting a category from your own expenses', () => {
         stubApi(createFakeApi().handler);
         renderApp();
         await screen.findByText(en.expenses.list.empty);
+        await openAddForm();
         typeText('Padel');
         expect(chosenOption(label)).toBe(en.categories.other);
         pickOption(label, en.categories.leisure);
         fireEvent.change(field(en.expenses.form.amount), { target: { value: '12' } });
         fireEvent.click(screen.getByRole('button', { name: en.expenses.form.submit }));
         await screen.findByRole('listitem');
+        await openAddForm();
 
         typeText('Padel');
 
@@ -238,7 +250,7 @@ describe('suggesting a category from your own expenses', () => {
     it('saves the category that was suggested', async () => {
         const { api } = await open([expense({ text: 'Crossfit', categoryId: GYM.id })], [GYM]);
 
-        fillAndSubmit({ amount: '30', text: 'Crossfit' });
+        await fillAndSubmit({ amount: '30', text: 'Crossfit' });
 
         await waitFor(() => expect(api.writes).toHaveLength(1));
         expect(api.writes[0]).toMatchObject({ categoryId: GYM.id, text: 'Crossfit' });
@@ -251,6 +263,7 @@ describe('suggesting a category from your own expenses', () => {
         ]);
         fireEvent.click(rowToggle('Lunch'));
         fireEvent.click(screen.getByRole('button', { name: t('expenses.list.editItem', { name: 'Lunch' }) }));
+        await screen.findByRole('form', { name: en.expenses.form.editTitle });
 
         typeText('Padel');
 

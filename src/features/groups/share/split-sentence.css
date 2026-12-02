@@ -1,0 +1,55 @@
+.split-sentence {
+    display: grid;
+    gap: var(--size-1);
+}
+
+.split-sentence__line {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--size-1) var(--size-2);
+    margin: 0;
+    overflow-wrap: break-word;
+}
+
+/* For or With and a long name stay on one row: the name breaks inside its grey */
+.split-sentence__line--for {
+    flex-wrap: nowrap;
+}
+
+/* Who paid, and how it is split: each keeps its words beside its value, and the second goes under the first when the
+   row is too narrow for both */
+.split-sentence__part {
+    align-items: center;
+    display: flex;
+    gap: var(--size-2);
+    min-inline-size: 0;
+}
+
+/* A choice said in the sentence: its words in bold ink on the grey of the paper, which says it can be pressed, with
+   room at the sides so the grey doesn't end on the letters; as big as a touch target at least */
+.split-sentence__pick {
+    align-items: center;
+    background: var(--color-bg-secondary);
+    border: 0;
+    color: var(--color-content-primary);
+    cursor: pointer;
+    display: inline-flex;
+    font-weight: 700;
+    justify-content: center;
+    min-block-size: var(--size-touch);
+    min-inline-size: var(--size-touch);
+    padding: var(--size-1) var(--size-2);
+    text-align: start;
+}
+
+@media (hover: hover) {
+    .split-sentence__pick:hover {
+        text-decoration: underline;
+    }
+}
+
+.split-sentence__pick--invalid {
+    box-shadow: inset 0 calc(-1 * var(--size-px) * 2) var(--color-danger);
+    color: var(--color-danger);
+}

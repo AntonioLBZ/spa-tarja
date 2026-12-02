@@ -27,9 +27,6 @@
             "moreOptions": "More options",
             "today": "Today",
             "optionsSummary": "{date} · {payment}",
-            "for": "For",
-            "forMe": "Just me",
-            "forShared": "Shared",
             "payment": "Payment",
             "chargeDate": "Charged on",
             "personal": "Your part",
@@ -545,23 +542,31 @@
             "cancel": "Cancel"
         },
         "share": {
-            "with": "With",
-            "withNone": "Choose who it's with",
             "withMissing": "Choose who it's with.",
-            "none": "You have no groups or friends yet. Make a group or invite a friend from the Groups tab.",
-            "paidBy": "Paid by",
-            "paidByNone": "Choose who paid",
-            "payerLeft": "The person who paid has left the group.",
-            "split": "Split",
-            "mode": "How it's split",
-            "summary": {
-                "youPaid": "Paid by you",
-                "paid": "Paid by {name}",
-                "equal": "Equally among {count, plural, =0 {nobody} other {#}}",
-                "percent": "By percent among {count, plural, =0 {nobody} other {#}}",
-                "exact": "By amount among {count, plural, =0 {nobody} other {#}}",
-                "with": "With {name}"
+            "sentence": {
+                "forMe": "For <pick>me</pick>",
+                "with": "With <pick>{name}</pick>",
+                "withNone": "<pick>Choose who it's with</pick>",
+                "paid": "<pick>{name}</pick> paid",
+                "youPaid": "<pick>You</pick> paid",
+                "payerNone": "<pick>Choose who paid</pick>",
+                "equal": "{count, plural, =0 {with nobody} other {equally}}",
+                "percent": "{count, plural, =0 {with nobody} other {by percent}}",
+                "exact": "{count, plural, =0 {with nobody} other {by amounts}}",
+                "forLabel": "Who it's for: {value}",
+                "payerLabel": "Who paid: {value}",
+                "splitLabel": "How it's split: {value}"
             },
+            "dialogs": {
+                "for": "Who is it for?",
+                "justMe": "Just me",
+                "payer": "Who paid?",
+                "split": "Split",
+                "done": "Done",
+                "close": "Close"
+            },
+            "payerLeft": "The person who paid has left the group.",
+            "mode": "How it's split",
             "modes": {
                 "equal": "Equally",
                 "percent": "Percent",

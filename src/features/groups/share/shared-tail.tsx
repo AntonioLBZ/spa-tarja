@@ -3,11 +3,9 @@ import { useTranslations } from 'use-intl';
 
 import { Button } from '@/components/button/button';
 import { Checkbox } from '@/components/checkbox/checkbox';
-import { Disclosure } from '@/components/disclosure/disclosure';
-import { Field, FieldBox } from '@/components/field/field';
+import { FieldBox } from '@/components/field/field';
 import { SpokenHint } from '@/components/field/spoken-hint';
 import { Notice } from '@/components/notice/notice';
-import { Select } from '@/components/select/select';
 import { PaymentFields, type PaymentState } from '@/features/expenses/form/payment-fields';
 import { newEntry } from '@/features/groups/data/new-entry';
 import { useGroups } from '@/features/groups/data/use-ledgers';
@@ -31,7 +29,7 @@ import {
     unassignedCents,
 } from '@core/groups/split';
 
-import { groupsFirst, useGroupOptions } from './use-group-options';
+import { groupsFirst } from './use-group-options';
 
 import type { Share, SharedEntry, SplitMode } from '@core/groups/shared-entry';
 import type { SharedExpenseEntry } from '@core/groups/shared-expense';
@@ -40,9 +38,10 @@ import type { SharedGroup } from '@core/groups/shared-group';
 import './shared-tail.css';
 
 // The shared tail as the form holds it while it is open. The group and who is out are ids, which may stop naming
-// somebody who can take part: then they read as where the form starts. A payer who stops being there is not replaced.
+// somebody who can take part: a group that closes is none until another is picked, and a member who left is no longer
+// counted as out. A payer who stops being there is not replaced.
 interface SharedDraft {
-    // Picked in With; null is the one used last
+    // Picked in For; null is none
     groupId: string | null;
     // Null is the person
     paidBy: string | null;
@@ -82,22 +81,6 @@ interface SharedHead {
     date: string;
 }
 
-interface SharedTailProps {
-    tail: SharedTailState;
-    // On the screen of a group, the one it is shared in, with nothing to choose
-    fixed: boolean;
-    // Add was pressed: what is left to assign and a payer who is gone are said as errors
-    tried?: boolean;
-}
-
-interface LineProps {
-    children: string;
-}
-
-interface SharedSummaryProps {
-    tail: SharedTailState;
-}
-
 interface SharedPeopleProps {
     group: SharedGroup;
     tail: SharedTailState;
@@ -110,6 +93,9 @@ interface SharedPaymentProps {
 }
 
 type SharedTailState = ReturnType<typeof useSharedTail>;
+
+// A part of the sentence of the split, each with a dialog of its own (ADR-0052, ADR-0053)
+type SplitPart = 'for' | 'payer' | 'split';
 
 // Why the shares can't be saved yet. `left` is what is left to assign, or over it when negative: hundredths of a percent
 // by percent, cents by amount.
@@ -201,9 +187,9 @@ const openChoices = (groups: readonly SharedGroup[]): SharedGroup[] => {
     return groupsFirst(groups.filter((group) => group.closed === null));
 };
 
-// The tail of a shared expense: the group or friend, who paid and how it is split, in cents. Given a group, it is
-// shared there; otherwise in one of the person's open groups and friends. Given an entry of that group too, it starts
-// from it.
+// The tail of a shared expense: whether the expense is shared at all, the group or friend, who paid and how it is split,
+// in cents. Given a group, it is shared there; otherwise in one of the person's open groups and friends, from the one
+// it starts in, if any, else Just me. Given an entry of that group too, it starts from it.
 const useSharedTail = (
     fixed: SharedGroup | undefined,
     totalCents: number | null,
@@ -216,30 +202,22 @@ const useSharedTail = (
     const [initial] = useState<SharedDraft>(() =>
         fixed && source
             ? draftOfEntry(fixed, source.entry, source.copy, locale)
-            : startGroupId
-              ? { ...START, groupId: startGroupId }
-              : START
+            : { ...START, groupId: fixed?.id ?? startGroupId ?? null }
     );
     const [draft, setDraft] = useState<SharedDraft>(initial);
-    // Who paid and how it is split fold under a summary; they start open on a payer who is gone, to be chosen
-    const [splitOpen, setSplitOpen] = useState(
-        () =>
-            initial.paidBy !== null &&
-            !(fixed?.members.some((member) => member.id === initial.paidBy && member.leftAt === null) ?? false)
-    );
+    const startsShared = initial.groupId !== null;
+    // Shared, or Just me, as the first part of the sentence says
+    const [isShared, setShared] = useState(startsShared);
+    // The part of the sentence of the split whose dialog is open, if any
+    const [asking, setAsking] = useState<SplitPart | null>(null);
     // Picks who gets the cents left of an equal split: drawn once per expense, so the amounts don't move as it is typed
     const [seed, setSeed] = useState(randomSeed);
-    // The summary of the split, shown beside the tabs of the form, describes its toggle
-    const summaryId = useId();
     const user = useUser();
-    const [remembered] = useState(() => readSharedWith(user.id));
+    const [remembered, setRemembered] = useState(() => readSharedWith(user.id));
     const choices = useMemo(() => (fixed ? [fixed] : openChoices(groups)), [fixed, groups]);
 
-    // The one picked, else the one used last, else the only one; with more and none of those, none is guessed (ADR-0034)
-    const group =
-        choices.find((item) => item.id === draft.groupId) ??
-        choices.find((item) => item.id === remembered) ??
-        (choices.length === 1 ? choices[0] : undefined);
+    // The one picked, never guessed: none when it closed while the form is open (ADR-0053)
+    const group = choices.find((item) => item.id === draft.groupId);
     // Those who can take part: a member who left, or was merged, can't
     const present = group?.members.filter((member) => member.leftAt === null) ?? [];
     const me = group?.me ?? null;
@@ -308,10 +286,12 @@ const useSharedTail = (
     });
 
     return {
+        isShared,
         choices,
         group,
+        // The group or friend used last on the device, while it is still one to choose
+        lastUsed: choices.some((item) => item.id === remembered) ? remembered : null,
         people,
-        summaryId,
         payer,
         payerGone,
         payerIsMe,
@@ -321,16 +301,25 @@ const useSharedTail = (
         problem,
         valid,
         inCount: inIds.length,
-        splitOpen,
-        setSplitOpen,
-        // Something to fix in what folds under the split
-        splitProblem: group === undefined || payer === null || problem !== null || cardWithoutYou,
+        asking,
+        ask: setAsking,
         // The day the payer's card charges it; only the payer says how they paid
         chargeDate: payerIsMe ? payment.chargeDate : null,
-        pickGroup: (groupId: string) => setDraft({ ...START, mode: draft.mode, groupId }),
+        // Shared in a group: the one it was in keeps what was typed for it
+        pickGroup: (groupId: string) => {
+            if (groupId !== group?.id) setDraft({ ...START, mode: draft.mode, groupId });
+            setShared(true);
+            setAsking(null);
+        },
+        // Just me: the shared tail is kept, out of sight, for a way back
+        pickMe: () => {
+            setShared(false);
+            setAsking(null);
+        },
         // Somebody else pays now: only the payer says how they paid
         pickPayer: (memberId: string) => {
             setDraft({ ...draft, paidBy: memberId });
+            setAsking(null);
             if (memberId !== me) payment.reset();
         },
         pickMode: (mode: SplitMode) => setDraft({ ...draft, mode, typed: null, saved: null }),
@@ -370,169 +359,63 @@ const useSharedTail = (
         // Back to where it starts, in the same group, for a new expense with a seed of its own
         reset: () => {
             setDraft({ ...START, groupId: group?.id ?? null });
+            setShared(startsShared);
+            setRemembered(readSharedWith(user.id));
             setSeed(randomSeed());
-            setSplitOpen(false);
+            setAsking(null);
         },
     };
 };
 
-const SharedTail = (props: SharedTailProps) => {
-    const { tail, fixed, tried = false } = props;
-    const t = useTranslations('groups');
+// Why the shares can't be saved yet, in words: nobody in, a value that is no number, or what is left or over
+const useSplitProblemText = (group: SharedGroup | undefined, tail: SharedTailState): string | null => {
+    const t = useTranslations('groups.share');
+    const { locale } = useLocale();
+    const format = useMoney();
+    const percentFormat = useMemo(
+        () => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 2 }),
+        [locale]
+    );
+    const { mode, problem } = tail;
+    if (!group || !problem) return null;
 
-    if (tail.choices.length === 0) {
-        return (
-            <Notice tone={tried ? 'danger' : 'quiet'} role={tried ? 'alert' : undefined}>
-                {t('share.none')}
-            </Notice>
-        );
+    const byPercent = mode === 'percent';
+    if (problem.kind === 'nobody') return t('nobody');
+    if (problem.kind === 'invalid') return t(byPercent ? 'percentInvalid' : 'amountInvalid');
+    const left = Math.abs(problem.left);
+    if (byPercent) {
+        const percent = percentFormat.format(left / HUNDRED_PERCENT);
+        return problem.left > 0 ? t('percentLeft', { percent }) : t('percentOver', { percent });
     }
-
-    return <SharedSplit tail={tail} fixed={fixed} tried={tried} />;
+    const amount = format(left, group.currency);
+    return problem.left > 0 ? t('unassigned', { amount }) : t('over', { amount });
 };
 
-// Who it is with, who paid and how it is split: a line that says them, and under it the toggle that opens them to
-// change, With first (ADR-0034)
-const SharedSplit = (props: Required<SharedTailProps>) => {
-    const { tail, fixed, tried } = props;
-    const t = useTranslations('groups.share');
-    const options = useGroupOptions(tail.choices);
-    const { group } = tail;
-    const noneYet = group ? [] : [{ value: '', label: t('withNone') }];
-
-    return (
-        <div className="shared-split">
-            <Disclosure
-                chevron
-                keepMounted
-                inForm
-                oneLine
-                open={tail.splitOpen}
-                summary={t('split')}
-                hint={group ? <PaidBy group={group} tail={tail} /> : undefined}
-                describedBy={tail.summaryId}
-                onOpenChange={tail.setSplitOpen}
-            >
-                {!fixed && (
-                    <Field label={t('with')} error={tried && !group ? t('withMissing') : null}>
-                        {(control) => (
-                            <Select
-                                {...control}
-                                options={[...noneYet, ...options]}
-                                value={group?.id ?? ''}
-                                onChange={(value) => {
-                                    if (value !== '') tail.pickGroup(value);
-                                }}
-                            />
-                        )}
-                    </Field>
-                )}
-                {group && <SharedPeople group={group} tail={tail} tried={tried} />}
-            </Disclosure>
-        </div>
-    );
-};
-
-// Who paid, said in the toggle of Split while it is closed (ADR-0034)
-const PaidBy = (props: Omit<SharedPeopleProps, 'tried'>) => {
-    const { group, tail } = props;
-    const t = useTranslations('groups.share');
-    const words = useGroupWords(group);
-
-    if (tail.payer === null) return t('paidByNone');
-    return tail.payerIsMe ? t('summary.youPaid') : t('summary.paid', { name: words.nameOf(tail.payer) });
-};
-
-// Who it is with and how it is split, a short line each, which the form shows beside its tabs (ADR-0034)
-const SharedSummary = (props: SharedSummaryProps) => {
-    const { tail } = props;
-    const t = useTranslations('groups.share');
-
-    if (tail.choices.length === 0) return null;
-
-    return (
-        <p className="shared-summary" id={tail.summaryId}>
-            {tail.group ? <SummaryLines group={tail.group} tail={tail} /> : <Line>{t('withNone')}</Line>}
-        </p>
-    );
-};
-
-const SummaryLines = (props: Omit<SharedPeopleProps, 'tried'>) => {
-    const { group, tail } = props;
-    const t = useTranslations('groups.share');
-    const words = useGroupWords(group);
-
-    return (
-        <>
-            <Line>{t('summary.with', { name: words.title })}</Line>
-            <Line>{t(`summary.${tail.mode}`, { count: tail.inCount })}</Line>
-        </>
-    );
-};
-
-// One line, cut when it doesn't fit; a pause between lines for a screen reader, which reads them as one
-const Line = (props: LineProps) => {
-    const { children } = props;
-
-    return (
-        <>
-            <span className="shared-summary__line" title={children}>
-                {children}
-            </span>
-            <span className="visually-hidden">. </span>
-        </>
-    );
-};
-
-// Who paid and who is in, with the share of each
+// Who is in and how it is split, with the share of each and what keeps it from adding up
 const SharedPeople = (props: SharedPeopleProps) => {
     const { group, tail, tried } = props;
     const t = useTranslations('groups.share');
-    const { locale } = useLocale();
     const words = useGroupWords(group);
     const id = useId();
     const { mode, problem } = tail;
     const byPercent = mode === 'percent';
     // Once Add was pressed, shares that don't add up are each marked, as what is left is an error then
     const sumBad = tried && problem?.kind === 'left';
-    const nobodyYet = tail.payer === null ? [{ value: '', label: t('paidByNone') }] : [];
     const format = useMoney();
     const amountPlaceholder = useAmountPlaceholder();
-    const money = (cents: number) => format(Math.abs(cents), group.currency);
+    const problemText = useSplitProblemText(group, tail);
+    // What is left to assign is said quietly while typing, and as an error once Add was pressed
+    const leftQuiet = problem?.kind === 'left' && problem.left > 0 && !tried;
     // The symbol the amounts are drawn with, the one the person chose for the app's currency
     const currencySign =
         format(0, group.currency)
             .split('')
             .filter((char) => !/[\d\s.,\u00a0\u202f-]/.test(char))
             .join('') || group.currency;
-    const percentFormat = useMemo(
-        () => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 2 }),
-        [locale]
-    );
-    const percent = (basisPoints: number) => percentFormat.format(Math.abs(basisPoints) / HUNDRED_PERCENT);
+    const money = (cents: number) => format(cents, group.currency);
 
     return (
         <>
-            <Field
-                label={t('paidBy')}
-                hint={tail.payerGone && !tried ? t('payerLeft') : undefined}
-                error={tried && tail.payer === null ? t('payerLeft') : null}
-            >
-                {(control) => (
-                    <Select
-                        {...control}
-                        options={[
-                            ...nobodyYet,
-                            ...tail.people.map((member) => ({ value: member.id, label: words.nameInList(member.id) })),
-                        ]}
-                        value={tail.payer ?? ''}
-                        onChange={(value) => {
-                            if (value !== '') tail.pickPayer(value);
-                        }}
-                    />
-                )}
-            </Field>
-
             <fieldset className="shared-people">
                 <legend className="shared-people__legend">{t('people')}</legend>
                 {/* How it is split, by the sign of each mode, at the end of the row of the legend */}
@@ -564,9 +447,7 @@ const SharedPeople = (props: SharedPeopleProps) => {
                                 <FieldBox suffix={byPercent ? t('percentUnit') : undefined}>
                                     <input
                                         className="shared-people__input"
-                                        aria-describedby={
-                                            row.invalid ? `${id}-invalid` : sumBad ? `${id}-left` : undefined
-                                        }
+                                        aria-describedby={row.invalid || sumBad ? `${id}-problem` : undefined}
                                         aria-invalid={row.invalid || sumBad}
                                         aria-label={t(byPercent ? 'percentOf' : 'amountOf', {
                                             name: words.nameInList(row.id),
@@ -585,38 +466,12 @@ const SharedPeople = (props: SharedPeopleProps) => {
                 </ul>
             </fieldset>
 
-            {problem?.kind === 'nobody' && (
-                <Notice tone="danger" role="alert">
-                    {t('nobody')}
+            {problemText && !leftQuiet && (
+                <Notice tone="danger" role="alert" id={`${id}-problem`}>
+                    {problemText}
                 </Notice>
             )}
-            {problem?.kind === 'invalid' && (
-                <Notice tone="danger" role="alert" id={`${id}-invalid`}>
-                    {t(byPercent ? 'percentInvalid' : 'amountInvalid')}
-                </Notice>
-            )}
-            {problem?.kind === 'left' && problem.left > 0 && tried && (
-                <Notice tone="danger" role="alert" id={`${id}-left`}>
-                    {byPercent
-                        ? t('percentLeft', { percent: percent(problem.left) })
-                        : t('unassigned', { amount: money(problem.left) })}
-                </Notice>
-            )}
-            <SpokenHint>
-                {problem?.kind === 'left' &&
-                    problem.left > 0 &&
-                    !tried &&
-                    (byPercent
-                        ? t('percentLeft', { percent: percent(problem.left) })
-                        : t('unassigned', { amount: money(problem.left) }))}
-            </SpokenHint>
-            {problem?.kind === 'left' && problem.left < 0 && (
-                <Notice tone="danger" role="alert" id={`${id}-left`}>
-                    {byPercent
-                        ? t('percentOver', { percent: percent(problem.left) })
-                        : t('over', { amount: money(problem.left) })}
-                </Notice>
-            )}
+            <SpokenHint>{leftQuiet ? (problemText ?? undefined) : undefined}</SpokenHint>
         </>
     );
 };
@@ -640,12 +495,12 @@ const SharedPayment = (props: SharedPaymentProps) => {
 
 export {
     SharedPayment,
-    SharedSummary,
-    SharedTail,
+    SharedPeople,
+    useSplitProblemText,
     useSharedTail,
     type EntrySource,
     type SharedPaymentProps,
-    type SharedSummaryProps,
-    type SharedTailProps,
+    type SharedPeopleProps,
     type SharedTailState,
+    type SplitPart,
 };

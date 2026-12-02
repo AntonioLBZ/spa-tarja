@@ -1,8 +1,3 @@
-.shared-split {
-    display: grid;
-    gap: var(--size-2);
-}
-
 .shared-people {
     align-items: center;
     border: 0;
@@ -60,23 +55,4 @@
 /* Wide enough for an amount of nine characters with its padding and the notch */
 .shared-people__input {
     width: calc(9ch + 2 * var(--size-3) + var(--size-1));
-}
-
-/* Beside the tabs of the form, at its end: a short line each, cut when it doesn't fit (ADR-0034). The two lines are
-   exactly as tall as the tabs, so choosing Shared moves nothing under them (ADR-0034) */
-.shared-summary {
-    color: var(--color-content-secondary);
-    flex: 1 1 0;
-    font-size: var(--font-size-s);
-    line-height: calc(var(--size-touch) / 2);
-    margin: 0;
-    min-inline-size: 0;
-    text-align: end;
-}
-
-.shared-summary__line {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }

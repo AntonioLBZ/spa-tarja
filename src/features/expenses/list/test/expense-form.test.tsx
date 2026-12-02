@@ -3,11 +3,11 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import en from '@/assets/locales/en.json';
+import { openAddForm } from '@/lib/testing/add-form';
 import { chosenPayment, expense, field, fillAndSubmit, pickPayment, shown, t, TODAY } from '@/lib/testing/expenses';
 import { createFakeApi } from '@/lib/testing/fake-api';
 import { renderApp, stubApi } from '@/lib/testing/render-app';
 import { optionNames, chosenOption, pickOption } from '@/lib/testing/select';
-import { ensureAddSheet, openAddSheet } from '@/lib/testing/sheet';
 
 beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -26,7 +26,7 @@ describe('expense form', () => {
         stubApi(createFakeApi().handler);
 
         renderApp();
-        const dialog = await openAddSheet();
+        const dialog = await openAddForm();
 
         expect((within(dialog).getByLabelText(en.expenses.form.date) as HTMLInputElement).value).toBe(TODAY);
     });
@@ -34,7 +34,7 @@ describe('expense form', () => {
     it('suggests a category while the description is typed', async () => {
         stubApi(createFakeApi().handler);
         renderApp();
-        await openAddSheet();
+        await openAddForm();
 
         fireEvent.change(field(en.expenses.form.text), { target: { value: 'Mercadona' } });
 
@@ -49,7 +49,7 @@ describe('expense form', () => {
     ] as const)('suggests %s as %s', async (text, categoryId) => {
         stubApi(createFakeApi().handler);
         renderApp();
-        await openAddSheet();
+        await openAddForm();
 
         fireEvent.change(field(en.expenses.form.text), { target: { value: text } });
 
@@ -60,7 +60,7 @@ describe('expense form', () => {
     it('stops suggesting once the user picks a category', async () => {
         stubApi(createFakeApi().handler);
         renderApp();
-        await openAddSheet();
+        await openAddForm();
 
         pickOption(en.expenses.form.category, en.categories.leisure);
         fireEvent.change(field(en.expenses.form.text), { target: { value: 'Mercadona' } });
@@ -74,8 +74,9 @@ describe('expense form', () => {
         stubApi(api.handler);
         renderApp();
         await screen.findByText(en.expenses.list.empty);
+        await openAddForm();
 
-        fillAndSubmit({ amount: '12.50', text: 'Lunch' });
+        await fillAndSubmit({ amount: '12.50', text: 'Lunch' });
 
         expect(await screen.findByRole('listitem')).toBeDefined();
         await waitFor(() => expect(api.writes).toHaveLength(1));
@@ -95,11 +96,13 @@ describe('expense form', () => {
         stubApi(createFakeApi().handler);
         renderApp();
         await screen.findByText(en.expenses.list.empty);
+        await openAddForm();
         fireEvent.change(field(en.expenses.form.date), { target: { value: '2026-10-20' } });
 
-        fillAndSubmit({ amount: '3', text: 'Coffee' });
+        await fillAndSubmit({ amount: '3', text: 'Coffee' });
 
         await screen.findByRole('listitem');
+        await openAddForm();
         expect(field(en.expenses.form.amount).value).toBe('');
         expect(field(en.expenses.form.text).value).toBe('');
         expect(field(en.expenses.form.date).value).toBe(TODAY);
@@ -110,8 +113,9 @@ describe('expense form', () => {
         stubApi(api.handler);
         renderApp();
         await screen.findByText(en.expenses.list.empty);
+        await openAddForm();
 
-        fillAndSubmit({ amount: 'abc', text: 'Lunch' });
+        await fillAndSubmit({ amount: 'abc', text: 'Lunch' });
 
         expect((await screen.findByRole('alert')).textContent).toBe(en.expenses.form.amountInvalid);
         expect(api.writes).toHaveLength(0);
@@ -121,8 +125,9 @@ describe('expense form', () => {
         stubApi(createFakeApi().handler);
         renderApp();
         await screen.findByText(en.expenses.list.empty);
+        await openAddForm();
 
-        fillAndSubmit({ amount: 'abc', text: 'Lunch' });
+        await fillAndSubmit({ amount: 'abc', text: 'Lunch' });
 
         const alert = await screen.findByRole('alert');
         const amount = field(en.expenses.form.amount);
@@ -137,7 +142,7 @@ describe('expense form', () => {
         stubApi(api.handler);
         renderApp();
         await screen.findByText(en.expenses.list.empty);
-        ensureAddSheet();
+        await openAddForm();
         const add = screen.getByRole('button', { name: en.expenses.form.submit }) as HTMLButtonElement;
 
         expect(add.disabled).toBe(false);
@@ -158,7 +163,7 @@ describe('expense form', () => {
         stubApi(createFakeApi().handler);
         renderApp();
         await screen.findByText(en.expenses.list.empty);
-        ensureAddSheet();
+        await openAddForm();
 
         const toggle = screen.getByRole('button', { name: new RegExp(`^${en.expenses.form.moreOptions}`) });
         expect(toggle.getAttribute('aria-expanded')).toBe('false');
@@ -179,6 +184,7 @@ describe('expense form', () => {
         stubApi(api.handler);
         renderApp();
         await screen.findByText(en.expenses.list.empty);
+        await openAddForm();
         fireEvent.change(field(en.expenses.form.amount), { target: { value: '5' } });
         fireEvent.change(field(en.expenses.form.date), { target: { value: '' } });
         const toggle = screen.getByRole('button', { name: new RegExp(`^${en.expenses.form.moreOptions}`) });
@@ -197,14 +203,15 @@ describe('expense form', () => {
         stubApi(api.handler);
         renderApp();
         await screen.findByText(en.expenses.list.empty);
+        await openAddForm();
         pickPayment('credit');
         const toggle = screen.getByRole('button', { name: new RegExp(`^${en.expenses.form.moreOptions}`) });
         expect(toggle.getAttribute('aria-expanded')).toBe('true');
 
-        fillAndSubmit({ amount: '5', text: 'Lunch' });
+        await fillAndSubmit({ amount: '5', text: 'Lunch' });
 
         await waitFor(() => expect(api.writes).toHaveLength(1));
-        ensureAddSheet();
+        await openAddForm();
         expect(
             screen
                 .getByRole('button', { name: new RegExp(`^${en.expenses.form.moreOptions}`) })
@@ -221,6 +228,7 @@ describe('deferred expenses', () => {
         stubApi(api.handler);
         renderApp();
         await screen.findByText(en.expenses.list.empty);
+        await openAddForm();
         return api;
     }
 
@@ -263,7 +271,7 @@ describe('deferred expenses', () => {
         const api = await open();
         pickPayment('credit');
 
-        fillAndSubmit({ amount: '40', text: 'Shoes' });
+        await fillAndSubmit({ amount: '40', text: 'Shoes' });
 
         await waitFor(() => expect(api.writes).toHaveLength(1));
         expect(api.writes[0]).toMatchObject({ date: TODAY, payment: 'credit', chargeDate: '2026-11-25' });
@@ -274,7 +282,7 @@ describe('deferred expenses', () => {
         pickPayment('voucher');
         fireEvent.change(chargeField(), { target: { value: '2026-12-01' } });
 
-        fillAndSubmit({ amount: '9', text: 'Menu' });
+        await fillAndSubmit({ amount: '9', text: 'Menu' });
 
         await waitFor(() => expect(api.writes).toHaveLength(1));
         expect(api.writes[0]).toMatchObject({ payment: 'voucher', chargeDate: '2026-12-01' });
@@ -285,7 +293,7 @@ describe('deferred expenses', () => {
         pickPayment('credit');
         pickPayment('direct');
 
-        fillAndSubmit({ amount: '5', text: 'Coffee' });
+        await fillAndSubmit({ amount: '5', text: 'Coffee' });
 
         await waitFor(() => expect(api.writes).toHaveLength(1));
         expect(api.writes[0]).toMatchObject({ payment: 'direct', chargeDate: null });
@@ -295,7 +303,7 @@ describe('deferred expenses', () => {
     it('send a plain expense as paid at once', async () => {
         const api = await open();
 
-        fillAndSubmit({ amount: '5', text: 'Coffee' });
+        await fillAndSubmit({ amount: '5', text: 'Coffee' });
 
         await waitFor(() => expect(api.writes).toHaveLength(1));
         expect(api.writes[0]).toMatchObject({ payment: 'direct', chargeDate: null });
@@ -306,7 +314,7 @@ describe('deferred expenses', () => {
         pickPayment('credit');
         fireEvent.change(chargeField(), { target: { value: '2026-10-24' } });
 
-        fillAndSubmit({ amount: '40', text: 'Shoes' });
+        await fillAndSubmit({ amount: '40', text: 'Shoes' });
 
         expect((await screen.findByRole('alert')).textContent).toBe(en.expenses.form.chargeDateInvalid);
         expect(api.writes).toHaveLength(0);
@@ -318,7 +326,7 @@ describe('deferred expenses', () => {
         pickPayment('credit');
         fireEvent.change(chargeField(), { target: { value: '2026-10-24' } });
 
-        fillAndSubmit({ amount: '40', text: 'Shoes' });
+        await fillAndSubmit({ amount: '40', text: 'Shoes' });
 
         const alert = await screen.findByRole('alert');
         expect(alert.parentElement).toBe(chargeField().closest('.field'));
@@ -328,8 +336,9 @@ describe('deferred expenses', () => {
     it('go back to being paid at once after one is saved', async () => {
         await open();
         pickPayment('credit');
-        fillAndSubmit({ amount: '40', text: 'Shoes' });
+        await fillAndSubmit({ amount: '40', text: 'Shoes' });
         await screen.findByRole('listitem');
+        await openAddForm();
 
         expect(chosenPayment()).toBe(en.expenses.payment.direct);
         expect(screen.queryByLabelText(en.expenses.form.chargeDate)).toBeNull();
@@ -373,6 +382,7 @@ describe('your part of a restaurant card expense', () => {
         stubApi(api.handler);
         renderApp();
         await screen.findByText(en.expenses.list.empty);
+        await openAddForm();
         return api;
     }
 
@@ -394,7 +404,7 @@ describe('your part of a restaurant card expense', () => {
         pay('voucher');
         typePart('20');
 
-        fillAndSubmit({ amount: '40', text: 'Dinner' });
+        await fillAndSubmit({ amount: '40', text: 'Dinner' });
 
         await waitFor(() => expect(api.writes).toHaveLength(1));
         expect(api.writes[0]).toMatchObject({ amountCents: 4000, personalCents: 2000, payment: 'voucher' });
@@ -404,7 +414,7 @@ describe('your part of a restaurant card expense', () => {
         const api = await open();
         pay('voucher');
 
-        fillAndSubmit({ amount: '9', text: 'Menu' });
+        await fillAndSubmit({ amount: '9', text: 'Menu' });
 
         await waitFor(() => expect(api.writes).toHaveLength(1));
         expect(api.writes[0]).toMatchObject({ amountCents: 900, personalCents: null, payment: 'voucher' });
@@ -415,7 +425,7 @@ describe('your part of a restaurant card expense', () => {
         pay('voucher');
         typePart('0');
 
-        fillAndSubmit({ amount: '40', text: 'Their dinner' });
+        await fillAndSubmit({ amount: '40', text: 'Their dinner' });
 
         await waitFor(() => expect(api.writes).toHaveLength(1));
         expect(api.writes[0]).toMatchObject({ amountCents: 4000, personalCents: 0 });
@@ -481,7 +491,7 @@ describe('your part of a restaurant card expense', () => {
         pay('voucher');
         typePart('abc');
 
-        fillAndSubmit({ amount: '40', text: 'Dinner' });
+        await fillAndSubmit({ amount: '40', text: 'Dinner' });
 
         expect((await screen.findByRole('alert')).textContent).toBe(en.expenses.form.personalInvalid);
         expect(personalField().getAttribute('aria-invalid')).toBe('true');
@@ -501,7 +511,7 @@ describe('your part of a restaurant card expense', () => {
         pay('voucher');
         expect(personalField().value).toBe('');
         pay('credit');
-        fillAndSubmit({ amount: '40', text: 'Shoes' });
+        await fillAndSubmit({ amount: '40', text: 'Shoes' });
 
         await waitFor(() => expect(api.writes).toHaveLength(1));
         expect(api.writes[0]).toMatchObject({ payment: 'credit', personalCents: null });
@@ -511,8 +521,9 @@ describe('your part of a restaurant card expense', () => {
         await open();
         pay('voucher');
         typePart('20');
-        fillAndSubmit({ amount: '40', text: 'Dinner' });
+        await fillAndSubmit({ amount: '40', text: 'Dinner' });
         await screen.findByRole('listitem');
+        await openAddForm();
 
         pay('voucher');
 

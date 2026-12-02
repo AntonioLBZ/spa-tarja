@@ -244,6 +244,42 @@ describe('Dialog', () => {
         expect(onClose).toHaveBeenCalledTimes(1);
     });
 
+    it('ends the title row of a sheet with its main action in place of the close button', () => {
+        render(
+            <Dialog
+                open
+                variant="sheet"
+                title="Moved"
+                closeLabel="Close"
+                headAction={<button type="button">Done</button>}
+                onClose={vi.fn()}
+            >
+                Body
+            </Dialog>
+        );
+        const dialog = screen.getByRole('dialog');
+        const head = dialog.querySelector<HTMLElement>('.dialog__head')!;
+
+        expect(head.lastElementChild).toBe(within(dialog).getByRole('button', { name: 'Done' }));
+        expect(within(dialog).queryByRole('button', { name: 'Close' })).toBeNull();
+    });
+
+    it('is at least half the screen of a phone when asked, as a sheet only', () => {
+        const { rerender } = render(
+            <Dialog half open variant="sheet" title="Moved" onClose={vi.fn()}>
+                Body
+            </Dialog>
+        );
+
+        expect(screen.getByRole('dialog').classList.contains('dialog--half')).toBe(true);
+        rerender(
+            <Dialog half open variant="dialog" title="Moved" onClose={vi.fn()}>
+                Body
+            </Dialog>
+        );
+        expect(screen.getByRole('dialog').classList.contains('dialog--half')).toBe(false);
+    });
+
     it('has no close button without a label', () => {
         render(
             <Dialog open variant="sheet" title="Moved" onClose={vi.fn()}>

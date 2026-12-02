@@ -51,8 +51,14 @@ export const InForm = () => {
 
 export const OneLine = () => {
     return (
-        <Disclosure summary="Split" hint="Paid by you" inForm oneLine chevron>
-            With, Paid by and Who&apos;s in.
+        <Disclosure
+            summary="Details"
+            hint="A hint cut with an ellipsis once it runs out of room"
+            inForm
+            oneLine
+            chevron
+        >
+            What the row holds.
         </Disclosure>
     );
 };

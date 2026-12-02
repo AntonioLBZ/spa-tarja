@@ -58,7 +58,7 @@
     padding-inline: 0;
 }
 
-/* Tabs: words in a row with no box, each a tab (ADR-0034) */
+/* Tabs: words in a row with no box, each a tab (ADR-0041) */
 .choice-group--tabs .choice-group__options {
     border-width: 0;
     flex-wrap: nowrap;

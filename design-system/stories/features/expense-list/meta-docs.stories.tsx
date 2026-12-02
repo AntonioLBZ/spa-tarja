@@ -1,8 +1,9 @@
 import { ToastProvider } from '@/components/toast/toast';
+import { AddExpenseProvider } from '@/features/expenses/add/add-expense-state';
 import { ExpenseList } from '@/features/expenses/list/expense-list';
-import { ExpenseSheetProvider } from '@/features/expenses/sheet/expense-sheet-state';
 import { sampleExpense, withAppData } from '@stories/shared/app-data';
 import { CUSTOM_CATEGORIES } from '@stories/shared/fixtures';
+import { RouterFrame } from '@stories/shared/router-frame';
 
 import type { Expense } from '@core/expenses/expense';
 import type { Meta } from '@storybook/react-vite';
@@ -63,11 +64,13 @@ const Story: Meta = {
     tags: ['!dev'],
     decorators: [
         (Story) => (
-            <ToastProvider dismissLabel="Dismiss">
-                <ExpenseSheetProvider>
-                    <Story />
-                </ExpenseSheetProvider>
-            </ToastProvider>
+            <RouterFrame paths={[]}>
+                <ToastProvider dismissLabel="Dismiss">
+                    <AddExpenseProvider>
+                        <Story />
+                    </AddExpenseProvider>
+                </ToastProvider>
+            </RouterFrame>
         ),
         withAppData,
     ],

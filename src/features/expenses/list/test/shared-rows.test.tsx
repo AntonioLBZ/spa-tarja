@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '@/assets/locales/en.json';
 import es from '@/assets/locales/es.json';
 import { GROUPS_KEY } from '@/lib/api';
+import { pickFor, pickOf, querySentencePart, sentencePart } from '@/lib/testing/add-form';
 import { createFakeApi } from '@/lib/testing/fake-api';
 import { person, sampleEntry, sampleGroup, sampleSettlement } from '@/lib/testing/groups';
 import { renderApp, stubApi } from '@/lib/testing/render-app';
@@ -236,15 +237,40 @@ describe('changing a shared row from the list', () => {
         return { ...opened, group };
     }
 
+    it('editing a personal expense shows no sentence', async () => {
+        await openHome({ expenses: [expense()], groups: [trip()] }, 'Lunch');
+
+        press('editItem', 'Lunch');
+
+        expect(await screen.findByRole('form', { name: en.expenses.form.editTitle })).toBeDefined();
+        expect(querySentencePart('for')).toBeNull();
+        expect(document.querySelector('.split-sentence')).toBeNull();
+    });
+
+    it('copying a personal expense shows the sentence, which can share the copy', async () => {
+        const group = trip();
+        const { app } = await openHome({ expenses: [expense()], groups: [group] }, 'Lunch');
+        onlineManager.setOnline(false);
+
+        press('duplicateItem', 'Lunch');
+
+        expect(await screen.findByRole('form', { name: en.expenses.form.copyTitle })).toBeDefined();
+        expect(sentencePart('for').textContent).toBe(pickOf(en.groups.share.sentence.forMe));
+        pickFor('Trip to Lisbon');
+        fireEvent.click(screen.getByRole('button', { name: en.expenses.form.submit }));
+        await waitFor(() => expect(app.groupOutbox.getState().pending).toHaveLength(1));
+        expect(app.groupOutbox.getState().pending[0]).toMatchObject({ groupId: group.id, text: 'Lunch' });
+    });
+
     it('edits it in the shared form, fixed to its group, and saves the same entry later', async () => {
         const { app } = await openTrip();
         onlineManager.setOnline(false);
 
         press('editItem', 'Dinner');
 
-        expect(screen.getByRole('form', { name: en.expenses.form.editTitle })).toBeDefined();
-        expect(screen.queryByRole('radio', { name: en.expenses.form.forShared })).toBeNull();
-        expect(screen.getByRole('button', { name: new RegExp(`^${en.groups.share.split}`) })).toBeDefined();
+        expect(await screen.findByRole('form', { name: en.expenses.form.editTitle })).toBeDefined();
+        expect(querySentencePart('for')).toBeNull();
+        expect(sentencePart('split')).toBeDefined();
         fireEvent.change(amountField(), { target: { value: '50' } });
         fireEvent.click(screen.getByRole('button', { name: en.expenses.form.save }));
 
@@ -257,9 +283,9 @@ describe('changing a shared row from the list', () => {
             createdAt: 1,
             updatedAt: NOW,
         });
-        expect(rowOf('Dinner').textContent).toContain(euros(2500));
+        await waitFor(() => expect(rowOf('Dinner').textContent).toContain(euros(2500)));
         await waitFor(() => expect(document.activeElement).toBe(toggle('Dinner')));
-        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(document.querySelector('.add-expense')).toBeNull();
     });
 
     it('does not offer Edit for an entry that names somebody who left, and still offers Duplicate', async () => {
@@ -287,7 +313,7 @@ describe('changing a shared row from the list', () => {
         onlineManager.setOnline(false);
 
         press('duplicateItem', 'Dinner');
-        expect(screen.getByRole('form', { name: en.expenses.form.copyTitle })).toBeDefined();
+        expect(await screen.findByRole('form', { name: en.expenses.form.copyTitle })).toBeDefined();
         fireEvent.click(screen.getByRole('button', { name: en.expenses.form.submit }));
 
         await waitFor(() => expect(app.groupOutbox.getState().pending).toHaveLength(1));
@@ -297,7 +323,7 @@ describe('changing a shared row from the list', () => {
             amountCents: 4000,
             date: '2026-10-25',
         });
-        await waitFor(() => expect(screen.getAllByText('Dinner')).toHaveLength(2));
+        await waitFor(() => expect(screen.getAllByText('Dinner', { selector: '.expense-item__text' })).toHaveLength(2));
     });
 
     it('deletes it with no question, says from which group, and Undo brings it back with the focus', async () => {

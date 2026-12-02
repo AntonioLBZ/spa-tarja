@@ -87,13 +87,7 @@ const BottomNav = (props: BottomNavProps) => {
             Math.ceil(items.length / 2),
             0,
             <li key="action" className="bottom-nav__item">
-                <button
-                    className="bottom-nav__button"
-                    type="button"
-                    aria-haspopup="dialog"
-                    aria-label={action.label}
-                    onClick={action.onPress}
-                >
+                <button className="bottom-nav__button" type="button" aria-label={action.label} onClick={action.onPress}>
                     <span className="bottom-nav__square">
                         <Icon name={action.icon} />
                     </span>

@@ -34,8 +34,8 @@ const OPTIONS: Record<Look, readonly ChoiceOption<string>[]> = {
         { value: 'system', label: 'System' },
     ],
     tabs: [
-        { value: 'mine', label: 'Just me' },
-        { value: 'shared', label: 'Shared' },
+        { value: 'added', label: 'Recent' },
+        { value: 'date', label: 'By date' },
     ],
     swatch: SWATCHES,
 };

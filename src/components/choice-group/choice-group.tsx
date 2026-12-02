@@ -20,16 +20,18 @@ interface ChoiceGroupProps<Value extends string> {
     value: Value;
     /** Cells that hold what they are given, like an icon, instead of a word */
     swatch?: boolean;
-    /** Words in a row, the checked one underlined, with the legend hidden from sight (ADR-0034) */
+    /** Words in a row, the checked one underlined, with the legend hidden from sight (ADR-0041) */
     tabs?: boolean;
+    /** The legend hidden from sight, still read by assistive technology, where a title above already says it */
+    legendHidden?: boolean;
     onChange: (value: Value) => void;
 }
 
 // A radio group drawn as a row of boxes, the checked one filled, or as tabs
 const ChoiceGroup = <Value extends string>(props: ChoiceGroupProps<Value>) => {
-    const { legend, name, options, value, swatch, tabs, onChange } = props;
+    const { legend, name, options, value, swatch, tabs, legendHidden, onChange } = props;
     const groupClsx = clsx('choice-group', { 'choice-group--swatch': swatch, 'choice-group--tabs': tabs });
-    const legendClsx = clsx('choice-group__legend', { 'visually-hidden': tabs });
+    const legendClsx = clsx('choice-group__legend', { 'visually-hidden': tabs || legendHidden });
     const inputClsx = clsx('visually-hidden', 'choice-group__input');
     const textClsx = (checked: boolean) => (tabs ? clsx('tab', { 'tab--current': checked }) : 'choice-group__text');
     // In characters: a column has to hold the widest word whole

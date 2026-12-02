@@ -10,7 +10,7 @@ const AddExpenseButton = () => {
     const openAdd = useOpenAdd();
 
     return (
-        <Button ghost small aria-haspopup="dialog" onClick={openAdd}>
+        <Button ghost small onClick={openAdd}>
             {t('add')}
         </Button>
     );

@@ -124,6 +124,10 @@
     position: sticky;
 }
 
+.dialog--half {
+    min-block-size: 50dvh;
+}
+
 .dialog--sheet[open] {
     @starting-style {
         opacity: 0;
@@ -257,6 +261,10 @@
         max-inline-size: 32rem;
         padding: var(--size-4);
         transform: translateY(var(--size-2));
+    }
+
+    .dialog--half {
+        min-block-size: 0;
     }
 
     .dialog--sheet[open] {
