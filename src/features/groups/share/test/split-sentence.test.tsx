@@ -156,6 +156,37 @@ describe('the sentence of the split', () => {
         expect(sentencePart('payer').textContent).toBe(paidSaid('Bea'));
     });
 
+    it('Space picks when it is let go, so its release does not reach the part the focus goes back to', async () => {
+        await openHome([trip()]);
+        fireEvent.click(forChoice(form.forShared));
+        fireEvent.click(sentencePart('payer'));
+        const dialog = screen.getByRole('dialog', { name: dialogs.payer });
+        const bea = within(dialog).getByRole<HTMLInputElement>('radio', { name: 'Bea' });
+
+        const pressed = fireEvent.keyDown(bea, { key: ' ' });
+
+        expect(pressed).toBe(false);
+        expect(screen.getByRole('dialog', { name: dialogs.payer })).toBe(dialog);
+        expect(sentencePart('payer').textContent).toBe(paidSaid(null));
+        const released = fireEvent.keyUp(bea, { key: ' ' });
+
+        expect(released).toBe(false);
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(sentencePart('payer').textContent).toBe(paidSaid('Bea'));
+    });
+
+    it('a Space let go over an option, with no press of it, picks nothing', async () => {
+        await openHome([trip()]);
+        fireEvent.click(forChoice(form.forShared));
+        fireEvent.click(sentencePart('payer'));
+        const dialog = screen.getByRole('dialog', { name: dialogs.payer });
+
+        fireEvent.keyUp(within(dialog).getByRole('radio', { name: 'Bea' }), { key: ' ' });
+
+        expect(screen.getByRole('dialog', { name: dialogs.payer })).toBe(dialog);
+        expect(sentencePart('payer').textContent).toBe(paidSaid(null));
+    });
+
     it('tapping the chosen one closes, and Close keeps it after the arrow keys moved', async () => {
         await openHome([trip()]);
         fireEvent.click(forChoice(form.forShared));
