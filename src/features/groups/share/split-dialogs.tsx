@@ -54,8 +54,8 @@ const useVariant = () => (useWide() ? 'dialog' : 'sheet');
 
 // One choice among a few, in a dialog of its own. The arrow keys only move among the options; a tap on one, the chosen
 // one too, or Enter on it, or Space let go over it, picks it and closes the dialog, and Escape or Close keep what was
-// chosen. Each opening starts on the one chosen, or on the one it is told to. Space picks on its release because the focus goes back to the part that opened the dialog, which a release of
-// the key that finds it there would press again.
+// chosen. Each opening starts on the one chosen, or on the one it is told to. Space picks on its release because the
+// focus goes back to the part that opened the dialog, which a release of the key that finds it there would press again.
 const ChoiceDialog = (props: ChoiceDialogProps) => {
     const { open, title, closeLabel, options, value, startOn, onPick, onClose } = props;
     const variant = useVariant();

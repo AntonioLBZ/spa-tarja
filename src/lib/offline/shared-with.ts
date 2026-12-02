@@ -16,7 +16,7 @@ const rememberSharedWith = (userId: string, groupId: string): void => {
     try {
         localStorage.setItem(keyOf(userId), groupId);
     } catch {
-        // Storage can be blocked; the form then starts on the first group
+        // Storage can be blocked; the choice of who it is for then starts on Just me
     }
 };
 
