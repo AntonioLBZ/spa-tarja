@@ -6,13 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import es from '@/assets/locales/es.json';
 import { GROUPS_KEY } from '@/lib/api';
 import { randomSeed } from '@/lib/random';
-import { openAddForm, openSplit } from '@/lib/testing/add-form';
+import { choicesOf, openAddForm, openSplitDialog, pickPayer, sentencePart } from '@/lib/testing/add-form';
 import { createFakeApi } from '@/lib/testing/fake-api';
 import { TEST_USER } from '@/lib/testing/fake-auth';
 import { seedFavouring } from '@/lib/testing/favouring-seed';
 import { person } from '@/lib/testing/groups';
 import { renderApp, stubApi } from '@/lib/testing/render-app';
-import { optionNames, pickOption } from '@/lib/testing/select';
 import {
     addButton,
     addIsRefused,
@@ -33,9 +32,7 @@ import {
     share,
     shareField,
     shareValues,
-    splitToggle,
     spokenLeft,
-    summaryLines,
     t,
     theForm,
     trip,
@@ -144,7 +141,7 @@ describe('splitting equally', () => {
         fireEvent.click(forChoice(form.forShared));
         fill({ amount: '10' });
 
-        pickOption(share.paidBy, 'Bea');
+        pickPayer('Bea');
         fireEvent.click(checkbox(you));
         fireEvent.click(addButton());
 
@@ -188,7 +185,7 @@ describe('splitting equally', () => {
         fireEvent.click(forChoice(form.forShared));
 
         expect(rows()).toEqual([you, 'Bea', 'Cris']);
-        expect(optionNames(share.paidBy)).toEqual([you, 'Bea', 'Cris']);
+        expect(choicesOf('payer').names).toEqual([you, 'Bea', 'Cris']);
     });
 });
 
@@ -340,7 +337,9 @@ describe('splitting by percent', () => {
         await addIsRefused();
 
         fireEvent.change(shareField('Cris', 'percentOf'), { target: { value: '40' } });
-        expect(screen.getByRole('alert').textContent).toBe(t('groups.share.percentOver', { percent: percent(667) }));
+        expect(within(openSplitDialog()).getByRole('alert').textContent).toBe(
+            t('groups.share.percentOver', { percent: percent(667) })
+        );
         await addIsRefused();
 
         fireEvent.change(shareField('Cris', 'percentOf'), { target: { value: '33.33' } });
@@ -373,10 +372,12 @@ describe('splitting by percent', () => {
         await screen.findByRole('radio', { name: es.expenses.form.forShared });
         fireEvent.click(screen.getByRole('radio', { name: es.expenses.form.forShared }));
         fireEvent.change(screen.getByLabelText(es.expenses.form.amount), { target: { value: '10' } });
-        openSplit();
-        fireEvent.click(screen.getByRole('button', { name: es.groups.share.modes.percent }));
+        const dialog = openSplitDialog();
+        fireEvent.click(within(dialog).getByRole('button', { name: es.groups.share.modes.percent }));
 
-        const fields = within(screen.getByRole('group', { name: es.groups.share.people })).getAllByRole('textbox');
+        const fields = within(within(dialog).getByRole('group', { name: es.groups.share.people })).getAllByRole(
+            'textbox'
+        );
         expect(fields.map((input) => (input as HTMLInputElement).value)).toEqual(['33,34', '33,33', '33,33']);
         fireEvent.change(fields[0]!, { target: { value: '50,5' } });
         expect(screen.getByRole('alert').textContent).toBe(
@@ -440,11 +441,13 @@ describe('splitting by amount', () => {
         expect(shareField('Bea', 'amountOf').getAttribute('aria-invalid')).toBe('true');
 
         fireEvent.change(shareField('Cris', 'amountOf'), { target: { value: '4.83' } });
-        expect(screen.getByRole('alert').textContent).toBe(t('groups.share.over', { amount: euros(150) }));
+        expect(within(openSplitDialog()).getByRole('alert').textContent).toBe(
+            t('groups.share.over', { amount: euros(150) })
+        );
         await addIsRefused();
 
         fireEvent.change(shareField('Cris', 'amountOf'), { target: { value: 'x' } });
-        expect(screen.getByRole('alert').textContent).toBe(share.amountInvalid);
+        expect(within(openSplitDialog()).getByRole('alert').textContent).toBe(share.amountInvalid);
         await addIsRefused();
     });
 
@@ -461,60 +464,41 @@ describe('splitting by amount', () => {
     });
 });
 
-describe('the split, folded', () => {
-    it('says who it is with and how it is split beside the tabs, describing the toggle, and who paid in the toggle', async () => {
+describe('the split dialog', () => {
+    it('is said in the sentence as it changes: who paid, and how it is split among how many', async () => {
         await openHome([trip()]);
-
-        expect(summaryLines()).toBeNull();
         fireEvent.click(forChoice(form.forShared));
 
-        expect(splitToggle().getAttribute('aria-expanded')).toBe('false');
-        expect(splitToggle().textContent).toBe(share.split + share.summary.youPaid);
-        expect(summaryLines()).toEqual([
-            t('groups.share.summary.with', { name: 'Trip' }),
-            t('groups.share.summary.equal', { count: 3 }),
-        ]);
-        const summary = document.getElementById(splitToggle().getAttribute('aria-describedby') ?? '');
-        expect(summary?.closest('.expense-form__top')?.contains(screen.getByRole('group', { name: form.for }))).toBe(
-            true
-        );
+        expect(sentencePart('split').textContent).toBe(t('groups.share.sentence.equal', { count: 3 }));
         expect(screen.queryByRole('group', { name: share.people })).toBeNull();
 
-        fireEvent.click(splitToggle());
-
-        expect(screen.getByRole('group', { name: share.people })).toBeDefined();
-        pickOption(share.paidBy, 'Bea');
+        pickPayer('Bea');
         fireEvent.click(checkbox('Cris'));
         pickMode('percent');
-        expect(summaryLines()).toEqual([
-            t('groups.share.summary.with', { name: 'Trip' }),
-            t('groups.share.summary.percent', { count: 2 }),
-        ]);
-        fireEvent.click(splitToggle());
-        expect(splitToggle().textContent).toBe(share.split + t('groups.share.summary.paid', { name: 'Bea' }));
+
+        expect(sentencePart('split').textContent).toBe(t('groups.share.sentence.percent', { count: 2 }));
+        expect(sentencePart('payer').textContent).toBe('Bea');
     });
 
-    it('opens on Add when what is to fix is in it, with the focus on it', async () => {
+    it('stays closed on Add when what is to fix is in it, and marks the shares once opened', async () => {
         await openHome([trip()]);
         fireEvent.click(forChoice(form.forShared));
         fill({ amount: '10' });
         pickMode('exact');
         fireEvent.change(shareField('Cris', 'amountOf'), { target: { value: '1' } });
-        fireEvent.click(splitToggle());
-        expect(splitToggle().getAttribute('aria-expanded')).toBe('false');
 
         await addIsRefused();
 
-        expect(splitToggle().getAttribute('aria-expanded')).toBe('true');
-        expect(document.activeElement).toBe(shareField(you, 'amountOf'));
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(document.activeElement).toBe(sentencePart('split'));
+        expect(shareField(you, 'amountOf').getAttribute('aria-invalid')).toBe('true');
     });
 
     it("chooses how it is split by the sign of each mode, beside Who's in, the one in use pressed", async () => {
         await openHome([trip()]);
         fireEvent.click(forChoice(form.forShared));
-        fireEvent.click(splitToggle());
 
-        const modes = screen.getByRole('group', { name: share.mode });
+        const modes = within(openSplitDialog()).getByRole('group', { name: share.mode });
         const buttons = within(modes).getAllByRole('button');
         expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([
             share.modes.equal,

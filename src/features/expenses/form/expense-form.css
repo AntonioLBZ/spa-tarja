@@ -2,16 +2,6 @@
     display: grid;
     gap: var(--size-4);
 
-    /* One column no wider than the sheet: a line that never wraps (the summary of the split) is cut, never widens it */
+    /* One column no wider than the screen, which nothing that never wraps widens */
     grid-template-columns: minmax(0, 1fr);
-}
-
-/* For at its start and, shared, the summary of the split at its end, on one row as tall as the tabs at every width:
-   on a narrow phone the lines of the summary are cut rather than wrapped under the tabs (ADR-0034) */
-.expense-form__top {
-    align-items: center;
-    display: flex;
-    gap: var(--size-4);
-    justify-content: space-between;
-    min-block-size: var(--size-touch);
 }

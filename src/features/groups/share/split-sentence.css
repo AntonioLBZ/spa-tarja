@@ -1,0 +1,37 @@
+.split-sentence {
+    display: grid;
+    gap: var(--size-1);
+}
+
+.split-sentence__line {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+/* A choice said in the sentence: its value in bold ink, underlined with a dashed accent line that says it opens a
+   choice, as tall as a touch target */
+.split-sentence__pick {
+    background: none;
+    border: 0;
+    color: var(--color-content-primary);
+    cursor: pointer;
+    font-weight: 700;
+    min-block-size: var(--size-touch);
+    padding: 0;
+    text-align: start;
+    text-decoration: underline dashed var(--color-accent);
+    text-decoration-thickness: var(--size-px);
+    text-underline-offset: 0.3em;
+}
+
+@media (hover: hover) {
+    .split-sentence__pick:hover {
+        text-decoration-thickness: calc(2 * var(--size-px));
+    }
+}
+
+.split-sentence__pick--invalid {
+    color: var(--color-danger);
+    text-decoration-color: var(--color-danger);
+    text-decoration-style: solid;
+}

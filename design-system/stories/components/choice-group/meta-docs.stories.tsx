@@ -47,6 +47,25 @@ export const Tabs = () => {
     );
 };
 
+export const LegendHidden = () => {
+    const [value, setValue] = useState('you');
+
+    return (
+        <ChoiceGroup
+            legendHidden
+            legend="Who paid?"
+            name="payer"
+            options={[
+                { value: 'you', label: 'Marta (You)' },
+                { value: 'bruno', label: 'Bruno' },
+                { value: 'carla', label: 'Carla' },
+            ]}
+            value={value}
+            onChange={setValue}
+        />
+    );
+};
+
 export const Swatch = () => {
     const [value, setValue] = useState('restaurant');
 

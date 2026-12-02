@@ -4,7 +4,7 @@ import { expect } from 'vitest';
 
 import en from '@/assets/locales/en.json';
 import { CATEGORIES_KEY, GROUPS_KEY, groupEntriesKey } from '@/lib/api';
-import { openAddForm, openSplit } from '@/lib/testing/add-form';
+import { closeChoiceDialog, openAddForm, openSplitDialog } from '@/lib/testing/add-form';
 import { createFakeApi } from '@/lib/testing/fake-api';
 import { person, sampleGroup } from '@/lib/testing/groups';
 import { renderApp, stubApi } from '@/lib/testing/render-app';
@@ -61,7 +61,7 @@ const openGroup = async (group: SharedGroup) => {
 };
 
 const spokenLeft = () => {
-    return within(theForm()).getByRole('status').textContent;
+    return within(openSplitDialog()).getByRole('status').textContent;
 };
 
 const balance = () => {
@@ -72,24 +72,15 @@ const balance = () => {
     );
 };
 
-const splitToggle = () => {
-    return screen.getByRole('button', { name: new RegExp(`^${share.split}`) });
-};
-
-const summaryLines = () => {
-    const toggle = screen.queryByRole('button', { name: new RegExp(`^${share.split}`) });
-    const summary = toggle && document.getElementById(toggle.getAttribute('aria-describedby') ?? '');
-    if (!summary) return null;
-    return [...summary.querySelectorAll('.shared-summary__line')].map((line) => line.textContent);
-};
-
 const forChoice = (name: string) => {
+    closeChoiceDialog();
     return screen.getByRole('radio', { name }) as HTMLInputElement;
 };
 
+// A field of the form, under a dialog of the split that is closed first
 const field = (label: string) => {
-    const dialog = screen.queryByRole('dialog');
-    return (dialog ? within(dialog) : screen).getByLabelText(label) as HTMLInputElement;
+    closeChoiceDialog();
+    return within(theForm()).getByLabelText(label) as HTMLInputElement;
 };
 
 const fill = ({ amount, text = '' }: { amount: string; text?: string }) => {
@@ -98,6 +89,7 @@ const fill = ({ amount, text = '' }: { amount: string; text?: string }) => {
 };
 
 const addButton = () => {
+    closeChoiceDialog();
     return screen.getByRole('button', { name: form.submit }) as HTMLButtonElement;
 };
 
@@ -111,8 +103,7 @@ const addIsRefused = async () => {
 };
 
 const people = () => {
-    openSplit();
-    return screen.getByRole('group', { name: share.people });
+    return within(openSplitDialog()).getByRole('group', { name: share.people });
 };
 
 const rows = () => {
@@ -136,8 +127,7 @@ const shareValues = () => {
 };
 
 const pickMode = (mode: 'equal' | 'percent' | 'exact') => {
-    openSplit();
-    fireEvent.click(screen.getByRole('button', { name: share.modes[mode] }));
+    fireEvent.click(within(openSplitDialog()).getByRole('button', { name: share.modes[mode] }));
 };
 
 const percent = (basisPoints: number, locale = 'en') => {
@@ -179,9 +169,7 @@ export {
     share,
     shareField,
     shareValues,
-    splitToggle,
     spokenLeft,
-    summaryLines,
     t,
     theForm,
     trip,

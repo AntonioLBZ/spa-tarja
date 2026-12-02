@@ -6,12 +6,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '@/assets/locales/en.json';
 import { groupEntriesKey } from '@/lib/api';
 import { randomSeed } from '@/lib/random';
-import { leaveAddForm, openAddForm, openSplit } from '@/lib/testing/add-form';
+import {
+    choicesOf,
+    closeChoiceDialog,
+    leaveAddForm,
+    openAddForm,
+    openSplitDialog,
+    pickPayer,
+    querySentencePart,
+    sentencePart,
+} from '@/lib/testing/add-form';
 import { createFakeApi } from '@/lib/testing/fake-api';
 import { seedFavouring } from '@/lib/testing/favouring-seed';
 import { person, sampleEntry, sampleGroup, sampleSettlement } from '@/lib/testing/groups';
 import { renderApp, stubApi } from '@/lib/testing/render-app';
-import { chosenOption, optionNames, pickOption } from '@/lib/testing/select';
+import { chosenOption } from '@/lib/testing/select';
 
 import type { PendingEntry } from '@/lib/offline';
 import type { SeededEntry } from '@/lib/testing/fake-groups';
@@ -78,13 +87,13 @@ async function press(name: string, action: 'editItem' | 'duplicateItem') {
 }
 
 function field(label: string) {
+    closeChoiceDialog();
     const dialog = screen.queryByRole('dialog');
     return (dialog ? within(dialog) : screen).getByLabelText(label) as HTMLInputElement;
 }
 
 function people() {
-    openSplit();
-    return screen.getByRole('group', { name: share.people });
+    return within(openSplitDialog()).getByRole('group', { name: share.people });
 }
 
 function shareValues() {
@@ -121,8 +130,10 @@ describe('editing a shared expense', () => {
         expect(field(form.text).value).toBe('Dinner');
         expect(field(form.date).value).toBe('2026-10-20');
         expect(chosenOption(form.category)).toBe(en.categories.food);
-        expect(chosenOption(share.paidBy)).toBe('Bea');
-        expect(screen.getByRole('button', { name: share.modes.percent }).getAttribute('aria-pressed')).toBe('true');
+        expect(choicesOf('payer').chosen).toBe('Bea');
+        expect(within(people()).getByRole('button', { name: share.modes.percent }).getAttribute('aria-pressed')).toBe(
+            'true'
+        );
         expect(shareValues()).toEqual(['33.30', '33.30', '33.40']);
         expect(screen.getByRole('button', { name: form.save })).toBeDefined();
         expect(screen.getByRole('button', { name: form.cancel })).toBeDefined();
@@ -135,17 +146,15 @@ describe('editing a shared expense', () => {
         await press('Dinner', 'editItem');
 
         const formOf = screen.getByRole('form', { name: form.editTitle });
-        const top = formOf.querySelector('.expense-form__top');
-        expect(top).not.toBeNull();
+        const sentence = formOf.querySelector('.split-sentence');
         expect(within(formOf).queryByRole('group', { name: form.for })).toBeNull();
-        expect([...top!.querySelectorAll('.shared-summary__line')].map((line) => line.textContent)).toEqual([
-            t('groups.share.summary.with', { name: 'Trip' }),
-            t('groups.share.summary.equal', { count: 3 }),
-        ]);
-        expect(formOf.querySelector('.disclosure__hint')?.textContent).toBe(
-            t('groups.share.summary.paid', { name: 'Bea' })
+        expect(formOf.firstElementChild).toBe(sentence);
+        expect(sentence?.querySelector('.split-sentence__line')?.textContent).toBe(
+            t.markup('groups.share.sentence.with', { name: 'Trip', pick: (chunks) => chunks })
         );
-        expect(within(formOf).queryByRole('combobox', { name: share.with })).toBeNull();
+        expect(sentencePart('payer').textContent).toBe('Bea');
+        expect(sentencePart('split').textContent).toBe(t('groups.share.sentence.equal', { count: 3 }));
+        expect(querySentencePart('with')).toBeNull();
     });
 
     it('opens the amounts as saved and leaves out who was not in', async () => {
@@ -265,9 +274,9 @@ describe('editing a shared expense', () => {
         ]);
         onlineManager.setOnline(false);
         await press('Dinner', 'editItem');
-        expect(chosenOption(share.paidBy)).toBe('Ana');
+        expect(choicesOf('payer').chosen).toBe('Ana');
 
-        pickOption(share.paidBy, 'Cris');
+        pickPayer('Cris');
         fireEvent.click(screen.getByRole('button', { name: form.save }));
 
         await waitFor(() => expect(app.groupOutbox.getState().pending).toHaveLength(1));
@@ -379,7 +388,7 @@ describe('duplicating a shared expense', () => {
         );
         expect(field(form.amount).value).toBe('10.00');
         expect(field(form.date).value).toBe('2026-10-27');
-        expect(chosenOption(share.paidBy)).toBe('Bea');
+        expect(choicesOf('payer').chosen).toBe('Bea');
         expect((within(people()).getByRole('checkbox', { name: you }) as HTMLInputElement).checked).toBe(false);
         expect(screen.getByRole('button', { name: form.submit })).toBeDefined();
     });
@@ -449,7 +458,7 @@ describe('duplicating a shared expense', () => {
 
         await press('Dinner', 'duplicateItem');
 
-        expect(optionNames(share.paidBy)).toEqual([you, 'Bea']);
+        expect(choicesOf('payer').names).toEqual([you, 'Bea']);
         expect(
             within(people())
                 .getAllByRole('checkbox')
@@ -472,20 +481,20 @@ describe('duplicating a shared expense', () => {
 
         await press('Dinner', 'duplicateItem');
 
-        expect(chosenOption(share.paidBy)).toBe(share.paidByNone);
-        expect(optionNames(share.paidBy)).toEqual([share.paidByNone, you, 'Bea']);
+        expect(choicesOf('payer').chosen).toBe('');
+        expect(choicesOf('payer').names).toEqual([you, 'Bea']);
         expect(screen.getByText(share.payerLeft)).toBeDefined();
         const submit = screen.getByRole('button', { name: form.submit }) as HTMLButtonElement;
         expect(submit.disabled).toBe(false);
         fireEvent.click(submit);
         await new Promise((resolve) => setTimeout(resolve, 20));
         expect(api.entryWrites).toHaveLength(0);
-        const paidBy = screen.getByRole('combobox', { name: share.paidBy });
+        const paidBy = sentencePart('payer');
         expect(screen.getByRole('alert').textContent).toBe(share.payerLeft);
         expect(paidBy.getAttribute('aria-invalid')).toBe('true');
         expect(document.activeElement).toBe(paidBy);
 
-        pickOption(share.paidBy, 'Bea');
+        pickPayer('Bea');
 
         expect(screen.queryByText(share.payerLeft)).toBeNull();
         fireEvent.click(submit);
@@ -635,8 +644,10 @@ describe('the group screen without a form of its own', () => {
         const dialog = await screen.findByRole('form', { name: form.editTitle });
         expect((within(dialog).getByLabelText(form.amount) as HTMLInputElement).value).toBe('10.00');
         expect(within(dialog).queryByRole('radio', { name: form.forShared })).toBeNull();
-        expect(within(dialog).queryByRole('combobox', { name: share.with })).toBeNull();
-        expect(within(dialog).getByRole('button', { name: new RegExp(`^${share.split}`) })).toBeDefined();
+        expect(querySentencePart('with')).toBeNull();
+        expect(within(dialog).getByRole('button', { name: sentencePart('split').getAttribute('aria-label')! })).toBe(
+            sentencePart('split')
+        );
     });
 
     it('opens the sheet to duplicate an entry as a new one of the same group', async () => {
@@ -647,7 +658,7 @@ describe('the group screen without a form of its own', () => {
 
         const dialog = await screen.findByRole('form', { name: form.copyTitle });
         expect((within(dialog).getByLabelText(form.text) as HTMLInputElement).value).toBe('Dinner');
-        expect(within(dialog).queryByRole('combobox', { name: share.with })).toBeNull();
+        expect(querySentencePart('with')).toBeNull();
     });
 });
 

@@ -6,7 +6,7 @@ import * as Examples from './meta-docs.stories';
 
 # ExpenseForm
 
-The form of an expense: For (Just me or Shared) in tabs, the amount, the text and the category, and folded under More options the day, the payment and the installments; a shared one adds Split, with who it is with, who paid and who is in. The category is suggested from the text and the history.
+The form of an expense: For (Just me or Shared) in tabs, the amount, the text and the category, and folded under More options the day, the payment and the installments; a shared one says its split in one sentence under For ("With Lisbon", "You paid · equally among 3"), each part a button that opens its own dialog: who it is with, who paid, and how it is split with who is in. The category is suggested from the text and the history.
 
 ## Usage
 
@@ -28,13 +28,13 @@ It lives on the screen the "+" opens (`AddExpenseScreen`, at `/add`), whose titl
 
 ## On the screen of a group
 
-`group` is the group of the screen: the expense is shared there, with nothing to choose.
+`group` is the group of an entry being edited or duplicated: the expense is shared there, and the sentence says its name as plain text, with nothing to choose.
 
 <Canvas of={Examples.InAGroup} />
 
 ## Starting shared
 
-`startGroup` starts it shared with a group or friend the person can still change.
+`startGroup` starts it shared with a group or friend the person can still change. Its sentence says the group, who paid and how it is split; pressing a part opens its dialog.
 
 <Canvas of={Examples.StartsShared} />
 

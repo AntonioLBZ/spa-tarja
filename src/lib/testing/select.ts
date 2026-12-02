@@ -1,16 +1,15 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 
-import { openMoreOptions, openSplit } from './add-form';
+import { closeChoiceDialog, openMoreOptions } from './add-form';
 
 // Drives a select the way a person does, by the label of its field
 
-// A select that is not in the page is one of the add form, maybe folded under its split or More options
+// A select that is not in the page is one of the add form, maybe folded under More options; a dialog of the split over
+// the form is closed first
 const trigger = (label: string): HTMLElement => {
+    closeChoiceDialog();
     const found = screen.queryByRole('combobox', { name: label });
     if (found) return found;
-    openSplit();
-    const inSplit = screen.queryByRole('combobox', { name: label });
-    if (inSplit) return inSplit;
     openMoreOptions();
     return screen.getByRole('combobox', { name: label });
 };

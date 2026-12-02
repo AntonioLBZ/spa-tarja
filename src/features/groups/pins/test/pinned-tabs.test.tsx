@@ -5,12 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import en from '@/assets/locales/en.json';
 import { GROUPS_KEY } from '@/lib/api';
-import { openAddForm } from '@/lib/testing/add-form';
+import { choicesOf, openAddForm } from '@/lib/testing/add-form';
 import { createFakeApi } from '@/lib/testing/fake-api';
 import { TEST_USER } from '@/lib/testing/fake-auth';
 import { person, sampleEntry, sampleGroup } from '@/lib/testing/groups';
 import { renderApp, stubApi } from '@/lib/testing/render-app';
-import { chosenOption, pickOption } from '@/lib/testing/select';
+import { pickOption } from '@/lib/testing/select';
 import { stubViewport } from '@/lib/testing/viewport';
 import { MAX_PINNED_GROUPS } from '@core/groups/shared-group';
 
@@ -83,7 +83,7 @@ describe('the tabs of the Expenses screen', () => {
         expect(tab('Trip').getAttribute('aria-current')).toBe('page');
         expect(tab(en.expenses.list.title).getAttribute('aria-current')).toBeNull();
         await openAddForm();
-        expect(chosenOption(en.groups.share.with)).toBe('Trip');
+        expect(choicesOf('with').chosen).toBe('Trip');
     });
 
     it('start each group with its own search and filters, none carried over from the tab before', async () => {

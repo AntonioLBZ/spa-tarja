@@ -7,7 +7,7 @@ import es from '@/assets/locales/es.json';
 import { GROUPS_KEY, groupEntriesKey } from '@/lib/api';
 import { rememberSharedWith } from '@/lib/offline';
 import { randomSeed } from '@/lib/random';
-import { openAddForm } from '@/lib/testing/add-form';
+import { choicesOf, openAddForm, pickPayer, pickWith, querySentencePart, sentencePart } from '@/lib/testing/add-form';
 import { createFakeApi } from '@/lib/testing/fake-api';
 import { TEST_USER, createFakeAuth } from '@/lib/testing/fake-auth';
 import { seedFavouring } from '@/lib/testing/favouring-seed';
@@ -34,8 +34,6 @@ import {
     rows,
     share,
     shareField,
-    splitToggle,
-    summaryLines,
     t,
     theForm,
     trip,
@@ -67,9 +65,9 @@ describe('the choice For', () => {
         expect(screen.queryByRole('group', { name: share.people })).toBeNull();
         fireEvent.click(forChoice(form.forShared));
 
-        expect(chosenOption(share.with)).toBe('Trip');
-        expect(chosenOption(share.paidBy)).toBe(you);
-        expect(optionNames(share.paidBy)).toEqual([you, 'Bea', 'Cris']);
+        expect(choicesOf('with').chosen).toBe('Trip');
+        expect(choicesOf('payer').chosen).toBe(you);
+        expect(choicesOf('payer').names).toEqual([you, 'Bea', 'Cris']);
         expect(rows()).toEqual([you, 'Bea', 'Cris']);
         expect([you, 'Bea', 'Cris'].map((name) => checkbox(name).checked)).toEqual([true, true, true]);
     });
@@ -84,10 +82,10 @@ describe('the choice For', () => {
 
         fireEvent.click(forChoice(form.forShared));
 
-        expect(optionNames(share.with)).toEqual([share.withNone, 'Trip', 'Dani']);
+        expect(choicesOf('with').names).toEqual(['Trip', 'Dani']);
     });
 
-    it('chooses no group for another user of the device, who never shared with the last one, and opens the split', async () => {
+    it('chooses no group for another user of the device, who never shared with the last one, and asks who with', async () => {
         const dani = friend('Dani');
         rememberSharedWith(TEST_USER.id, dani.id);
         stubApi(createFakeApi({ groups: [trip(), dani] }).handler);
@@ -99,35 +97,37 @@ describe('the choice For', () => {
 
         fireEvent.click(forChoice(form.forShared));
 
-        expect(splitToggle().getAttribute('aria-expanded')).toBe('true');
-        expect(chosenOption(share.with)).toBe(share.withNone);
-        expect(summaryLines()).toEqual([share.withNone]);
+        expect(screen.getByRole('dialog', { name: share.dialogs.with })).toBeDefined();
+        expect(choicesOf('with').chosen).toBe('');
+        expect(sentencePart('with').textContent).toBe(
+            t.markup('groups.share.sentence.withNone', { pick: (chunks) => chunks })
+        );
+        expect(querySentencePart('payer')).toBeNull();
         expect(screen.queryByRole('group', { name: share.people })).toBeNull();
         expect(localStorage.getItem(`tarja:shared-with:${other.id}`)).toBeNull();
     });
 
-    it('marks With on Add while no group is chosen, opening the split', async () => {
+    it('marks With on Add while no group is chosen, without opening its dialog', async () => {
         await openHome([trip(), friend('Dani')]);
         fireEvent.click(forChoice(form.forShared));
-        fireEvent.click(splitToggle());
         fill({ amount: '10' });
 
         await addIsRefused();
 
-        expect(splitToggle().getAttribute('aria-expanded')).toBe('true');
-        const withField = screen.getByRole('combobox', { name: share.with });
-        expect(withField.getAttribute('aria-invalid')).toBe('true');
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(sentencePart('with').getAttribute('aria-invalid')).toBe('true');
         expect(screen.getByText(share.withMissing)).toBeDefined();
-        expect(document.activeElement).toBe(withField);
+        expect(document.activeElement).toBe(sentencePart('with'));
 
-        pickOption(share.with, 'Dani');
+        pickWith('Dani');
 
-        expect(withField.getAttribute('aria-invalid')).toBe('false');
-        expect(optionNames(share.with)).toEqual(['Trip', 'Dani']);
+        expect(sentencePart('with').getAttribute('aria-invalid')).toBe('false');
+        expect(screen.queryByText(share.withMissing)).toBeNull();
+        expect(choicesOf('with').names).toEqual(['Trip', 'Dani']);
         expect(rows()).toEqual([`${you}${euros(500)}`, `Dani${euros(500)}`]);
     });
 
-    it('puts For first, as tabs above the amount, and With first inside the split', async () => {
+    it('puts For first, as tabs above the amount, and the sentence of the split under them, With first', async () => {
         await openHome([trip(), friend('Dani')]);
         const dialog = screen.getByRole('form', { name: form.title });
         const follows = (first: Element, second: Element) =>
@@ -141,15 +141,11 @@ describe('the choice For', () => {
         ).toEqual([form.forMe, form.forShared]);
         expect(follows(tabs, field(form.amount))).toBe(true);
         fireEvent.click(forChoice(form.forShared));
-        pickOption(share.with, 'Trip');
+        pickWith('Trip');
 
-        expect(follows(splitToggle(), screen.getByRole('combobox', { name: share.with }))).toBe(true);
-        expect(
-            follows(
-                screen.getByRole('combobox', { name: share.with }),
-                screen.getByRole('combobox', { name: share.paidBy })
-            )
-        ).toBe(true);
+        expect(follows(tabs, sentencePart('with'))).toBe(true);
+        expect(follows(sentencePart('with'), sentencePart('payer'))).toBe(true);
+        expect(follows(sentencePart('split'), field(form.amount))).toBe(true);
     });
 
     it('lists the person first in Paid by and in Who is in, the others in the order of the group', async () => {
@@ -157,7 +153,7 @@ describe('the choice For', () => {
 
         fireEvent.click(forChoice(form.forShared));
 
-        expect(optionNames(share.paidBy)).toEqual([you, 'Bea', 'Cris']);
+        expect(choicesOf('payer').names).toEqual([you, 'Bea', 'Cris']);
         expect(rows()).toEqual([you, 'Bea', 'Cris']);
     });
 
@@ -168,7 +164,7 @@ describe('the choice For', () => {
 
         fireEvent.click(forChoice(form.forShared));
 
-        expect(chosenOption(share.with)).toBe('Dani');
+        expect(choicesOf('with').chosen).toBe('Dani');
         expect(rows()).toEqual([you, 'Dani']);
     });
 
@@ -194,7 +190,7 @@ describe('the choice For', () => {
         fireEvent.click(forChoice(form.forShared));
 
         expect(screen.getByText(share.none)).toBeDefined();
-        expect(screen.queryByRole('combobox', { name: share.with })).toBeNull();
+        expect(querySentencePart('with')).toBeNull();
         fill({ amount: '10' });
         await addIsRefused();
     });
@@ -207,7 +203,7 @@ describe("naming the person in Paid by and Who's in", () => {
         fill({ amount: '10' });
 
         expect(you).toBe('Ana (You)');
-        expect(optionNames(share.paidBy)).toEqual([you, 'Bea', 'Cris']);
+        expect(choicesOf('payer').names).toEqual([you, 'Bea', 'Cris']);
         expect(rows().map((row) => row?.replace(/[\d.]+$/, '').replace('€', ''))).toEqual([you, 'Bea', 'Cris']);
         pickMode('percent');
         expect(shareField(you, 'percentOf')).toBeDefined();
@@ -221,8 +217,8 @@ describe("naming the person in Paid by and Who's in", () => {
         await openHome([trip({ members: [first, second, cris], me: second.id })]);
         fireEvent.click(forChoice(form.forShared));
 
-        expect(optionNames(share.paidBy)).toEqual(['Ana (2) (You)', 'Ana', 'Cris']);
-        expect(chosenOption(share.paidBy)).toBe('Ana (2) (You)');
+        expect(choicesOf('payer').names).toEqual(['Ana (2) (You)', 'Ana', 'Cris']);
+        expect(choicesOf('payer').chosen).toBe('Ana (2) (You)');
         expect(checkbox('Ana (2) (You)').checked).toBe(true);
     });
 
@@ -237,8 +233,8 @@ describe("naming the person in Paid by and Who's in", () => {
         await screen.findByRole('radio', { name: es.expenses.form.forShared });
         fireEvent.click(screen.getByRole('radio', { name: es.expenses.form.forShared }));
 
-        expect(chosenOption(es.groups.share.paidBy)).toBe('Ana (Tú)');
-        expect(optionNames(es.groups.share.paidBy)).toEqual(['Ana (Tú)', 'Bea', 'Cris']);
+        expect(choicesOf('payer').chosen).toBe('Ana (Tú)');
+        expect(choicesOf('payer').names).toEqual(['Ana (Tú)', 'Bea', 'Cris']);
     });
 });
 
@@ -299,11 +295,11 @@ describe('how you paid', () => {
         fireEvent.click(forChoice(form.forShared));
         pickOption(share.howYouPaid, en.expenses.payment.voucher);
 
-        pickOption(share.paidBy, 'Bea');
+        pickPayer('Bea');
 
         expect(screen.queryByRole('combobox', { name: share.howYouPaid })).toBeNull();
         expect(screen.queryByLabelText(form.chargeDate)).toBeNull();
-        pickOption(share.paidBy, you);
+        pickPayer(you);
         expect(chosenOption(share.howYouPaid)).toBe(en.expenses.payment.direct);
     });
 
@@ -312,7 +308,7 @@ describe('how you paid', () => {
         onlineManager.setOnline(false);
         fill({ amount: '10' });
         fireEvent.click(forChoice(form.forShared));
-        pickOption(share.paidBy, 'Bea');
+        pickPayer('Bea');
         fireEvent.click(forChoice(form.forMe));
         pickOption(form.payment, en.expenses.payment.credit);
         fireEvent.click(forChoice(form.forShared));
@@ -413,8 +409,8 @@ describe('on the screen of a group', () => {
         await openAddForm();
 
         expect(forChoice(form.forShared).checked).toBe(true);
-        expect(chosenOption(share.with)).toBe('Trip');
-        expect(chosenOption(share.paidBy)).toBe(you);
+        expect(choicesOf('with').chosen).toBe('Trip');
+        expect(choicesOf('payer').chosen).toBe(you);
         expect(rows()).toEqual([you, 'Bea', 'Cris']);
     });
 
@@ -432,7 +428,7 @@ describe('on the screen of a group', () => {
         expect(app.groupOutbox.getState().pending).toMatchObject([{ groupId: group.id, amountCents: 3000 }]);
         await openAddForm();
         expect(field(form.amount).value).toBe('');
-        expect(chosenOption(share.paidBy)).toBe(you);
+        expect(choicesOf('payer').chosen).toBe(you);
     });
 
     it.each([
@@ -485,7 +481,7 @@ describe('making a friend from the form', () => {
         await openHome([trip(), friend('Dani')]);
         fireEvent.click(forChoice(form.forShared));
 
-        expect(optionNames(share.with)).toEqual([share.withNone, 'Trip', 'Dani']);
+        expect(choicesOf('with').names).toEqual(['Trip', 'Dani']);
         expect(screen.queryByLabelText(/their name/i)).toBeNull();
         expect(screen.queryByRole('button', { name: /add the friend/i })).toBeNull();
     });
@@ -496,7 +492,7 @@ describe('making a friend from the form', () => {
 
         expect(screen.getByText(share.none)).toBeDefined();
         expect(share.none).toContain(en.groups.title);
-        expect(screen.queryByRole('combobox', { name: share.with })).toBeNull();
+        expect(querySentencePart('with')).toBeNull();
         expect(screen.queryByLabelText(/their name/i)).toBeNull();
         expect(screen.queryByRole('button', { name: /add the friend/i })).toBeNull();
         fill({ amount: '10' });
@@ -530,7 +526,7 @@ describe('the sync of a shared expense added at home', () => {
         await waitFor(() => expect(entryRequests(api, shown)).toEqual([`GET /api/groups/${shown.id}/entries?after=0`]));
         expect(entryRequests(api, hidden)).toEqual([]);
         fireEvent.click(forChoice(form.forShared));
-        pickOption(share.with, 'Trip');
+        pickWith('Trip');
 
         fill({ amount: '30', text: 'Dinner' });
         fireEvent.click(addButton());

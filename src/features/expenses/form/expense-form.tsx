@@ -13,7 +13,9 @@ import { useSaveExpense } from '@/features/expenses/data/use-save-expense';
 import { useShortDate } from '@/features/expenses/list/use-short-date';
 import { failureOf, useFailureWords } from '@/features/groups/data/group-failure';
 import { useEntryActions } from '@/features/groups/data/use-entry-actions';
-import { SharedPayment, SharedSummary, SharedTail, useSharedTail } from '@/features/groups/share/shared-tail';
+import { SharedPayment, useSharedTail } from '@/features/groups/share/shared-tail';
+import { SplitDialogs } from '@/features/groups/share/split-dialogs';
+import { SplitSentence } from '@/features/groups/share/split-sentence';
 import { sharedRowsOf } from '@/features/groups/share/use-shared-expense-rows';
 import { useAmountPlaceholder } from '@/lib/amounts';
 import { useUser } from '@/lib/auth';
@@ -43,7 +45,7 @@ interface ExpenseFormProps {
     id: string;
     /** Its name, which the screen around it (AddExpenseScreen) shows too */
     title: string;
-    /** The group of the screen the form is on, where the expense is shared with nothing to choose */
+    /** The group of the entry being edited or copied, where the expense is shared with nothing to choose */
     group?: SharedGroup;
     /** Where a new expense starts shared, a group or friend the person can still change; without it, it starts as Just me */
     startGroup?: SharedGroup;
@@ -235,10 +237,10 @@ const ExpenseForm = (props: ExpenseFormProps) => {
         .filter(Boolean)
         .join(' · ');
 
-    // Shared with no group chosen yet opens the split, where With is, so the person picks one (ADR-0034)
+    // Shared with no group chosen yet asks who it is with (ADR-0034, ADR-0052)
     const pickFor = (value: ForWhom) => {
         setForWhom(value);
-        if (value === 'shared' && !shared.group && shared.choices.length > 0) shared.setSplitOpen(true);
+        if (value === 'shared' && !shared.group && shared.choices.length > 0) shared.ask('with');
     };
 
     const resetForm = () => {
@@ -321,7 +323,6 @@ const ExpenseForm = (props: ExpenseFormProps) => {
         if (amountBad || dateBad || tailBad || chargeBad) {
             const optionsBad = dateBad || chargeBad || (isShared ? shared.cardWithoutYou : personal.optionsProblem);
             if (optionsBad) setOptionsOpen(true);
-            if (isShared && shared.splitProblem) shared.setSplitOpen(true);
             setTried(true);
             setFailure(null);
             setFocusAsk((ask) => ask + 1);
@@ -337,118 +338,116 @@ const ExpenseForm = (props: ExpenseFormProps) => {
         }
     };
 
-    // The screen around it shows its title and the button that sends it (AddExpenseScreen)
+    // The screen around it shows its title and the button that sends it (AddExpenseScreen). The dialogs of the split are
+    // outside the form, so Enter in one of them sends nothing
     return (
-        <form
-            ref={formRef}
-            className="expense-form"
-            id={formId}
-            aria-label={title}
-            noValidate
-            onSubmit={(event) => void handleSubmit(event)}
-        >
-            {(showFor || isShared) && (
-                <div className="expense-form__top">
-                    {/* An edit keeps an expense of one person as it is */}
-                    {showFor && (
-                        <ChoiceGroup
-                            tabs
-                            legend={t('for')}
-                            name={`${id}-for`}
-                            options={[
-                                { value: 'me', label: t('forMe') },
-                                { value: 'shared', label: t('forShared') },
-                            ]}
-                            value={forWhom}
-                            onChange={pickFor}
-                        />
-                    )}
-                    {isShared && <SharedSummary tail={shared} />}
-                </div>
-            )}
-
-            <Field
-                label={t('amount')}
-                placeholder={amountPlaceholder}
-                error={amountInvalid ? t('amountInvalid') : null}
+        <>
+            <form
+                ref={formRef}
+                className="expense-form"
+                id={formId}
+                aria-label={title}
+                noValidate
+                onSubmit={(event) => void handleSubmit(event)}
             >
-                {(control) => (
-                    <input
-                        {...control}
-                        autoComplete="off"
-                        inputMode="decimal"
-                        required
-                        type="text"
-                        value={amount}
-                        onChange={(event) => {
-                            setAmount(event.target.value);
-                            setAmountInvalid(false);
-                        }}
+                {/* An edit keeps an expense of one person as it is */}
+                {showFor && (
+                    <ChoiceGroup
+                        tabs
+                        legend={t('for')}
+                        name={`${id}-for`}
+                        options={[
+                            { value: 'me', label: t('forMe') },
+                            { value: 'shared', label: t('forShared') },
+                        ]}
+                        value={forWhom}
+                        onChange={pickFor}
                     />
                 )}
-            </Field>
+                {isShared && <SplitSentence tail={shared} fixed={group !== undefined} tried={tried} />}
 
-            <Field label={t('text')} placeholder={t('textPlaceholder')}>
-                {(control) => (
-                    <input
-                        {...control}
-                        autoComplete="off"
-                        maxLength={TEXT_MAX_LENGTH}
-                        type="text"
-                        value={text}
-                        onChange={(event) => setText(event.target.value)}
-                    />
-                )}
-            </Field>
-
-            <Field
-                label={t('category')}
-                hint={customAside ? t('customShared') : showSuggestion ? t('suggested') : undefined}
-            >
-                {(control) => (
-                    <CategorySelect {...control} options={categories} value={shownCategory} onChange={setPicked} />
-                )}
-            </Field>
-
-            {isShared && <SharedTail tail={shared} fixed={group !== undefined} tried={tried} />}
-
-            <Disclosure
-                chevron
-                inForm
-                keepMounted
-                open={optionsOpen}
-                summary={t('moreOptions')}
-                hint={optionsSummary || undefined}
-                onOpenChange={setOptionsOpen}
-            >
-                <Field label={t('date')} error={dateInvalid ? t('dateInvalid') : null}>
+                <Field
+                    label={t('amount')}
+                    placeholder={amountPlaceholder}
+                    error={amountInvalid ? t('amountInvalid') : null}
+                >
                     {(control) => (
                         <input
                             {...control}
-                            type="date"
-                            value={date}
+                            autoComplete="off"
+                            inputMode="decimal"
+                            required
+                            type="text"
+                            value={amount}
                             onChange={(event) => {
-                                setDate(event.target.value);
-                                setDateInvalid(false);
-                                payment.setChargeInvalid(false);
+                                setAmount(event.target.value);
+                                setAmountInvalid(false);
                             }}
                         />
                     )}
                 </Field>
 
-                {isShared ? (
-                    <SharedPayment tail={shared} payment={payment} />
-                ) : (
-                    <PersonalTail tail={personal} payment={payment} tried={tried} />
-                )}
-            </Disclosure>
+                <Field label={t('text')} placeholder={t('textPlaceholder')}>
+                    {(control) => (
+                        <input
+                            {...control}
+                            autoComplete="off"
+                            maxLength={TEXT_MAX_LENGTH}
+                            type="text"
+                            value={text}
+                            onChange={(event) => setText(event.target.value)}
+                        />
+                    )}
+                </Field>
 
-            {failure && !amountInvalid && (
-                <Notice tone="danger" role="alert">
-                    {failure === 'readOnly' ? failureWords('readOnly') : t('saveFailed')}
-                </Notice>
-            )}
-        </form>
+                <Field
+                    label={t('category')}
+                    hint={customAside ? t('customShared') : showSuggestion ? t('suggested') : undefined}
+                >
+                    {(control) => (
+                        <CategorySelect {...control} options={categories} value={shownCategory} onChange={setPicked} />
+                    )}
+                </Field>
+
+                <Disclosure
+                    chevron
+                    inForm
+                    keepMounted
+                    open={optionsOpen}
+                    summary={t('moreOptions')}
+                    hint={optionsSummary || undefined}
+                    onOpenChange={setOptionsOpen}
+                >
+                    <Field label={t('date')} error={dateInvalid ? t('dateInvalid') : null}>
+                        {(control) => (
+                            <input
+                                {...control}
+                                type="date"
+                                value={date}
+                                onChange={(event) => {
+                                    setDate(event.target.value);
+                                    setDateInvalid(false);
+                                    payment.setChargeInvalid(false);
+                                }}
+                            />
+                        )}
+                    </Field>
+
+                    {isShared ? (
+                        <SharedPayment tail={shared} payment={payment} />
+                    ) : (
+                        <PersonalTail tail={personal} payment={payment} tried={tried} />
+                    )}
+                </Disclosure>
+
+                {failure && !amountInvalid && (
+                    <Notice tone="danger" role="alert">
+                        {failure === 'readOnly' ? failureWords('readOnly') : t('saveFailed')}
+                    </Notice>
+                )}
+            </form>
+            {isShared && <SplitDialogs tail={shared} tried={tried} />}
+        </>
     );
 };
 

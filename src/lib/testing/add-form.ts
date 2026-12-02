@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { expect } from 'vitest';
 
 import en from '@/assets/locales/en.json';
@@ -34,18 +34,89 @@ const openMoreOptions = (): void => {
     if (toggle?.getAttribute('aria-expanded') === 'false') fireEvent.click(toggle);
 };
 
-// Opens the split of a shared expense when it is folded, for a test about who paid and who is in
-const openSplit = (): void => {
-    const toggle = screen.queryByRole('button', {
-        name: new RegExp(`^(${en.groups.share.split}|${es.groups.share.split})`),
-    });
-    if (toggle?.getAttribute('aria-expanded') === 'false') fireEvent.click(toggle);
+const DIALOGS = [en.groups.share.dialogs, es.groups.share.dialogs];
+
+type Part = 'with' | 'payer' | 'split';
+
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const either = (texts: string[]) => new RegExp(`^(${texts.map(escape).join('|')})$`);
+
+// The open dialog of a choice of the split, With, Paid by or Split, if any; of the one given when there is one
+const openChoiceDialog = (part?: Part): HTMLElement | null => {
+    const parts: Part[] = part ? [part] : ['with', 'payer', 'split'];
+    return screen.queryByRole('dialog', { name: either(DIALOGS.flatMap((words) => parts.map((key) => words[key]))) });
+};
+
+// Closes the dialog of a choice of the split, for a test that goes on in the form under it
+const closeChoiceDialog = (): void => {
+    const dialog = openChoiceDialog();
+    if (!dialog) return;
+    fireEvent.click(within(dialog).getByRole('button', { name: either(DIALOGS.map((words) => words.close)) }));
+};
+
+const partName = (part: Part) => {
+    const key = `${part}Label` as const;
+    const starts = [en, es].map((words) => escape(words.groups.share.sentence[key].split('{value}')[0]!));
+    return new RegExp(`^(${starts.join('|')})`);
+};
+
+// The part of the sentence of the split that opens a dialog, by the start of its name
+const sentencePart = (part: Part): HTMLElement => screen.getByRole('button', { name: partName(part) });
+
+const querySentencePart = (part: Part): HTMLElement | null => screen.queryByRole('button', { name: partName(part) });
+
+// Opens the dialog of one part of the sentence of the split unless it is open already, and gives it
+const openPart = (part: Part): HTMLElement => {
+    const shown = openChoiceDialog(part);
+    if (shown) return shown;
+    closeChoiceDialog();
+    fireEvent.click(sentencePart(part));
+    return openChoiceDialog(part)!;
+};
+
+// Opens the dialog of how a shared expense is split, with who is in, for a test about them
+const openSplitDialog = (): HTMLElement => openPart('split');
+
+// Chooses who the shared expense is with, in its dialog
+const pickWith = (name: string): void => {
+    fireEvent.click(within(openPart('with')).getByRole('radio', { name }));
+};
+
+// Chooses who paid the shared expense, in its dialog
+const pickPayer = (name: string): void => {
+    fireEvent.click(within(openPart('payer')).getByRole('radio', { name }));
+};
+
+// The choices of the With or the Paid by dialog, in order, and the one chosen; the dialog is closed again after
+const choicesOf = (which: 'with' | 'payer'): { names: string[]; chosen: string } => {
+    const dialog = openPart(which);
+    const radios = within(dialog).getAllByRole<HTMLInputElement>('radio');
+    const nameOf = (radio: HTMLInputElement) => radio.closest('label')?.textContent ?? '';
+    const names = radios.map(nameOf);
+    const checked = radios.find((radio) => radio.checked);
+    closeChoiceDialog();
+    return { names, chosen: checked ? nameOf(checked) : '' };
 };
 
 // Presses Close on the form that is shown and waits for the screen it goes back to
 const leaveAddForm = async (): Promise<void> => {
+    closeChoiceDialog();
     fireEvent.click(screen.getByRole('button', { name: en.expenses.form.close }));
     await waitFor(() => expect(theForm()).toBeNull());
 };
 
-export { ensureAddForm, leaveAddForm, openAddForm, openMoreOptions, openSplit };
+export {
+    choicesOf,
+    closeChoiceDialog,
+    ensureAddForm,
+    leaveAddForm,
+    openAddForm,
+    openChoiceDialog,
+    openMoreOptions,
+    openSplitDialog,
+    pickPayer,
+    pickWith,
+    querySentencePart,
+    sentencePart,
+};

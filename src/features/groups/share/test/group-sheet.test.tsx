@@ -3,16 +3,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import en from '@/assets/locales/en.json';
 import { GROUPS_KEY } from '@/lib/api';
-import { leaveAddForm, openAddForm } from '@/lib/testing/add-form';
+import { choicesOf, leaveAddForm, openAddForm, pickWith, querySentencePart } from '@/lib/testing/add-form';
 import { createFakeApi } from '@/lib/testing/fake-api';
 import { person, sampleGroup } from '@/lib/testing/groups';
 import { renderApp, stubApi } from '@/lib/testing/render-app';
-import { chosenOption, pickOption } from '@/lib/testing/select';
 
 import type { SharedGroup } from '@core/groups/shared-group';
 
 const form = en.expenses.form;
-const share = en.groups.share;
 
 const ana = person('Ana', { role: 'owner' });
 const bea = person('Bea');
@@ -52,7 +50,7 @@ describe('the plus inside a group', () => {
 
         expect(forChoice(form.forShared).checked).toBe(true);
         expect(forChoice(form.forMe).checked).toBe(false);
-        expect(chosenOption(share.with)).toBe('Trip');
+        expect(choicesOf('with').chosen).toBe('Trip');
     });
 
     it('does the same from the settings of the group', async () => {
@@ -62,7 +60,7 @@ describe('the plus inside a group', () => {
         await openAddForm();
 
         expect(forChoice(form.forShared).checked).toBe(true);
-        expect(chosenOption(share.with)).toBe('Trip');
+        expect(choicesOf('with').chosen).toBe('Trip');
     });
 
     it('lets the person switch to another group or to Just me', async () => {
@@ -70,11 +68,11 @@ describe('the plus inside a group', () => {
         await open(`/groups/${group.id}`, [group, flat()]);
         await openAddForm();
 
-        pickOption(share.with, 'Flat');
-        expect(chosenOption(share.with)).toBe('Flat');
+        pickWith('Flat');
+        expect(choicesOf('with').chosen).toBe('Flat');
 
         fireEvent.click(forChoice(form.forMe));
-        expect(screen.queryByRole('combobox', { name: share.with })).toBeNull();
+        expect(querySentencePart('with')).toBeNull();
     });
 
     it('starts as before in a closed group', async () => {
@@ -106,7 +104,7 @@ describe('the plus inside a group', () => {
 
         expect((within(again).getByLabelText(form.amount) as HTMLInputElement).value).toBe('');
         expect(forChoice(form.forShared).checked).toBe(true);
-        expect(chosenOption(share.with)).toBe('Trip');
+        expect(choicesOf('with').chosen).toBe('Trip');
     });
 
     it('takes the group of the screen it is opened from while nothing is typed', async () => {
@@ -118,7 +116,7 @@ describe('the plus inside a group', () => {
         await goToGroup('Flat');
         await openAddForm();
 
-        expect(chosenOption(share.with)).toBe('Flat');
+        expect(choicesOf('with').chosen).toBe('Flat');
     });
 
     it('falls back to another open choice when the start group is closed meanwhile', async () => {
@@ -129,6 +127,6 @@ describe('the plus inside a group', () => {
 
         act(() => app.queryClient.setQueryData(GROUPS_KEY, [{ ...group, closed: 'deleted' }, other]));
 
-        await waitFor(() => expect(chosenOption(share.with)).toBe('Flat'));
+        await waitFor(() => expect(choicesOf('with').chosen).toBe('Flat'));
     });
 });

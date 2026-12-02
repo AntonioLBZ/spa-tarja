@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '@/assets/locales/en.json';
 import es from '@/assets/locales/es.json';
 import { GROUPS_KEY } from '@/lib/api';
+import { sentencePart } from '@/lib/testing/add-form';
 import { createFakeApi } from '@/lib/testing/fake-api';
 import { person, sampleEntry, sampleGroup, sampleSettlement } from '@/lib/testing/groups';
 import { renderApp, stubApi } from '@/lib/testing/render-app';
@@ -244,7 +245,7 @@ describe('changing a shared row from the list', () => {
 
         expect(await screen.findByRole('form', { name: en.expenses.form.editTitle })).toBeDefined();
         expect(screen.queryByRole('radio', { name: en.expenses.form.forShared })).toBeNull();
-        expect(screen.getByRole('button', { name: new RegExp(`^${en.groups.share.split}`) })).toBeDefined();
+        expect(sentencePart('split')).toBeDefined();
         fireEvent.change(amountField(), { target: { value: '50' } });
         fireEvent.click(screen.getByRole('button', { name: en.expenses.form.save }));
 

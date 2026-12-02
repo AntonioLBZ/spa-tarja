@@ -3,7 +3,7 @@ status: Accepted
 date: 2026-12-01
 refines: [ADR-0016, ADR-0026, ADR-0034]
 tags: [expenses, navigation, design]
-specs: [bottom-navigation.md, expenses.md, header.md]
+specs: [bottom-navigation.md, expenses.md, header.md, shared-expenses.md]
 summary: 'The form of an expense is a screen of its own, /add, at every width; its split becomes one sentence of tappable parts.'
 ---
 
@@ -21,7 +21,11 @@ Confirmed by the owner:
 - **Leaving goes back.** Close, Cancel, a save and Escape (while no dialog is open over the form) go back to the screen it was opened from, through the history; opened by its address, it goes home. Leaving drops what was typed and ends an edit or a copy, which gives the focus back to its row; every "+" still starts a new, empty form, and a "+" on the form starts it over in place, with no second step back to it.
 - **The button stays in sight**, as [ADR-0026](0026-the-add-form-keeps-its-button-in-sight-and-folds-its-options.md) asks. Below 40 rem the form has the whole screen, with no header and no bar: its own title row, stuck to the top, has Close (×) at its start, the title of the screen (its `h1`) and the check that sends it at its end. From 40 rem the header of the app stays, the form sits in the central column like any screen, and Add (or Save, with Cancel for an edit or a copy) is stuck to the foot of the view while the form scrolls under it.
 - **The form falls under no section.** No word of the header is current on it, it slides in over any screen and off it on the way back, and a swipe does nothing on it.
-- **The split says itself in one sentence.** While Shared is chosen, a sentence below For says who it is with, who paid and how it is split, each part a button that opens a dialog of its own (With, Who paid, the split), which the form, now a screen, can open without stacking a dialog on a dialog. It replaces the Split disclosure, its summary and the payer in its toggle of [ADR-0034](0034-the-add-form-chooses-who-it-is-for-in-tabs.md).
+- **The split says itself in one sentence.** While Shared is chosen, a sentence below For, the whole width of the form, says who it is with, who paid and how it is split ("With Trip", "Bea paid · equally among 3"), each part a button that opens a dialog of its own, which the form, now a screen, can open without stacking a dialog on a dialog. It replaces the Split disclosure, its summary and the payer in its toggle of [ADR-0034](0034-the-add-form-chooses-who-it-is-for-in-tabs.md).
+    - **Each choice has its own words and its own dialog**, so With and Paid by can't be taken for each other: "Who is it with?" lists the open groups and friends, "Who paid?" those who can take part, the person first, each a box to pick that closes the dialog; Split holds the mode, Who's in with the shares, what keeps them from adding up and Done. They are bottom sheets on a phone and centered dialogs from 40 rem.
+    - **With is said, not asked, inside a group**: editing or duplicating an expense of a group fixes it there, so its name is plain text. The second line waits until a group is chosen.
+    - **Shared with nothing chosen asks With**: the With dialog opens by itself, where the Split disclosure opened before.
+    - **Add opens no dialog**: a part left to fix (no group, no payer, a split that doesn't add up) is marked, says why under the sentence and takes the focus, and the person opens it from there.
 - **Settle up keeps its sheet** ([ADR-0016](0016-forms-for-a-task-open-in-a-sheet.md)): only the form of an expense leaves it.
 
 This refines ADR-0016, which opened the form of an expense in a sheet, ADR-0026, which drew it as the `page` variant of `Dialog` on a phone and as a floating dialog from 40 rem, and ADR-0034, which folded With, Paid by and the split under one disclosure.
