@@ -9,7 +9,7 @@ summary: 'The D1 schema: tables, ids, timestamps, the seq cursor, soft deletes a
 
 The conventions (hand-written SQL migrations that only add, text dates, money in cents) are in [ADR-0002](../adr/0002-data.md); this is the schema they give.
 
-- Amount as an integer in cents plus a currency code, never a `float`. There is a single currency for now (`EUR`, `DEFAULT_CURRENCY` in `core/`), and the code is stored on each row.
+- Amount as an integer in cents plus a currency code, never a `float`. There is a single currency for now (`EUR`), and the code is stored on each row.
 - `id` is a UUID created on the client ([offline sync](offline-sync.md)) and is the primary key. `PUT /expenses/:id` creates the row or updates it, but only when it belongs to the caller: an existing id owned by another user is rejected, never overwritten.
 - Columns: `user_id`, `category_id`, `text`, `amount_cents`, `currency`, `date`, `created_at`, `updated_at`, `deleted_at` and `seq`.
 - `date` is the day the user picked, as `YYYY-MM-DD` text. `created_at`, `updated_at` and `deleted_at` are epoch milliseconds.
