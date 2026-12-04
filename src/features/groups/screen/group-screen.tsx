@@ -23,7 +23,7 @@ import './group-screen.css';
 
 interface GroupScreenProps {
     groupId: string;
-    // Shown under its tab on the Expenses screen, which says its name (ADR-0021)
+    // Shown under its tab on the Expenses screen, which says its name
     inTab?: boolean;
 }
 
@@ -73,7 +73,7 @@ const GroupView = (props: GroupViewProps) => {
             <PushSuggestion group={group} />
             {hasData && (
                 <>
-                    {/* The balances show it; said here only when it changes (ADR-0051) */}
+                    {/* The balances show it; said here only when it changes */}
                     <p className="visually-hidden" role="status">
                         {words.mine(balance)}
                     </p>

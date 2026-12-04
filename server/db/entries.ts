@@ -89,10 +89,10 @@ const readEntry = async (db: D1Database, id: string): Promise<StoredEntry | null
     return row ? { groupId: row.group_id, seq: row.seq, entry: toLedgerEntry(row) } : null;
 };
 
-// Written only while the user is in the group and it is open, checked in the statement itself so that a leave or a delete
-// can't come between. `seq` is the group's cursor: every applied write takes the next one of its group. The update only
-// runs for an entry of the same group and when the write is strictly newer, so a retry and a stale write both leave it
-// alone (ADR-0013).
+// Written only while the user is in the group and it is open, checked in the statement itself so that a leave or a
+// delete can't come between. `seq` is the group's cursor: every applied write takes the next one of its group. The
+// update only runs for an entry of the same group and when the write is strictly newer, so a retry and a stale write
+// both leave it alone.
 const UPSERT = `
     INSERT INTO shared_entries (id, group_id, kind, text, category_id, amount_cents, currency, date, paid_by, split, shares,
         payment, charge_date, created_by, updated_by, created_at, updated_at, deleted_at, seq)

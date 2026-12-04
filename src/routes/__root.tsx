@@ -102,7 +102,7 @@ const useSwipeNavigation = (main: RefObject<HTMLElement | null>, on: boolean) =>
 const RootLayout = () => {
     const t = useTranslations('toast');
     const wide = useWide();
-    // On a phone the form of an expense takes the whole screen, with no header and no bar (ADR-0052)
+    // On a phone the form of an expense takes the whole screen, with no header and no bar
     const shown = useShownPathname();
     const onForm = !wide && shown === ADD_PATH;
     const rootClsx = clsx('root', { 'root--tabs': !wide && !onForm, 'root--form': onForm });

@@ -147,21 +147,9 @@ describe('the ADRs', () => {
             expect(frontMatter).not.toBeNull();
             const fields = frontMatter ?? {};
             expect(
-                Object.keys(fields).filter(
-                    (key) =>
-                        ![
-                            'status',
-                            'superseded_by',
-                            'date',
-                            'supersedes',
-                            'refines',
-                            'tags',
-                            'specs',
-                            'summary',
-                        ].includes(key)
-                )
+                Object.keys(fields).filter((key) => !['status', 'date', 'tags', 'specs', 'summary'].includes(key))
             ).toEqual([]);
-            expect(fields.status).toMatch(/^(Accepted|Rejected|Proposed|Superseded)$/);
+            expect(fields.status).toMatch(/^(Accepted|Rejected|Proposed)$/);
             expect(isDay(fields.date)).toBe(true);
             expect(typeof fields.summary === 'string' && fields.summary.length > 0).toBe(true);
             expect(isQuoted(raw.summary)).toBe(true);
@@ -173,30 +161,6 @@ describe('the ADRs', () => {
             expect(body).not.toMatch(/^- (Status|Date): /m);
         }
     );
-
-    it.each(adrFiles)('$name names only older ADRs that exist', ({ name, frontMatter }) => {
-        const named = [...list(frontMatter?.supersedes), ...list(frontMatter?.refines)];
-        expect(named.filter((id) => !adrIds.includes(id) || id >= idOf(name))).toEqual([]);
-    });
-
-    it.each(adrFiles)('$name is superseded only by an ADR that says it supersedes it', ({ name, frontMatter }) => {
-        const by = frontMatter?.superseded_by;
-        if (frontMatter?.status !== 'Superseded') {
-            expect(by).toBeUndefined();
-            return;
-        }
-        const successor = adrFiles.find((adr) => idOf(adr.name) === by);
-        expect(list(successor?.frontMatter?.supersedes)).toContain(idOf(name));
-    });
-
-    it('list every ADR they supersede as superseded by them', () => {
-        const wrong = adrFiles.flatMap(({ name, frontMatter }) =>
-            list(frontMatter?.supersedes).filter(
-                (id) => adrFiles.find((adr) => idOf(adr.name) === id)?.frontMatter?.superseded_by !== idOf(name)
-            )
-        );
-        expect(wrong).toEqual([]);
-    });
 });
 
 describe('the specs', () => {

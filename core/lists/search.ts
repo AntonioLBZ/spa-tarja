@@ -19,7 +19,7 @@ interface ParsedSearch {
 
 const DECIMALS = /[.,](\d{1,2})$/;
 
-// The symbols an amount can be drawn with (ADR-0028), which a person may type as they see them
+// The symbols an amount can be drawn with, which a person may type as they see them
 const CURRENCY_SYMBOLS = /[€$£¥]/g;
 
 // Reads the search as typed, before it is normalised, which would split `12,30` in two. `>50` and `<10` are bounds on the

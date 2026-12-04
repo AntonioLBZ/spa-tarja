@@ -30,8 +30,8 @@
     z-index: 1;
 }
 
-/* The shadow it casts on the content under it (ADR-0018): invisible at the top of the page, full after a short scroll.
-   Where scroll-driven animations are missing it stays invisible and the hairline is the only edge. */
+/* The shadow it casts on the content under it: invisible at the top of the page, full after a short scroll. Where
+   scroll-driven animations are missing it stays invisible and the hairline is the only edge. */
 .root__header::after {
     box-shadow: var(--shadow-popup);
     content: '';

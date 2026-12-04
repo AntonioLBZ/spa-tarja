@@ -7,8 +7,8 @@ import { readVapidKey } from '@server/push/vapid';
 
 import type { AppEnv } from '@server/env';
 
-// The subscriptions of the devices where a person turned notifications on (ADR-0025). The address goes in the body,
-// never in the URL, as the logs of the Worker keep URLs.
+// The subscriptions of the devices where a person turned notifications on. The address goes in the body, never in the
+// URL, as the logs of the Worker keep URLs.
 const pushRoutes = new Hono<AppEnv>()
     .get('/key', (c) => {
         const key = readVapidKey(c.env.VAPID_PRIVATE_KEY);

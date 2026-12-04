@@ -13,7 +13,7 @@ import { useUserData } from '@/lib/offline';
 import './index.css';
 
 interface HomeSearch {
-    // A pinned group shown under its tab (ADR-0021)
+    // A pinned group shown under its tab
     group?: string;
 }
 

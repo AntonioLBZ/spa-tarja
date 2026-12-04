@@ -7,7 +7,7 @@ import { CURRENCY_SYMBOLS, useAmount, useAmountPreferences } from '@/lib/amounts
 
 import './amount-settings.css';
 
-// How amounts show which way they go, and the symbol of the currency (ADR-0028): preferences of the device
+// How amounts show which way they go, and the symbol of the currency: preferences of the device
 const AmountSettings = () => {
     const t = useTranslations('settings.amounts');
     const { preferences, setPreferences } = useAmountPreferences();

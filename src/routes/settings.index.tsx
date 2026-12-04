@@ -58,7 +58,7 @@ const AccountCard = () => {
     );
 };
 
-// The pages of the settings, the notifications and what the app is (ADR-0032, ADR-0049)
+// The pages of the settings, the notifications and what the app is
 const Settings = () => {
     const t = useTranslations('settings');
 

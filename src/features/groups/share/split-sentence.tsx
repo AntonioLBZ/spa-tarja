@@ -68,7 +68,7 @@ const Pick = (props: PickProps) => {
 };
 
 // Who the expense is for, and when it is shared who paid and how it is split, in one sentence whose parts are buttons
-// that open a dialog each (ADR-0052, ADR-0053)
+// that open a dialog each
 const SplitSentence = (props: SplitSentenceProps) => {
     const { tail, fixed, tried } = props;
     const t = useTranslations('groups.share');

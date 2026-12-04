@@ -27,7 +27,7 @@ const oneNotice = (t: NoticeTranslator, { notice, actor, amount }: NoticeContext
     return t(notice.side === 'paid-you' ? 'paidYou' : 'youPaid', { actor, amount });
 };
 
-// What a banner or a notification says of the notices that came in (ADR-0025)
+// What a banner or a notification says of the notices that came in
 const wordNotices = (t: NoticeTranslator, contexts: readonly NoticeContext[]): NoticeWords => {
     const [first] = contexts;
     if (!first) throw new Error('Nothing to tell');

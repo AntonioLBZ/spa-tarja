@@ -6,7 +6,7 @@ import { groupEntriesKey, groupsQuery, type GroupEntriesState } from '@/lib/api'
 import { groupEntriesQuery } from './group-sync';
 import { useGroupOutbox } from './outbox-context';
 
-// How often the groups are asked for while the page is in sight, so a window left open hears what others add (ADR-0025)
+// How often the groups are asked for while the page is in sight, so a window left open hears what others add
 const WATCH_EVERY_MS = 60_000;
 
 // Asks for the groups when the app loads, however fresh the kept copy, then once a minute while the page is visible

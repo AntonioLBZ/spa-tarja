@@ -36,8 +36,8 @@ interface Person {
     friend?: string;
 }
 
-// The screen of a new group (ADR-0038): its name and its people, found by the search of people. The ids are made once
-// and kept while the screen is open, so a group sent again after an answer that never came is the same group.
+// The screen of a new group: its name and its people, found by the search of people. The ids are made once and kept
+// while the screen is open, so a group sent again after an answer that never came is the same group.
 const NewGroup = () => {
     const t = useTranslations('groups');
     const failureWords = useFailureWords();

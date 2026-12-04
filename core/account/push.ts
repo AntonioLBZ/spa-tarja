@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 
-// The push subscriptions a person keeps, one per device; a new one past it replaces the one sent longest ago (ADR-0025)
+// The push subscriptions a person keeps, one per device; a new one past it replaces the one sent longest ago
 const MAX_PUSH_SUBSCRIPTIONS = 5;
 
 const PUSH_LOCALES = ['en', 'es'] as const;

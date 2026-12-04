@@ -1,6 +1,6 @@
 # Docs
 
-The decisions are in [`adr/`](adr/), one each ([the format](adr/README.md)); how things behave is in [`specs/`](specs/), one file per topic; the visual rules are in [`DESIGN.md`](../design-system/DESIGN.md). They are the source of truth: `AGENTS.md` only distills the rules that are easy to break.
+The decisions are in [`adr/`](adr/), one per topic, each saying what holds today ([the format](adr/README.md)); how things behave is in [`specs/`](specs/), one file per topic; the visual rules are in [`DESIGN.md`](../design-system/DESIGN.md). They are the source of truth: `AGENTS.md` only distills the rules that are easy to break.
 
 ## Front matter
 
@@ -10,11 +10,8 @@ An ADR:
 
 ```yaml
 ---
-status: Accepted # Accepted, Rejected, Proposed or Superseded
-superseded_by: ADR-0015 # only with status Superseded
-date: 2026-11-21 # the day the decision was first written down
-supersedes: [ADR-0002] # optional
-refines: [ADR-0016, ADR-0024] # optional: what it changes without replacing it
+status: Accepted # Accepted, Rejected or Proposed
+date: 2026-12-02 # the day of the last edit
 tags: [expenses, design]
 specs: [expenses.md] # optional: the specs that describe what it decided
 summary: 'What was decided, in a line.'
@@ -26,13 +23,14 @@ A spec:
 ```yaml
 ---
 tags: [groups, people]
-adrs: [ADR-0012, ADR-0014] # optional: every ADR the spec links to
+adrs: [ADR-0004, ADR-0009] # optional: every ADR the spec links to
 code: [core/groups/shared-group.ts, src/features/groups/list/] # the main files and folders it describes
 summary: 'What the spec covers, in a line.'
 ---
 ```
 
-- `summary` is quoted, in the quotes Prettier picks (single, with a quote inside written twice, or double, with `\"` inside), at most 125 characters, and says the what, never the why: the why is in the body, and what other keys say (what it refines) isn't repeated.
+- `summary` is quoted, in the quotes Prettier picks (single, with a quote inside written twice, or double, with `\"` inside), at most 125 characters, and says the what, never the why: the why is in the body, and what other keys say isn't repeated.
+- `date` of an ADR moves with each edit: an ADR is edited when its decision changes, and a new topic is a new ADR ([the format](adr/README.md)).
 - `adrs` of a spec is every ADR its body links to, and only those; each link names the ADR's file exactly. `code` holds paths that exist, a folder ending in `/` and only a folder; it is how a file of code leads to its doc (`grep -l 'src/lib/offline/' docs/specs/*.md`).
 - A new ADR or spec takes its tags from the list below; a new tag is added to the list first.
 

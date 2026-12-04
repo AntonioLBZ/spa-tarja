@@ -21,11 +21,11 @@ interface GroupBalancesProps {
     debts: readonly Debt[];
     /** Takes a debt to settle up; without it, as in a closed group, no line offers it */
     onSettle?: (debt: Debt) => void;
-    /** Settle up, at the end of the row of the label (ADR-0041) */
+    /** Settle up, at the end of the row of the label */
     action?: ReactNode;
 }
 
-// The balances of a group: your balance, folded over your debts, and the debts between the others folded apart (ADR-0051)
+// The balances of a group: your balance, folded over your debts, and the debts between the others folded apart
 const GroupBalances = (props: GroupBalancesProps) => {
     const { group, debts, onSettle, action } = props;
     const t = useTranslations('groups');

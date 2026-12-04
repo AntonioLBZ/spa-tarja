@@ -130,7 +130,7 @@ const useChosenLedgers = (choose: LedgerChoice) => {
 const useLedgers = () => useChosenLedgers(EVERY_GROUP);
 
 // The groups whose expenses are in the person's own, with their entries, for the screens that add up those expenses;
-// with them, the sync of any group with a write waiting, so a write is sent from wherever it was made (ADR-0013)
+// with them, the sync of any group with a write waiting, so a write is sent from wherever it was made
 const useExpenseLedgers = () => useChosenLedgers(IN_EXPENSES);
 
 // One group with its entries, for a screen of that group alone: synced like each one of useLedgers, and undefined while

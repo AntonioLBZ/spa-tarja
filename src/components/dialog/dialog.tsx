@@ -13,7 +13,7 @@ interface DialogProps {
     title: string;
     /**
      * A sheet holds the form of a task: anchored to the bottom of a phone, the dialog itself from 40 rem. A page is a
-     * sheet that takes the whole screen of a phone, with the way back at the start of its title row (ADR-0026)
+     * sheet that takes the whole screen of a phone, with the way back at the start of its title row
      */
     variant?: 'dialog' | 'sheet' | 'page';
     /** A sheet at least half the screen tall on a phone, so a short choice doesn't sit as a strip on the bottom edge */

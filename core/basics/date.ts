@@ -59,7 +59,7 @@ type WeekDay = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 const MONDAY: WeekDay = 1;
 
-// The first day of the week a day is in, the week starting on `firstDay` (ADR-0039)
+// The first day of the week a day is in, the week starting on `firstDay`
 const startOfWeek = (value: string, firstDay: WeekDay = MONDAY): string => {
     const [year, month, day] = parseDay(value);
     const weekDay = utcDate(year, month, day).getUTCDay() || 7;

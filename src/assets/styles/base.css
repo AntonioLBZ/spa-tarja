@@ -13,7 +13,7 @@ textarea {
     font: inherit;
 }
 
-/* A field draws no box of its own: the box of its Field does, with the notch drawn as it is used (ADR-0023) */
+/* A field draws no box of its own: the box of its Field does, with the notch drawn as it is used */
 input,
 select {
     background: transparent;

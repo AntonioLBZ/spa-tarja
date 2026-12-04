@@ -107,9 +107,9 @@ const Groups = () => {
     );
 };
 
-// Each total adds the groups where the person's balance has that sign; a group has the app's currency (ADR-0012).
-// They wait while a group's expenses haven't reached the device, as the sums would leave it out, and say why once
-// those expenses can't be loaded.
+// Each total adds the groups where the person's balance has that sign; a group has the app's currency. They wait while
+// a group's expenses haven't reached the device, as the sums would leave it out, and say why once those expenses can't
+// be loaded.
 const GroupTotals = (props: GroupTotalsProps) => {
     const { ledgers } = props;
     const t = useTranslations('groups');

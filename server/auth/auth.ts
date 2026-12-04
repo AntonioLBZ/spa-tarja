@@ -9,7 +9,7 @@ const withoutTokens = async () => ({ data: { accessToken: null, refreshToken: nu
 // The app never shows the picture, so its address is not kept: this overrides the one Google sends with nothing
 const withoutPicture = () => ({ image: undefined });
 
-// Google is the only way in. `baseURL` is where the request came from (ADR-0008).
+// Google is the only way in. `baseURL` is where the request came from.
 const authOptions = (env: Env, baseURL: string) => {
     return {
         baseURL,
@@ -30,7 +30,7 @@ const authOptions = (env: Env, baseURL: string) => {
         advanced: {
             // A session keeps the browser it was opened from, never the IP address
             ipAddress: { disableIpTracking: true },
-            // The schema comes from our own migrations (ADR-0004), so it is not read back on every request
+            // The schema comes from our own migrations, so it is not read back on every request
             database: { validateSchema: false },
         },
     } satisfies BetterAuthOptions;

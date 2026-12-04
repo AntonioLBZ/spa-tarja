@@ -27,7 +27,7 @@ const categoryNameKey = (name: string): string => {
     return name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().split(/\s+/).filter(Boolean).join(' ');
 };
 
-// Shape only: a default id or a UUID, whether or not that category still exists (ADR-0006)
+// Shape only: a default id or a UUID, whether or not that category still exists
 const isCategoryId = (value: unknown): boolean => {
     return isDefaultCategoryId(value) || v.is(categoryIdSchema, value);
 };

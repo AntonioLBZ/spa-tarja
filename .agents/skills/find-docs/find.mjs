@@ -1,10 +1,9 @@
 #!/usr/bin/env node
 // Searches the front matter of the ADRs and the specs. Run from the root of the repository.
 //   node .agents/skills/find-docs/find.mjs                  every ADR and spec, a short summary each
-//   node .agents/skills/find-docs/find.mjs ADR-0016 | 16    one ADR, what changes it and the specs that describe it
+//   node .agents/skills/find-docs/find.mjs ADR-0009 | 9     one ADR and the specs that describe it
 //   node .agents/skills/find-docs/find.mjs src/lib/offline  the specs whose code holds that path, and their ADRs
 //   node .agents/skills/find-docs/find.mjs groups balance   the files whose tags or summary hold every word
-//   add --all to include the superseded and rejected ADRs in a search
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 const root = process.cwd();
@@ -65,8 +64,7 @@ const line = (doc, short = false) => {
     const tags = list(doc.tags).join(',');
     const summary = short && doc.summary.length > SHORT ? `${doc.summary.slice(0, SHORT - 1)}…` : doc.summary;
     if (doc.kind === 'spec') return `${doc.path}  [${tags}]\n    ${summary}`;
-    const status = doc.status === 'Superseded' ? `Superseded by ${doc.superseded_by}` : doc.status;
-    return `${doc.path}  (${status}) [${tags}]\n    ${summary}`;
+    return `${doc.path}  (${doc.status}) [${tags}]\n    ${summary}`;
 };
 
 // An ADR and a spec are joined when the spec links to the ADR or the ADR names the spec
@@ -77,19 +75,10 @@ const specsOf = (adr) =>
 const adrsOf = (spec) =>
     adrs.filter((adr) => list(spec.adrs).includes(adr.id) || list(adr.specs).includes(spec.name)).map((adr) => adr.id);
 
-const args = process.argv.slice(2);
-const all = args.includes('--all');
-const words = args.filter((arg) => arg !== '--all');
-const live = (doc) => all || doc.kind === 'spec' || !['Superseded', 'Rejected'].includes(doc.status);
+const words = process.argv.slice(2);
 
 const showAdr = (adr) => {
     console.log(line(adr));
-    const refinedBy = adrs.filter((other) => list(other.refines).includes(adr.id)).map((other) => other.id);
-    const supersededBy = adrs.filter((other) => list(other.supersedes).includes(adr.id)).map((other) => other.id);
-    if (list(adr.refines).length) console.log(`    refines: ${list(adr.refines).join(', ')}`);
-    if (list(adr.supersedes).length) console.log(`    supersedes: ${list(adr.supersedes).join(', ')}`);
-    if (refinedBy.length) console.log(`    refined by: ${refinedBy.join(', ')}  <- read these too, they change it`);
-    if (supersededBy.length) console.log(`    superseded by: ${supersededBy.join(', ')}`);
     if (specsOf(adr).length) console.log(`    specs: ${specsOf(adr).join(', ')}`);
 };
 
@@ -133,7 +122,6 @@ if (isPath) {
 
 const lower = words.map((word) => word.toLowerCase());
 const matches = [...adrs, ...specs].filter((doc) => {
-    if (!live(doc)) return false;
     const haystack = [doc.title, doc.summary, ...list(doc.tags)].join(' ').toLowerCase();
     return lower.every((word) => haystack.includes(word));
 });

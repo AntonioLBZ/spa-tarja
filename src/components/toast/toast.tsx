@@ -27,7 +27,7 @@ import './toast.css';
 // How long a toast stays, not counting the time the pointer or the focus holds it
 const SHOW_FOR_MS = 8_000;
 
-// Back toward the edge it came from, or to a side (ADR-0037)
+// Back toward the edge it came from, or to a side
 const SWIPED_TO: readonly SwipeSide[] = ['left', 'right', 'down'];
 
 interface ToastAction {
@@ -47,7 +47,7 @@ interface PinnedToastOptions {
     message: string;
     /** The answers to it: it stays until one of them is chosen */
     actions: readonly ToastAction[];
-    /** The answer a swipe gives; without it the toast is not swiped away (ADR-0037) */
+    /** The answer a swipe gives; without it the toast is not swiped away */
     onSwipeAway?: () => void;
 }
 

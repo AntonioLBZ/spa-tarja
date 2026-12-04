@@ -23,7 +23,7 @@
 }
 
 /* As many to a row as hold the widest word with their edge and room, and every row fills the line. Measured in "0"s,
-   which the words of the proportional face never outgrow, so a group breaks the same in either face (ADR-0048) */
+   which the words of the proportional face never outgrow, so a group breaks the same in either face */
 .choice-group__option {
     display: grid;
     flex: 1 1 min(100%, calc(var(--choice-word) + var(--size-px) + var(--size-4) + var(--size-2)));
@@ -58,7 +58,7 @@
     padding-inline: 0;
 }
 
-/* Tabs: words in a row with no box, each a tab (ADR-0041) */
+/* Tabs: words in a row with no box, each a tab */
 .choice-group--tabs .choice-group__options {
     border-width: 0;
     flex-wrap: nowrap;

@@ -13,7 +13,7 @@ const onKeyDown = (event: KeyboardEvent) => {
 const onPointerDown = () => mark('pointer');
 
 // How the focus last moved, on the root as `data-focus-source`: a text field claims :focus-visible on a tap too, so a
-// field shows the focus ring only when this says keyboard (ADR-0023)
+// field shows the focus ring only when this says keyboard
 const useFocusSource = () => {
     useEffect(() => {
         mark('pointer');

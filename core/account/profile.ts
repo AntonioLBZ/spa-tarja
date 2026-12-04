@@ -18,7 +18,7 @@ const profileInputSchema = v.object({ nickname: v.nullable(nicknameSchema) });
 
 type ProfileInput = v.InferOutput<typeof profileInputSchema>;
 
-// The first word of the name of an account that shows, without direction controls; empty when none shows (ADR-0020)
+// The first word of the name of an account that shows, without direction controls; empty when none shows
 const firstName = (name: string): string => {
     return (
         stripDirectionControls(name)

@@ -19,7 +19,7 @@ import { useProfileActions } from './use-profile-actions';
 
 type Problem = 'invalid' | 'failed';
 
-// Asks for the nickname right after a sign-in, when there is none; whether it asked is kept in memory only (ADR-0020)
+// Asks for the nickname right after a sign-in, when there is none; whether it asked is kept in memory only
 const NicknamePrompt = () => {
     const t = useTranslations('nicknamePrompt');
     const online = useOnline();

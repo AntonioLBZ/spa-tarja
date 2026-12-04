@@ -48,8 +48,8 @@ interface FriendInput {
     replaces?: string;
 }
 
-// Whatever shapes a group needs a connection (ADR-0013), and an open group, but for the person's own switches. Each call
-// waits for the server and then puts the group it answers in the cache, so the list never needs a refetch.
+// Whatever shapes a group needs a connection, and an open group, but for the person's own switches. Each call waits for
+// the server and then puts the group it answers in the cache, so the list never needs a refetch.
 const useGroupActions = () => {
     const queryClient = useQueryClient();
     const outbox = useGroupOutbox();

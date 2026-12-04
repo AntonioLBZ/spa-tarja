@@ -20,7 +20,7 @@ interface ChoiceGroupProps<Value extends string> {
     value: Value;
     /** Cells that hold what they are given, like an icon, instead of a word */
     swatch?: boolean;
-    /** Words in a row, the checked one underlined, with the legend hidden from sight (ADR-0041) */
+    /** Words in a row, the checked one underlined, with the legend hidden from sight */
     tabs?: boolean;
     /** The legend hidden from sight, still read by assistive technology, where a title above already says it */
     legendHidden?: boolean;

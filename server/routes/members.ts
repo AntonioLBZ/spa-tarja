@@ -129,7 +129,7 @@ const membersRoutes = new Hono<AppEnv>()
         const dummy = state.members.find((member) => member.id === memberId);
         if (!dummy) return c.json({ error: 'unknown-member' }, 404);
 
-        // Only a placeholder, only into a user, so a merge is one step and never a chain (ADR-0014)
+        // Only a placeholder, only into a user, so a merge is one step and never a chain
         if (dummy.mergedInto !== into) {
             if (state.group.kind === 'direct') return c.json({ error: 'direct' }, 409);
             if (!manages(state)) return c.json({ error: 'not-owner' }, 403);

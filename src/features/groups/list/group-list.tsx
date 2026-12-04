@@ -19,7 +19,7 @@ import './group-list.css';
 
 interface GroupListProps {
     ledgers: readonly Ledger[];
-    // The pin of each card, which pins its group to the Expenses screen (ADR-0021)
+    // The pin of each card, which pins its group to the Expenses screen
     pins: Pins;
 }
 

@@ -23,7 +23,7 @@ interface FiltersSheetProps {
 }
 
 // The filters of a list in a sheet, applied as they change, with how much of the list they leave, since the list is
-// behind it, and Clear filters and Close stuck to its foot (ADR-0024)
+// behind it, and Clear filters and Close stuck to its foot
 const FiltersSheet = (props: FiltersSheetProps) => {
     const { open, inUse, filtering, shown, total, onClearFilters, onClose, children } = props;
     const t = useTranslations('expenses.filters');

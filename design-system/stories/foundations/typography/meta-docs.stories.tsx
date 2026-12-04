@@ -10,7 +10,7 @@ const SAMPLE = 'The quick brown fox jumps over the lazy dog 0123456789';
 
 const WEIGHTS = [400, 700];
 
-// The proportional face a person may choose instead of the monospace one (ADR-0048)
+// The proportional face a person may choose instead of the monospace one
 const PROPORTIONAL = tokensUnder(":root[data-typeface='sans']").find((token) => token.name === '--font-family');
 
 const FACES = [

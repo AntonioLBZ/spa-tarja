@@ -57,7 +57,7 @@
     --focus-offset: 0.125rem;
     --focus-inset: calc(-1 * (var(--size-1) + var(--focus-width)));
 
-    /* The surfaces of the dark theme: a dark gray by default, pure black with the black tone (ADR-0047) */
+    /* The surfaces of the dark theme: a dark gray by default, pure black with the black tone */
     --dark-bg-primary: #121212;
     --dark-bg-secondary: #1e1e1e;
     --dark-border-subtle: #363636;
@@ -76,7 +76,7 @@
     --color-danger: light-dark(#c81e1e, #f87171);
     --color-shadow: light-dark(rgb(0 0 0 / 18%), rgb(255 255 255 / 14%));
 
-    /* Which way an amount goes (ADR-0028): what adds to a balance and what takes from it */
+    /* Which way an amount goes: what adds to a balance and what takes from it */
     --color-money-in: light-dark(#166534, #4ade80);
     --color-money-out: light-dark(#c81e1e, #f87171);
     --shadow-popup: 0 var(--size-1) var(--size-3) var(--color-shadow);

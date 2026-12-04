@@ -20,7 +20,7 @@ interface Pins {
     failure: GroupFailure | null;
 }
 
-// The pins of the groups of a screen (ADR-0021): one change at a time, and only with a connection
+// The pins of the groups of a screen: one change at a time, and only with a connection
 const usePins = (): Pins => {
     const online = useOnline();
     const { setSwitches } = useGroupActions();

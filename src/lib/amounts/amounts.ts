@@ -1,4 +1,4 @@
-// The symbols a person can have the app draw for its currency (ADR-0028); the first is the currency's own
+// The symbols a person can have the app draw for its currency; the first is the currency's own
 const CURRENCY_SYMBOLS = ['€', '$', '£', '¥'] as const;
 
 type CurrencySymbol = (typeof CURRENCY_SYMBOLS)[number];

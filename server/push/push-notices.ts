@@ -12,7 +12,7 @@ import type { LedgerEntry } from '@core/groups/shared-entry';
 import type { GroupState } from '@server/db/groups';
 import type { AppEnv } from '@server/env';
 
-// What the service worker gets, which it words in the language of the device (ADR-0025)
+// What the service worker gets, which it words in the language of the device
 interface PushMessage {
     locale: PushLocale;
     groupId: string;

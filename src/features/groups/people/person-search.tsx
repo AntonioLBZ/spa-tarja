@@ -39,8 +39,8 @@ interface PersonSearchProps {
     onClose: () => void;
 }
 
-// Adding people by one search (ADR-0038): the friends whose name holds what is typed, then a dummy by that name. Each
-// row is a button; the sheet stays open for the next one.
+// Adding people by one search: the friends whose name holds what is typed, then a dummy by that name. Each row is a
+// button; the sheet stays open for the next one.
 const PersonSearch = (props: PersonSearchProps) => {
     const { open, title, friends, disabled, full, failure, step, onBack, onPick, onClose } = props;
     const t = useTranslations('groups.search');
