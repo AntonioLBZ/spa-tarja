@@ -1,6 +1,6 @@
 ---
 name: find-docs
-description: Find the ADRs and specs of Tarja that bear on a task, by topic, by a file of code or by an ADR number, from their front matter, instead of reading docs/ whole. Use before changing a feature, a screen, a rule or a file to learn what was decided and how it behaves; when a comment or a doc cites ADR-NNNN; when asked "which ADR says…", "is there a decision about…", "busca el ADR", "qué ADR habla de…", "dónde está documentado…"; and before writing or editing an ADR, to find the one that holds its topic.
+description: Find the ADRs and specs of Tarja that bear on a task, by topic, by a file of code or by an ADR number, from their front matter, instead of reading docs/ whole. Use before changing a feature, a screen, a rule or a file to learn what was decided and how it behaves; when a doc cites ADR-NNNN; when asked "which ADR says…", "is there a decision about…", "busca el ADR", "qué ADR habla de…", "dónde está documentado…"; and before writing or editing an ADR, to find the one that holds its topic.
 ---
 
 # Find the docs

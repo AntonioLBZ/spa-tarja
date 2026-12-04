@@ -2,7 +2,7 @@
 
 One topic each, kept up to date. They say what holds today and why; how things behave is in [`../specs/`](../specs/) and the visual rules are in [`DESIGN.md`](../../design-system/DESIGN.md).
 
-- **File**: `NNNN-slug.md`, numbered one after another, headed `# ADR-NNNN: Title`. A comment in the code may cite one as `ADR-NNNN`, and nothing else about the docs.
+- **File**: `NNNN-slug.md`, numbered one after another, headed `# ADR-NNNN: Title`. The code never cites one.
 - **One topic, what holds today**: an ADR holds one topic and says what holds today, not how it came to be. When its decision changes, it is edited to say the new one and its `date` is updated, with no new ADR; a decision dropped entirely is deleted from it. A new topic gets a new ADR.
 - **The owner's**: the ADRs are the owner's. A change to one is made only for a reason, and the reason is said.
 - **Self-contained**: it can be read alone. Link to another ADR instead of copying it.
