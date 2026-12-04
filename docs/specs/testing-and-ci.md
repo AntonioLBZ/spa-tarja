@@ -42,7 +42,7 @@ A husky `pre-commit` runs `format:check`, `types:check`, `lint` and `test`. GitH
 - `public/prerelease/` holds the same icon files as `public/`, in another color.
 - The `version` of `package.json` is `MAJOR.MINOR.PATCH` ([versions](repository-structure.md#versions)).
 - The prerelease workflow runs on a push to a branch other than `main` and never on a pull request, one deploy at a time, and deploys with `pnpm deploy:prerelease` without ever naming a production script.
-- `version`, `release`, `tag` and `storybook` run on a push only, in the order above and under the conditions above. `release` migrates before it deploys and never runs two at once. `tag` holds the only `contents: write`, no secret, and checks for the release before it creates one. `storybook` and `release` hold the secrets only after the install.
+- `version`, `release`, `tag` and `storybook` run on a push only, in the order above and under the conditions above. `version` asks `gh release view` whether the version is released and holds no secret. `release` migrates before it deploys and never runs two at once. `tag` holds the only `contents: write`, no secret, and checks for the release before it creates one. `storybook` and `release` hold the secrets only after the install.
 - `design-system/wrangler.jsonc` serves `storybook-static` on `tarja-storybook.albz.app` with no binding.
 - No secret appears in `check`, which a pull request can start.
 
