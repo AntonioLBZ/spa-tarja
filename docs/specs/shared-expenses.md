@@ -1,7 +1,15 @@
 ---
 tags: [groups, ledger, expenses]
 adrs: [ADR-0003, ADR-0006, ADR-0008, ADR-0009, ADR-0010]
-code: [core/groups/split.ts, core/groups/shared-expense.ts, src/features/groups/share/, src/features/groups/ledger/]
+code:
+    [
+        core/groups/split.ts,
+        core/groups/shared-expense.ts,
+        core/groups/shared-entry.ts,
+        core/lists/ledger-list.ts,
+        src/features/groups/share/,
+        src/features/groups/ledger/,
+    ]
 summary: 'The entries of a group: the split in cents, the shared form, the ledger and your part in your own lists.'
 ---
 
@@ -117,7 +125,7 @@ The order is only how the ledger reads: the add form's hints, the totals, the ba
     - **Filter by category** (All categories and the default categories, the only ones a shared expense takes);
     - **From** and **To**, both empty when the screen opens, so the whole ledger shows; either end may stay empty;
     - **Paid by** and **With**, each Anyone (`groups`) and then every member of the group who wasn't merged into another, the person first, followed by "(You)", and the others in the group's order, who left included, a person who uses the app with `person_filled` and a dummy with `person`.
-- **What each one keeps** Type keeps the expenses or the settlements alone. A category keeps the expenses of that category, so never a settlement. The dates look at the day the entry was made, both ends included. Paid by keeps what that member paid, a settlement they paid too; With keeps what that member paid or has a share of, a settlement paid to them too. A merged placeholder is read as the member it became in both.
+- **What each one keeps.** Type keeps the expenses or the settlements alone. A category keeps the expenses of that category, so never a settlement. The dates look at the day the entry was made, both ends included. Paid by keeps what that member paid, a settlement they paid too; With keeps what that member paid or has a share of, a settlement paid to them too. A merged placeholder is read as the member it became in both.
 - **The search** works as the list's, word by word, ignoring case and accents, with the same numbers and bounds. It looks in what the row shows: the name of the entry (its text, else its category; a settlement in its words, who paid whom), the name of its category and who paid (as the row says it); and in its amounts, what it does to the person's balance (without its sign, and only when it does something) and the whole that was paid, so `20` finds both the dinner you lent €20.00 in and a settlement of €20.00.
 - **The status line** sits under the row of the title: a quiet `Notice` saying how many entries show of all or that none match, read out once the typing pauses, and Clear, which drops the search and every filter and puts the focus on the button. While nothing narrows the ledger it is out of the layout and its live region is empty.
 - The search and the filters are the screen's state, as the order is: leaving the screen, going to another pinned tab or reloading drops them (a trip to the add form and back keeps them), and so do the add form adding an expense and the ledger running out of entries, so a filter left on never hides a new expense. Any change starts Show more over at 100 rows. The total of a day adds the entries it shows; the balances, the balance in words and Settle up never read the filters.
