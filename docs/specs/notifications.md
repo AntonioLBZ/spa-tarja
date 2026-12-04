@@ -24,7 +24,7 @@ How a person hears of a shared expense somebody else adds ([ADR-0011](../adr/001
 - `GET /groups` answers each group's cursor as `seq` ([groups](groups.md)): for a person who left, no more than their `left_seq`, so it never tells them a group moved after they left.
 - While the person is signed in, the page is visible and the device is online, the `groups` query refetches every 60 s (`WATCH_EVERY_MS`), besides its other triggers (open, focus, reconnect). When the app loads (a reload, or a window a notification opens) it asks at once, however fresh the copy, and the minute counts from there. A hidden page asks nothing.
 - After each answer, the device pulls, with the same `syncGroup`, every open group whose `seq` is past the cursor it holds, whatever screen is showing, and only those. A group the device never pulled is pulled too, silently (first pull). A closed group is left to the rules it has ([offline sync](offline-sync.md)).
-- Every pull, whoever starts it (a screen, the watcher, a write, a push), hands its notices to `emitNotices`, which gives them to whoever listens for that user through `subscribeNotices` (`src/lib/offline`, the listeners kept by the user's query client).
+- Every pull, whoever starts it (a screen, the watcher, a write, a push), hands its notices to `emitNotices`, which gives them to whoever listens for that user through `subscribeNotices` (`src/lib/offline`, the listeners kept by the user's query client), so the banner hears of them wherever they come from and a pull is never run twice for them.
 
 ## The banner
 
@@ -67,7 +67,7 @@ A tap opens the group (`/groups/$groupId`), or Groups (`/groups`) for several gr
 
 ### The server
 
-- `push_subscriptions` ([data model](data-model.md)): the address (`endpoint`), the keys of the browser (`p256dh`, `auth`), the language (`en` or `es`) and the user. The address is unique: a `PUT` of an address held by another user moves it to the caller, but only with the same keys (`p256dh` and `auth`, which only that browser holds); with other keys nothing changes and it still answers `204`. A person keeps at most 5 (`MAX_PUSH_SUBSCRIPTIONS`); the sixth replaces the one sent longest ago.
+- `push_subscriptions` ([data model](data-model.md)): the address (`endpoint`), the keys of the browser (`p256dh`, `auth`), the language (`en` or `es`) and the user. The address is unique: a `PUT` of an address held by another user moves it to the caller, but only with the same keys (`p256dh` and `auth`, which only that browser holds); with other keys nothing changes and it still answers `204`, so knowing an address takes nobody's notifications. A person keeps at most 5 (`MAX_PUSH_SUBSCRIPTIONS`); the sixth replaces the one sent longest ago.
 - `GET /api/push/key` answers the public key, read from the private one (`VAPID_PRIVATE_KEY`, a JWK of P-256, one secret per environment), or `503 push-unavailable` without it.
 - `PUT /api/push` takes `{ endpoint, keys: { p256dh, auth }, locale }` in the body, never in the URL; `DELETE /api/push` takes `{ endpoint }` and deletes it only if it is the caller's, answering `204` either way. All three need a session; the two writes, the origin check ([authentication](authentication.md)).
 - **Only the push services.** The address must be `https` on a host of a push service: `fcm.googleapis.com` or a numbered `jmt<n>.google.com`, `updates.push.services.mozilla.com`, `*.push.apple.com` or `*.notify.windows.com`; any other answers `400`.
