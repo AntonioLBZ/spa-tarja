@@ -7,7 +7,7 @@ summary: 'The tab bar of phones, its +, its shadow and the swipe between screens
 
 # Bottom navigation
 
-On a phone the destinations are a bar at the bottom ([`DESIGN.md`](../../design-system/DESIGN.md#1-principles)); from 40 rem up they stay in the header ([header](header.md)). The bar also holds, in the middle, the "+" that adds an expense ([ADR-0008](../adr/0008-the-add-form.md)).
+On a phone the destinations are a bar at the bottom ([`DESIGN.md`](../../design-system/DESIGN.md#5-layout-and-mobile-first)); from 40 rem up they stay in the header ([header](header.md)). The bar also holds, in the middle, the "+" that adds an expense ([ADR-0008](../adr/0008-the-add-form.md)).
 
 ## Rules
 
@@ -33,7 +33,7 @@ On a phone the destinations are a bar at the bottom ([`DESIGN.md`](../../design-
 ## Screen
 
 - `BottomNav`, a shared component (`src/components/bottom-nav`, with its story), is fixed to the bottom on `--color-bg-secondary` with an ink hairline on top, at least `--bottom-nav-min-height` (3.75rem) tall, plus `env(safe-area-inset-bottom)`, and padded at the sides by the safe areas of a landscape phone. It is a `<nav>` with a list of five columns of equal width: the four links and the "+" in the middle one. Each is an icon over its word, at `--font-size-s`; the icon is decorative (`aria-hidden`) and the word is always there. A link is at least `--bottom-nav-min-height` tall, so above `--size-touch`.
-- The current tab has `aria-current="page"` and, for a mark that doesn't depend on color, a bar of `--size-1` in ink along the top edge of its box, the counterpart of the underline of the header. No fill and no accent: the accent marks what can be acted on. The mark does not slide between tabs: the bar holds still under its own view transition name while the screens slide under it, and the mark changes to the new tab.
+- The current tab has `aria-current="page"` and, for a mark that doesn't depend on color, a bar of `--size-1` in ink along the top edge of its box, the counterpart of the underline of the header. No fill and no accent: the accent marks what can be acted on. The mark does not slide between tabs: the bar holds still under its own view transition name while the screens move under it, and the mark changes to the new tab.
 - The **"+"** is a `<button>` in the middle of the list, with no `aria-current`. It is drawn as the other columns are, an icon over a word: a flat square of `--size-8` in the accent fill (`--color-bg-accent`, the icon in `--color-content-on-accent`) with the `add` icon thickened and centered in it, over the word "Add" ("Añadir") in bold at `--font-size-s`. The square has no notch, no border and no radius: it stands inside the edge of the bar, so a notch would be an L inside an L, and it is the one box with none. The button fills its column and is as tall as the links, so the whole column is the target, not only the square. Its accessible name is "Add expense" ("Añadir gasto"), which holds the word that shows.
 - Icons: `receipt_long` (Expenses), `groups` (Groups), `bar_chart` (Summary) and `settings` (Settings), and `add` for the "+", in the interface set (`UI_ICONS`), outside the category icons. `groups` and `person` are also the icons of a group and a friend in the lists.
 - The component takes its items by props: label, path and icon, and, for the "+", an `action` (label, icon and what to do when it is pressed); it knows the router the way `ButtonLink` does and reads no messages ([frontend](frontend.md)).

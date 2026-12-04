@@ -2,7 +2,7 @@
 status: Accepted
 date: 2026-12-02
 tags: [groups, people, navigation, scope]
-specs: [expense-counting.md, expense-list.md, groups.md, header.md, invitations.md, shared-expenses.md]
+specs: [expense-counting.md, expense-list.md, groups.md, invitations.md, shared-expenses.md]
 summary: 'A group is a ledger its members share: your part counts, settlements count for nobody; two groups can be pinned.'
 ---
 

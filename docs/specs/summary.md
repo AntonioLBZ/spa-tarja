@@ -14,7 +14,7 @@ summary: 'The Summary and its tabs: a month on one screen, its budgets and a yea
 - Under the rows, one form sets the income, always in sight: an amount field (`required`, with the browser's own validation off, so assistive technology says it is needed and the message of the form is the only one) and Save beside it. Once there is an income, an × inside the field ("Remove the income", the `clear` of `Field`) takes it away. Setting it needs a connection ([when an expense counts](expense-counting.md)), so offline the form is disabled, the field as well as its buttons, and says why; the numbers themselves still show from the local copy.
 - Under the numbers come "Day by day": the stat row and the chart by day of the month, as in the [charts](charts.md); then "By category": the split of the charts; then the expenses the days count. Pressing a row of the split narrows the days and the expenses to its category.
 - The numbers include your part of the shared expenses ([when an expense counts](expense-counting.md)). A settlement is not in them.
-- **The Trends tab** (`/summary/trends`) is a year in charts (ADR-0014), top to bottom:
+- **The Trends tab** (`/summary/trends`) is a year in charts ([ADR-0014](../adr/0014-list-summary-and-charts.md)), top to bottom:
     - The year between two arrows (opens on this one).
     - The stat row of the year: its total and the change against the same span of the year before, as in the [charts](charts.md).
     - Two tiles, `Card`s side by side: the average per month (the total over the months shown) and, while any month has an income, what was saved in the year (the sum of what was left of those months, with its sign and color).
